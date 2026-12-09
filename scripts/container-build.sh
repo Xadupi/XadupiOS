@@ -225,18 +225,21 @@ sed -i -E \
     -e 's/XADUPI_/XADUPITV_/' \
     -e 's/^iso_application=.*/iso_application="XadupiOS TV Live\/Install"/' \
     "$PROFILE/profiledef.sh"
-cat >> "$PROFILE/profiledef.sh" <<'EOF'
-for f in xadupi-screensaver xadupi-screensaver-launch xadupi-idle xadupi-firstlogin \
+# Permissions : seulement les fichiers présents dans l'édition construite
+# (mkarchiso s'arrête sur un chemin absent, ex. scripts TV dans l'ISO bureau)
+{
+    for f in xadupi-screensaver xadupi-screensaver-launch xadupi-idle xadupi-firstlogin \
          xadupi-os-release xadupi-live-setup xadupi-install xadupi-cleanup-live xadupi-snapper-setup xadupi-face-setup xadupi-face-gui xadupi-theme xadupi-desktop xadupi-hypr-wallpaper xadupi-wwan xadupi-grub-trim xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-update xadupi-settings systemsettings kcmshell6 \
          xadupi-server-install xadupi-console-tty xadupi-tools xadupi-motd xadupi-status xadupi-vt-palette \
          xadupi-tv-emulators xadupi-tv-session xadupi-tv-finish xadupi-tv-firstlogin xadupi-tv-flatpak-emus xadupi-tv-autologin xadupi-tv-boot xadupi-tv-web xadupi-tv-patch-home xadupi-tv-games xadupi-tv-es-sync xadupi-tv-cec \
          xadupi-gpu-setup xadupi-tv-nvidia-legacy xadupi-tv-screen-sleep xadupi-tv-wake-setup xadupi-tv-share xadupi-tv-kde xadupi-tv-osk xadupi-tv-quit xadupi-tv-autoscrape xadupi-tv-emu-defaults xadupi-tv-dolphin xadupi-tv-covers; do
-    file_permissions["/opt/es-de/ES-DE.AppImage"]="0:0:755"
-    file_permissions["/usr/lib/systemd/system-sleep/xadupi-tv-cec"]="0:0:755"
-    file_permissions["/usr/lib/systemd/system-sleep/xadupi-tv-wake"]="0:0:755"
-    file_permissions["/usr/local/bin/$f"]="0:0:755"
-done
-EOF
+        [ -e "$PROFILE/airootfs/usr/local/bin/$f" ] && echo "file_permissions[\"/usr/local/bin/$f\"]=\"0:0:755\""
+    done
+    for p in /opt/es-de/ES-DE.AppImage /usr/lib/systemd/system-sleep/xadupi-tv-cec /usr/lib/systemd/system-sleep/xadupi-tv-wake; do
+        [ -e "$PROFILE/airootfs$p" ] && echo "file_permissions[\"$p\"]=\"0:0:755\""
+    done
+    true
+} >> "$PROFILE/profiledef.sh"
 
 # ---------------------------------------------------------------- build
 # pacstrap (dans mkarchiso) échoue en conteneur root sur la vérification GPG
