@@ -62,6 +62,14 @@ Kirigami.ApplicationWindow {
     }
     function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
     function toast(t) { showPassiveNotification(t, 4000) }
+    function openByName(n) { const i = pages.findIndex(p => p.name === n); if (i >= 0) openEntry(i) }
+    function themeLabel(s) {
+        const m = { "ModerneClair": "Moderne clair", "ModerneSombre": "Moderne sombre", "Neon": "Néon" }
+        const n = String(s).replace("XadupiTerminal", "").replace(/^Xadupi/, "") || "Ambre"
+        return m[n] || n
+    }
+    readonly property var catIcons: ({ "Apparence": "preferences-desktop-theme", "Réseau": "preferences-system-network",
+                                       "Matériel": "computer", "Sécurité": "security-high", "Système": "preferences-system" })
 
     // ---------- navigation ----------
     // Entrées du menu, groupées par catégorie (comme Configuration du système).
@@ -136,7 +144,7 @@ Kirigami.ApplicationWindow {
         modal: false
         collapsible: false
         width: Kirigami.Units.gridUnit * 13
-        background: Rectangle { color: Qt.rgba(0, 0, 0, 0.25) }
+        background: Rectangle { color: Qt.rgba(0, 0, 0, 0.22) }
         leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
         header: Kirigami.AbstractApplicationHeader {
             contentItem: RowLayout {
@@ -191,78 +199,90 @@ Kirigami.ApplicationWindow {
     Component {
         id: homePage
         Kirigami.ScrollablePage {
-            background: null
             id: hp
+            background: null
             title: "Accueil"
             property string info: ""
             property string theme: ""
             property string blur: ""
             property string user: ""
+            property string version: ""
+            property bool updAvail: false
             Component.onCompleted: {
                 app.run(". /etc/os-release; echo \"$PRETTY_NAME · noyau $(uname -r | cut -d- -f1) · Plasma $(plasmashell --version 2>/dev/null | cut -d' ' -f2)\"", o => info = o)
-                app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme | sed 's/XadupiTerminal//; s/^Xadupi//'", o => theme = o || "Ambre")
+                app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", o => theme = app.themeLabel(o))
                 app.run("cat ~/.config/xadupi/blur 2>/dev/null || echo faible", o => blur = o)
                 app.run("getent passwd $USER | cut -d: -f5 | cut -d, -f1; echo $USER", o => user = o.split("\n").filter(x => x)[0] || "")
+                app.run("cat /etc/xadupi/version 2>/dev/null | cut -c1-7", o => version = o)
+                app.run("/usr/local/bin/xadupi-update --check >/dev/null 2>&1", (o, code) => updAvail = (code === 0))
             }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
                 // en-tête
-                RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-                    Kirigami.Icon { source: "xadupi-settings"; implicitWidth: Kirigami.Units.iconSizes.huge; implicitHeight: implicitWidth }
-                    ColumnLayout {
-                        spacing: 0
-                        Kirigami.Heading { text: hp.user ? "Bonjour " + hp.user : "Paramètres XadupiOS"; level: 1 }
-                        QQC2.Label { text: hp.info; opacity: 0.7 }
-                        QQC2.Label { text: "Thème " + hp.theme + " · flou " + hp.blur; opacity: 0.7 }
+                Section {
+                    RowLayout {
+                        spacing: Kirigami.Units.largeSpacing * 1.5
+                        Kirigami.Icon { source: "xadupi-settings"; implicitWidth: Kirigami.Units.iconSizes.huge; implicitHeight: implicitWidth }
+                        ColumnLayout {
+                            spacing: Kirigami.Units.smallSpacing
+                            Layout.fillWidth: true
+                            Kirigami.Heading { text: hp.user ? "Bonjour " + hp.user : "Paramètres XadupiOS"; level: 1 }
+                            QQC2.Label { text: hp.info; opacity: 0.7; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            Flow {
+                                Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                                Badge { text: "Thème " + hp.theme }
+                                Badge { text: "Flou " + hp.blur; tint: Kirigami.Theme.neutralTextColor }
+                                Badge { visible: hp.version !== ""; text: "Version " + hp.version; tint: Kirigami.Theme.disabledTextColor }
+                                Badge {
+                                    visible: hp.updAvail; text: "Mise à jour disponible"; tint: Kirigami.Theme.positiveTextColor
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: app.openByName("Mises à jour") }
+                                }
+                            }
+                        }
                     }
                 }
-                // recherche
                 Kirigami.SearchField {
                     id: search
                     Layout.fillWidth: true
                     placeholderText: "Rechercher un réglage…"
                     onAccepted: { const r = results.model; if (r.length) app.openEntry(r[0]) }
                 }
-                Flow {
+                CardGrid {
                     visible: search.text.length > 0
-                    Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                    minCard: Kirigami.Units.gridUnit * 7
                     Repeater {
                         id: results
                         model: { const t = search.text.toLowerCase(); return app.pages.map((p, i) => i).filter(i => i > 0 && t && (app.pages[i].name.toLowerCase().includes(t) || app.pages[i].cat.toLowerCase().includes(t))) }
-                        delegate: QQC2.Button { text: app.pages[modelData].name; icon.name: app.pages[modelData].icon; onClicked: app.openEntry(modelData) }
+                        delegate: Tile { text: app.pages[modelData].name; iconName: app.pages[modelData].icon; onClicked: app.openEntry(modelData) }
                     }
                 }
                 QQC2.Label { visible: search.text.length > 0 && results.count === 0; text: "Aucun réglage trouvé."; opacity: 0.6 }
-                // raccourcis rapides
                 Kirigami.Heading { text: "Accès rapide"; level: 2; visible: !search.text }
-                Flow {
+                CardGrid {
                     visible: !search.text
-                    Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                    minCard: Kirigami.Units.gridUnit * 7
                     Repeater {
-                        model: ["Thème", "Flou", "Fond d'écran", "WireGuard", "Connexions", "Son", "Écrans", "Mises à jour"]
-                        delegate: QQC2.Button {
+                        model: ["Thème", "Fond d'écran", "Flou", "Connexions", "Son", "Écrans", "WireGuard", "Mises à jour"]
+                        delegate: Tile {
                             readonly property int idx: app.pages.findIndex(p => p.name === modelData)
-                            text: modelData; icon.name: app.pages[idx].icon
+                            text: modelData; iconName: app.pages[idx].icon
                             onClicked: app.openEntry(idx)
                         }
                     }
                 }
-                // catégories
-                GridLayout {
+                CardGrid {
                     visible: !search.text
-                    Layout.fillWidth: true
-                    columns: Math.max(1, Math.floor(width / (Kirigami.Units.gridUnit * 16)))
-                    columnSpacing: Kirigami.Units.largeSpacing; rowSpacing: Kirigami.Units.largeSpacing
+                    minCard: Kirigami.Units.gridUnit * 15
                     Repeater {
                         model: app.cats
-                        delegate: Kirigami.AbstractCard {
-                            Layout.fillWidth: true
+                        delegate: Section {
                             Layout.alignment: Qt.AlignTop
                             readonly property string cat: modelData
-                            header: Kirigami.Heading { text: cat; level: 3 }
-                            contentItem: ColumnLayout {
+                            title: cat
+                            icon: app.catIcons[cat]
+                            ColumnLayout {
                                 spacing: 0
+                                Layout.fillWidth: true
                                 Repeater {
                                     model: app.pages.map((p, i) => i).filter(i => app.pages[i].cat === cat)
                                     delegate: QQC2.ItemDelegate {
@@ -270,7 +290,7 @@ Kirigami.ApplicationWindow {
                                         contentItem: RowLayout {
                                             Kirigami.Icon { source: app.pages[modelData].icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
                                             QQC2.Label { text: app.pages[modelData].name; Layout.fillWidth: true; elide: Text.ElideRight }
-                                            Kirigami.Icon { visible: !!app.pages[modelData].cmd; source: "window-new"; opacity: 0.5; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                                            Kirigami.Icon { source: "go-next"; opacity: 0.4; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                                         }
                                         onClicked: app.openEntry(modelData)
                                     }
@@ -287,68 +307,36 @@ Kirigami.ApplicationWindow {
     Component {
         id: themePage
         Kirigami.ScrollablePage {
-            id: tp
             background: null
             title: "Thème"
             property string cur: ""
             Component.onCompleted: app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre")
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Thème"; level: 1 }
-                QQC2.Label {
-                    text: "Le thème change les couleurs, les fenêtres, les boutons, les terminaux et Konsole. Les applis déjà ouvertes changent de style quand on les relance."
-                    wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader {
+                    icon: "preferences-desktop-color"; title: "Thème"
+                    subtitle: "Couleurs, fenêtres, boutons, applis GTK, terminaux et Konsole. Les applis déjà ouvertes changent de style quand on les relance."
                 }
                 Repeater {
                     model: [
-                        { t: "Terminal", d: "Style console de labo : fond noir, liserés lumineux, police à chasse fixe. Choisis la couleur des accents.",
+                        { t: "Terminal", d: "Console de labo : fond noir, liserés lumineux, police à chasse fixe. Choisis la couleur des accents.",
                           items: [ { n: "Ambre", l: "Ambre" }, { n: "Phosphore", l: "Vert phosphore" }, { n: "Glace", l: "Cyan glacé" },
                                    { n: "Cobalt", l: "Bleu cobalt" }, { n: "Neon", l: "Magenta néon" }, { n: "Alerte", l: "Rouge alerte" },
                                    { n: "Mono", l: "Gris" } ] },
                         { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
                     ]
-                    delegate: ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
+                    delegate: Section {
                         readonly property var grp: modelData
-                        Kirigami.Heading { text: grp.t; level: 2; Layout.topMargin: Kirigami.Units.largeSpacing }
-                        QQC2.Label { text: grp.d; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.7 }
-                        GridLayout {
-                            id: grid
-                            Layout.fillWidth: true
-                            readonly property int cardW: Kirigami.Units.gridUnit * 12
-                            columns: Math.max(1, Math.floor((tp.width - tp.leftPadding - tp.rightPadding - Kirigami.Units.gridUnit * 2 + columnSpacing) / (cardW + columnSpacing)))
-                            columnSpacing: Kirigami.Units.largeSpacing; rowSpacing: Kirigami.Units.largeSpacing
+                        title: grp.t; subtitle: grp.d
+                        CardGrid {
                             Repeater {
                                 model: grp.items
-                                delegate: QQC2.ItemDelegate {
-                                    id: card
-                                    readonly property bool on: cur === modelData.n
-                                    Layout.fillWidth: true
-                                    Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                                    padding: Kirigami.Units.smallSpacing
-                                    background: Rectangle {
-                                        radius: Kirigami.Units.cornerRadius
-                                        color: card.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-                                        border.width: card.on ? 2 : 1
-                                        border.color: card.on ? Kirigami.Theme.highlightColor : Qt.rgba(0.5, 0.5, 0.5, 0.35)
-                                    }
-                                    contentItem: ColumnLayout {
-                                        spacing: Kirigami.Units.smallSpacing
-                                        Image {
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: width * 300 / 480
-                                            source: Qt.resolvedUrl("themes/" + modelData.n + ".png")
-                                            fillMode: Image.PreserveAspectFit
-                                            smooth: true; mipmap: true
-                                        }
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            QQC2.Label { text: modelData.l; font.bold: card.on; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                                            Kirigami.Icon { source: "checkmark"; visible: card.on; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
-                                        }
-                                    }
+                                delegate: ChoiceCard {
+                                    title: modelData.l
+                                    image: Qt.resolvedUrl("themes/" + modelData.n + ".png")
+                                    ratio: 300 / 480
+                                    selected: cur === modelData.n
                                     onClicked: {
                                         cur = modelData.n
                                         app.run("xadupi-theme " + modelData.n,
@@ -373,28 +361,30 @@ Kirigami.ApplicationWindow {
             property string cur: "faible"
             Component.onCompleted: app.run("cat ~/.config/xadupi/blur 2>/dev/null || echo faible", out => cur = out)
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Flou derrière les fenêtres"; level: 1 }
-                QQC2.Label {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.8
-                    text: "Le flou est adaptatif : il s'assombrit sur un fond clair et s'éclaircit sur un fond sombre. Il est toujours au maximum dans KWin ; le niveau règle la transparence des fenêtres, menus et panneaux."
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader {
+                    icon: "preferences-desktop-effects"; title: "Flou derrière les fenêtres"
+                    subtitle: "Le flou est adaptatif : il s'assombrit sur un fond clair et s'éclaircit sur un fond sombre. Le niveau règle la transparence des fenêtres, menus et panneaux."
                 }
-                Repeater {
-                    model: [
-                        { k: "faible", t: "Faible", d: "Plus lisible — fenêtres 30 %, menus 20 %, panneaux 45 % transparents." },
-                        { k: "fort",   t: "Fort",   d: "Plus transparent — fenêtres 45 %, menus 35 %, panneaux 62 % transparents." }
-                    ]
-                    delegate: QQC2.RadioDelegate {
-                        Layout.fillWidth: true
-                        checked: cur === modelData.k
-                        contentItem: ColumnLayout {
-                            QQC2.Label { text: modelData.t; font.bold: true; leftPadding: Kirigami.Units.gridUnit * 2 }
-                            QQC2.Label { text: modelData.d; opacity: 0.75; wrapMode: Text.Wrap; Layout.fillWidth: true; leftPadding: Kirigami.Units.gridUnit * 2 }
-                        }
-                        onClicked: {
-                            cur = modelData.k
-                            app.opacityBg = modelData.k === "fort" ? 0.5 : 0.72
-                            app.run("xadupi-blur " + modelData.k + " --quiet", () => app.toast("Flou " + modelData.t.toLowerCase() + " appliqué. Rouvre les applis pour voir le changement."))
+                Section {
+                    title: "Niveau"
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 13
+                        Repeater {
+                            model: [
+                                { k: "faible", t: "Faible", d: "Plus lisible : fenêtres 30 %, menus 20 %, panneaux 45 % transparents." },
+                                { k: "fort",   t: "Fort",   d: "Plus transparent : fenêtres 45 %, menus 35 %, panneaux 62 % transparents." }
+                            ]
+                            delegate: ChoiceCard {
+                                title: modelData.t; description: modelData.d
+                                image: Qt.resolvedUrl("art/flou-" + modelData.k + ".png")
+                                selected: cur === modelData.k
+                                onClicked: {
+                                    cur = modelData.k
+                                    app.opacityBg = modelData.k === "fort" ? 0.5 : 0.72
+                                    app.run("xadupi-blur " + modelData.k + " --quiet", () => app.toast("Flou " + modelData.t.toLowerCase() + " appliqué. Relance les applis pour voir le changement."))
+                                }
+                            }
                         }
                     }
                 }
@@ -406,99 +396,57 @@ Kirigami.ApplicationWindow {
     Component {
         id: iconsPage
         Kirigami.ScrollablePage {
+            id: ip
             background: null
             title: "Icônes"
             property string cur: ""
-            Component.onCompleted: app.run("kreadconfig6 --file kdeglobals --group Icons --key Theme", out => cur = out)
-            ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Pack d'icônes"; level: 1 }
-                Repeater {
-                    model: [
-                        { k: "Xadupi", t: "Xadupi", d: "Néon, une icône par appli, aux couleurs du thème." },
-                        { k: "Xadupi-Slot", t: "Xadupi Slot", d: "Slot Dark + logo et alertes XadupiOS, icônes de paquets (.pkg, Flatpak, AppImage…)." }
-                    ]
-                    delegate: QQC2.RadioDelegate {
-                        Layout.fillWidth: true
-                        checked: cur === modelData.k
-                        contentItem: ColumnLayout {
-                            QQC2.Label { text: modelData.t; font.bold: true; leftPadding: Kirigami.Units.gridUnit * 2 }
-                            QQC2.Label { text: modelData.d; opacity: 0.75; wrapMode: Text.Wrap; Layout.fillWidth: true; leftPadding: Kirigami.Units.gridUnit * 2 }
-                        }
-                        onClicked: { cur = modelData.k; app.run("xadupi-theme --icons " + modelData.k, () => app.toast("Icônes " + modelData.t + " appliquées.")) }
-                    }
-                }
-            }
-        }
-    }
-
-    // ================= WireGuard =================
-    Component {
-        id: wgPage
-        Kirigami.ScrollablePage {
-            background: null
-            id: wg
-            title: "WireGuard"
-            property var tunnels: []
-            function refresh() {
-                app.run("nmcli -t -f NAME,TYPE,ACTIVE connection show", out => {
-                    tunnels = out.split("\n").map(l => l.split(":")).filter(f => f[1] === "wireguard")
-                                 .map(f => ({ name: f[0], active: f[2] === "yes" }))
+            property var samples: ({})
+            readonly property var packs: [
+                { k: "Xadupi", t: "Xadupi", d: "Néon, une icône par appli, aux couleurs du thème Terminal." },
+                { k: "Xadupi-Slot", t: "Xadupi Slot", d: "Slot Dark + logo et alertes XadupiOS, icônes de paquets (.pkg, Flatpak, AppImage…)." },
+                { k: "breeze", t: "Breeze", d: "Icônes plates et claires de KDE (utilisées par le thème Moderne clair)." },
+                { k: "breeze-dark", t: "Breeze sombre", d: "Icônes plates pour fonds sombres (thème Moderne sombre)." }
+            ]
+            Component.onCompleted: {
+                app.run("kreadconfig6 --file kdeglobals --group Icons --key Theme", out => cur = out)
+                // quelques vraies icônes de chaque pack pour l'aperçu
+                const names = "folder user-home firefox utilities-terminal system-file-manager preferences-system multimedia-audio-player accessories-text-editor"
+                app.run("for p in Xadupi Xadupi-Slot breeze breeze-dark; do for n in " + names + "; do " +
+                        "f=; for t in $p $(sed -n 's/^Inherits=//p' /usr/share/icons/$p/index.theme | tr , ' '); do [ -n \"$f\" ] && break; " +
+                        "f=$(find -L /usr/share/icons/$t -name \"$n.svg\" -not -path '*/16/*' -not -path '*/22/*' -not -path '*/24/*' -not -path '*symbolic*' 2>/dev/null | sort -r | head -1); done; " +
+                        "[ -n \"$f\" ] && echo \"$p|$f\"; done; done", out => {
+                    const m = {}
+                    out.split("\n").forEach(l => { const [p, f] = l.split("|"); if (f) (m[p] = m[p] || []).push(f) })
+                    samples = m
                 })
             }
-            Component.onCompleted: refresh()
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Tunnels WireGuard"; level: 1 }
-                QQC2.Label { visible: wg.tunnels.length === 0; text: "Aucun tunnel pour l'instant."; opacity: 0.7 }
-                Repeater {
-                    model: wg.tunnels
-                    delegate: RowLayout {
-                        Layout.fillWidth: true
-                        Kirigami.Icon { source: modelData.active ? "network-vpn" : "network-vpn-disconnected"; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
-                        QQC2.Label { text: modelData.name; Layout.fillWidth: true; font.bold: modelData.active }
-                        QQC2.Switch {
-                            checked: modelData.active
-                            onToggled: app.run("nmcli connection " + (checked ? "up " : "down ") + app.q(modelData.name),
-                                               (o, code, err) => { if (code !== 0) app.toast(err || "Échec"); wg.refresh() })
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "preferences-desktop-icons"; title: "Pack d'icônes"; subtitle: "Le thème Moderne passe automatiquement en Breeze ; en revenant à un thème Terminal, ton pack précédent revient." }
+                CardGrid {
+                    minCard: Kirigami.Units.gridUnit * 13
+                    Repeater {
+                        model: ip.packs
+                        delegate: ChoiceCard {
+                            title: modelData.t; description: modelData.d
+                            selected: ip.cur === modelData.k
+                            ratio: 0.32
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Kirigami.Units.cornerRadius
+                                color: modelData.k === "breeze" ? "#eff0f1" : "#16181c"
+                                Flow {
+                                    anchors.centerIn: parent
+                                    width: parent.width - Kirigami.Units.largeSpacing * 2
+                                    spacing: Kirigami.Units.smallSpacing
+                                    Repeater {
+                                        model: (ip.samples[modelData.k] || []).slice(0, 8)
+                                        delegate: Image { source: "file://" + modelData; width: Kirigami.Units.iconSizes.medium; height: width; sourceSize.width: width * 2; sourceSize.height: width * 2; smooth: true }
+                                    }
+                                }
+                            }
+                            onClicked: { ip.cur = modelData.k; app.run("xadupi-theme --icons " + modelData.k, () => app.toast("Icônes " + modelData.t + " appliquées.")) }
                         }
-                        QQC2.ToolButton {
-                            icon.name: "edit-delete"; QQC2.ToolTip.text: "Supprimer"; QQC2.ToolTip.visible: hovered
-                            onClicked: app.run("nmcli connection delete " + app.q(modelData.name), () => { app.toast("« " + modelData.name + " » supprimé."); wg.refresh() })
-                        }
-                    }
-                }
-                Kirigami.Separator { Layout.fillWidth: true }
-                Kirigami.Heading { text: "Ajouter un tunnel"; level: 2 }
-                QQC2.Label { text: "Colle la configuration (fichier .conf de ton serveur ou fournisseur VPN) :"; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                QQC2.TextArea {
-                    id: conf
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 10
-                    font.family: "monospace"
-                    placeholderText: "[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = …\nEndpoint = serveur:51820\nAllowedIPs = 0.0.0.0/0"
-                }
-                RowLayout {
-                    QQC2.Label { text: "Nom :" }
-                    QQC2.TextField { id: nom; text: "wg0"; maximumLength: 15; Layout.preferredWidth: Kirigami.Units.gridUnit * 10 }
-                    QQC2.CheckBox { id: up; text: "Connecter maintenant"; checked: true }
-                    QQC2.CheckBox { id: auto; text: "Au démarrage" }
-                }
-                RowLayout {
-                    QQC2.Button {
-                        text: "Ajouter"; icon.name: "list-add"
-                        enabled: conf.text.indexOf("[Interface]") >= 0 && nom.text.length > 0
-                        onClicked: {
-                            const f = "${XDG_RUNTIME_DIR:-/tmp}/xadupi-wg-$$.conf"
-                            app.run("umask 077; printf %s " + Qt.btoa(conf.text) + " | base64 -d > " + f +
-                                    "; xadupi-wireguard --import " + f + " " + app.q(nom.text) +
-                                    (up.checked ? " --up" : "") + (auto.checked ? " --auto" : "") + "; r=$?; rm -f " + f + "; exit $r",
-                                    (out, code) => { app.toast(out || (code === 0 ? "Ajouté." : "Échec")); if (code !== 1) conf.text = ""; wg.refresh() })
-                        }
-                    }
-                    QQC2.Button {
-                        text: "Depuis un fichier…"; icon.name: "document-open"
-                        onClicked: app.run("xadupi-wireguard", () => wg.refresh())
                     }
                 }
             }
@@ -509,44 +457,68 @@ Kirigami.ApplicationWindow {
     Component {
         id: wallPage
         Kirigami.ScrollablePage {
-            background: null
             id: wp
+            background: null
             title: "Fond d'écran"
-            property string decor: "Terminal"
-            property string couleur: "Thème"
-            function apply() {
-                if (decor === "Animé") {
-                    app.run("qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript " +
-                            app.q('desktops().forEach(function(d){d.wallpaperPlugin="org.xadupi.lab"})'),
-                            () => app.toast("Fond animé appliqué (réglages : clic droit sur le bureau)."))
-                    return
-                }
-                const c = couleur === "Thème" ? "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme | sed 's/XadupiTerminal//')" : (couleur === "Ambre" ? "" : couleur)
-                const base = decor === "Terminal" ? "XadupiOS" : "XadupiOS-" + decor
-                app.run("c=" + c + "; [ -n \"$c\" ] && [ \"$c\" != Ambre ] && w=" + base + "-$c || w=" + base +
-                        "; plasma-apply-wallpaperimage /usr/share/wallpapers/$w && echo $w",
-                        (out, code) => app.toast(code === 0 ? "Fond " + out.split("\n").pop() + " appliqué." : "Échec"))
+            property var groups: []
+            property string cur: ""
+            readonly property var colors: ["Phosphore", "Glace", "Cobalt", "Neon", "Alerte", "Mono"]
+            function load() {
+                app.run("grep -h '^Image=' ~/.config/plasma-org.kde.plasma.desktop-appletsrc 2>/dev/null | tail -1 | sed 's#^Image=##; s#^file://##; s#/$##'", o => cur = o)
+                app.run("for d in /usr/share/wallpapers/Xadupi*/; do d=${d%/}; f=$(ls \"$d\"/contents/images/* 2>/dev/null | head -1); [ -n \"$f\" ] && echo \"${d##*/}|$d|$f\"; done", out => {
+                    const order = ["Terminal", "Labo", "Plan", "Danger", "Console", "TV", "Moderne"]
+                    const g = {}
+                    out.split("\n").forEach(l => {
+                        const [id, dir, img] = l.split("|"); if (!img) return
+                        let decor = "Terminal", color = "Ambre"
+                        if (id === "XadupiMontagnes") { decor = "Moderne"; color = "Montagnes (jour / nuit)" }
+                        else if (id.startsWith("XadupiModerne")) { decor = "Moderne"; color = "Vagues " + id.replace("XadupiModerne", "").toLowerCase() }
+                        else {
+                            const parts = id.replace(/^XadupiOS-?/, "").split("-").filter(x => x)
+                            if (parts.length && wp.colors.includes(parts[parts.length - 1])) color = parts.pop()
+                            if (parts.length) decor = parts.join(" ")
+                        }
+                        (g[decor] = g[decor] || []).push({ id: id, dir: dir, img: img, label: color })
+                    })
+                    groups = Object.keys(g).sort((a, b) => (order.indexOf(a) + 99 * (order.indexOf(a) < 0)) - (order.indexOf(b) + 99 * (order.indexOf(b) < 0)))
+                                   .map(k => ({ name: k, items: g[k] }))
+                })
             }
+            Component.onCompleted: load()
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Décor"; level: 1 }
-                Flow {
-                    Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
-                    Repeater {
-                        model: ["Terminal", "Labo", "Plan", "Danger", "Console", "Animé"]
-                        delegate: QQC2.Button { text: modelData; checkable: true; checked: wp.decor === modelData; onClicked: wp.decor = modelData }
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "preferences-desktop-wallpaper"; title: "Fond d'écran"; subtitle: "Clique sur un fond pour l'appliquer à tous les écrans." }
+                Section {
+                    title: "Fond animé"; subtitle: "Décor de labo animé qui suit la couleur du thème (réglages : clic droit sur le bureau)."
+                    QQC2.Button {
+                        text: "Utiliser le fond animé"; icon.name: "media-playback-start"
+                        onClicked: app.run("qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript " +
+                                           app.q('desktops().forEach(function(d){d.wallpaperPlugin="org.xadupi.lab"})'),
+                                           () => app.toast("Fond animé appliqué."))
                     }
                 }
-                Kirigami.Heading { text: "Couleur"; level: 2; visible: wp.decor !== "Animé" }
-                Flow {
-                    visible: wp.decor !== "Animé"
-                    Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
-                    Repeater {
-                        model: ["Thème", "Ambre", "Phosphore", "Glace", "Cobalt", "Neon", "Alerte", "Mono"]
-                        delegate: QQC2.Button { text: modelData === "Thème" ? "Suivre le thème" : modelData; checkable: true; checked: wp.couleur === modelData; onClicked: wp.couleur = modelData }
+                Repeater {
+                    model: wp.groups
+                    delegate: Section {
+                        readonly property var grp: modelData
+                        title: grp.name
+                        CardGrid {
+                            minCard: Kirigami.Units.gridUnit * 9
+                            Repeater {
+                                model: grp.items
+                                delegate: ChoiceCard {
+                                    title: modelData.label
+                                    image: "file://" + modelData.img
+                                    selected: wp.cur.indexOf(modelData.dir) === 0
+                                    onClicked: app.run("plasma-apply-wallpaperimage " + app.q(modelData.dir), (o, code) => {
+                                        app.toast(code === 0 ? "Fond « " + grp.name + " " + modelData.label + " » appliqué." : "Échec")
+                                        wp.cur = modelData.dir
+                                    })
+                                }
+                            }
+                        }
                     }
                 }
-                QQC2.Button { text: "Appliquer"; icon.name: "dialog-ok-apply"; onClicked: wp.apply() }
             }
         }
     }
@@ -563,80 +535,26 @@ Kirigami.ApplicationWindow {
                         () => app.toast("Widget ajouté au bureau."))
             }
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Widgets XadupiOS"; level: 1 }
-                QQC2.Label { text: "Ils prennent la couleur d'accent du thème. Pour les retirer : clic droit dessus > Supprimer."; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
-                RowLayout {
-                    QQC2.Button { text: "Ajouter l'horloge"; icon.name: "preferences-system-time"; onClicked: addWidget("org.xadupi.clock", 60, 200) }
-                    QQC2.Button { text: "Ajouter le moniteur de ressources"; icon.name: "utilities-system-monitor"; onClicked: addWidget("org.xadupi.monitor", 290, 270) }
-                }
-                Kirigami.Separator { Layout.fillWidth: true }
-                Kirigami.Heading { text: "Terminal"; level: 2 }
-                QQC2.Label { text: "kitty et Konsole suivent automatiquement la couleur du thème."; opacity: 0.8 }
-                QQC2.Button { text: "Ouvrir un terminal"; icon.name: "utilities-terminal"; onClicked: app.run("setsid kitty >/dev/null 2>&1 &") }
-            }
-        }
-    }
-
-    // ================= Snapshots =================
-    Component {
-        id: snapPage
-        Kirigami.ScrollablePage {
-            background: null
-            id: sp
-            title: "Snapshots"
-            property string list: ""
-            function refresh() { app.run("snapper -c root list --columns number,date,description 2>&1 | tail -n 15", out => list = out) }
-            Component.onCompleted: refresh()
-            ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Snapshots du système (btrfs)"; level: 1 }
-                QQC2.Label {
-                    text: "Un snapshot est pris avant et après chaque mise à jour. Si une mise à jour casse le système, choisis un snapshot dans le sous-menu des snapshots de GRUB au démarrage."
-                    wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8
-                }
-                QQC2.Label { text: sp.list || "…"; font.family: "monospace"; Layout.fillWidth: true; wrapMode: Text.NoWrap }
-                RowLayout {
-                    QQC2.Button {
-                        text: "Créer un snapshot maintenant"; icon.name: "list-add"
-                        onClicked: app.run("pkexec snapper -c root create -d 'Manuel (Paramètres XadupiOS)'",
-                                           (o, code, err) => { app.toast(code === 0 ? "Snapshot créé." : (err || "Annulé")); sp.refresh() })
-                    }
-                    QQC2.Button { text: "Actualiser"; icon.name: "view-refresh"; onClicked: sp.refresh() }
-                    QQC2.Button {
-                        text: "Activer les snapshots"; icon.name: "configure"
-                        onClicked: app.run("pkexec xadupi-snapper-setup", (o, code, err) => { app.toast(code === 0 ? "Snapshots activés." : (err || "Annulé")); sp.refresh() })
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "preferences-desktop-plasma"; title: "Bureau"; subtitle: "Widgets XadupiOS : ils prennent la couleur d'accent du thème. Pour en retirer un : clic droit dessus > Supprimer." }
+                CardGrid {
+                    minCard: Kirigami.Units.gridUnit * 13
+                    Repeater {
+                        model: [
+                            { id: "org.xadupi.clock", t: "Horloge", d: "Grande horloge avec la date, en haut à droite.", i: "preferences-system-time", y: 60, h: 200 },
+                            { id: "org.xadupi.monitor", t: "Moniteur de ressources", d: "Processeur, mémoire, disque, réseau et température.", i: "utilities-system-monitor", y: 290, h: 270 }
+                        ]
+                        delegate: Section {
+                            Layout.alignment: Qt.AlignTop
+                            title: modelData.t; subtitle: modelData.d; icon: modelData.i
+                            QQC2.Button { text: "Ajouter au bureau"; icon.name: "list-add"; onClicked: addWidget(modelData.id, modelData.y, modelData.h) }
+                        }
                     }
                 }
-            }
-        }
-    }
-
-    // ================= 4G =================
-    Component {
-        id: wwanPage
-        Kirigami.ScrollablePage {
-            background: null
-            id: ww
-            title: "4G / WWAN"
-            property string state: ""
-            function refresh() { app.run("mmcli -L 2>&1; systemctl is-active ModemManager 2>&1", out => state = out) }
-            Component.onCompleted: refresh()
-            ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Modem 4G"; level: 1 }
-                QQC2.Label {
-                    text: "Pour les modems SIM des ThinkPad (Quectel, Fibocom) : active ModemManager et le déblocage FCC. Active aussi « Wireless WAN » dans le BIOS. Ensuite, la connexion se règle dans Réseau."
-                    wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8
-                }
-                QQC2.Label { text: ww.state || "…"; font.family: "monospace"; Layout.fillWidth: true; wrapMode: Text.Wrap }
-                RowLayout {
-                    QQC2.Button {
-                        text: "Activer la 4G"; icon.name: "network-mobile"
-                        onClicked: app.run("pkexec xadupi-wwan", (o, code, err) => { app.toast(code === 0 ? "4G activée." : (err || "Annulé")); ww.refresh() })
-                    }
-                    QQC2.Button { text: "Actualiser"; icon.name: "view-refresh"; onClicked: ww.refresh() }
-                    QQC2.Button { text: "Réglages réseau…"; icon.name: "preferences-system-network"; onClicked: app.openKcm("kcm_networkmanagement") }
+                Section {
+                    title: "Terminal"; icon: "utilities-terminal"
+                    subtitle: "kitty et Konsole suivent automatiquement la couleur du thème."
+                    QQC2.Button { text: "Ouvrir un terminal"; icon.name: "utilities-terminal"; onClicked: app.run("setsid kitty >/dev/null 2>&1 &") }
                 }
             }
         }
@@ -652,24 +570,212 @@ Kirigami.ApplicationWindow {
             readonly property string envf: "~/.config/plasma-workspace/env/xadupi-screensaver.sh"
             Component.onCompleted: app.run("sed -n 's/.*XADUPI_SCREENSAVER_DELAY=\\([0-9]*\\).*/\\1/p' " + envf + " 2>/dev/null", out => { if (out) delay = Math.round(parseInt(out) / 60) })
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Écran de veille XadupiOS"; level: 1 }
-                QQC2.Label { text: "Horloge, processus, journal système et logo 3D, un panneau par écran."; opacity: 0.8; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                RowLayout {
-                    QQC2.Label { text: "Se lance après" }
-                    QQC2.SpinBox { id: sb; from: 1; to: 120; value: delay }
-                    QQC2.Label { text: "minutes d'inactivité" }
-                    QQC2.Button {
-                        text: "Enregistrer"; icon.name: "document-save"
-                        onClicked: app.run("mkdir -p ~/.config/plasma-workspace/env && echo 'export XADUPI_SCREENSAVER_DELAY=" + sb.value * 60 + "' > " + envf,
-                                           () => app.toast("Délai enregistré (pris en compte à la prochaine connexion)."))
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "preferences-desktop-screensaver"; title: "Écran de veille XadupiOS"; subtitle: "Horloge, processus, journal système et logo 3D, un panneau par écran." }
+                Section {
+                    title: "Délai"
+                    RowLayout {
+                        QQC2.Label { text: "Se lance après" }
+                        QQC2.SpinBox { id: sb; from: 1; to: 120; value: delay }
+                        QQC2.Label { text: "minutes d'inactivité"; Layout.fillWidth: true }
+                        QQC2.Button {
+                            text: "Enregistrer"; icon.name: "document-save"
+                            onClicked: app.run("mkdir -p ~/.config/plasma-workspace/env && echo 'export XADUPI_SCREENSAVER_DELAY=" + sb.value * 60 + "' > " + envf,
+                                               () => app.toast("Délai enregistré (pris en compte à la prochaine connexion)."))
+                        }
                     }
                 }
-                RowLayout {
-                    QQC2.Button { text: "Tester maintenant"; icon.name: "media-playback-start"; onClicked: app.run("setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
-                    QQC2.Button { text: "Démo « erreur »"; onClicked: app.run("XADUPI_SS_DEMO=erreur setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
+                Section {
+                    title: "Essayer"
+                    subtitle: "Une touche ou un mouvement de souris ferme l'écran de veille."
+                    RowLayout {
+                        QQC2.Button { text: "Tester maintenant"; icon.name: "media-playback-start"; onClicked: app.run("setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
+                        QQC2.Button { text: "Démo « erreur »"; icon.name: "dialog-warning"; onClicked: app.run("XADUPI_SS_DEMO=erreur setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
+                    }
                 }
-                QQC2.Label { text: "Pour le désactiver : Démarrage automatique > « Écran de veille XadupiOS »."; opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                Kirigami.InlineMessage {
+                    Layout.fillWidth: true; visible: true; type: Kirigami.MessageType.Information
+                    text: "Pour le désactiver : Démarrage auto > « Écran de veille XadupiOS »."
+                    actions: [ Kirigami.Action { text: "Démarrage auto"; icon.name: "system-run"; onTriggered: app.openByName("Démarrage auto") } ]
+                }
+            }
+        }
+    }
+
+    // ================= WireGuard =================
+    Component {
+        id: wgPage
+        Kirigami.ScrollablePage {
+            id: wg
+            background: null
+            title: "WireGuard"
+            property var tunnels: []
+            function refresh() {
+                app.run("nmcli -t -f NAME,TYPE,ACTIVE connection show", out => {
+                    tunnels = out.split("\n").map(l => l.split(":")).filter(f => f[1] === "wireguard")
+                                 .map(f => ({ name: f[0], active: f[2] === "yes" }))
+                })
+            }
+            Component.onCompleted: refresh()
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "network-vpn"; title: "WireGuard"; subtitle: "Tunnels VPN WireGuard gérés par NetworkManager." }
+                Section {
+                    title: "Tunnels"
+                    QQC2.Label { visible: wg.tunnels.length === 0; text: "Aucun tunnel pour l'instant."; opacity: 0.7 }
+                    Repeater {
+                        model: wg.tunnels
+                        delegate: RowLayout {
+                            Layout.fillWidth: true
+                            Kirigami.Icon { source: modelData.active ? "network-vpn" : "network-vpn-disconnected"; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
+                            QQC2.Label { text: modelData.name; Layout.fillWidth: true; font.bold: modelData.active; elide: Text.ElideRight }
+                            Badge { text: modelData.active ? "Connecté" : "Déconnecté"; tint: modelData.active ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor }
+                            QQC2.Switch {
+                                checked: modelData.active
+                                onToggled: app.run("nmcli connection " + (checked ? "up " : "down ") + app.q(modelData.name),
+                                                   (o, code, err) => { if (code !== 0) app.toast(err || "Échec"); wg.refresh() })
+                            }
+                            QQC2.ToolButton {
+                                icon.name: "edit-delete"; QQC2.ToolTip.text: "Supprimer"; QQC2.ToolTip.visible: hovered
+                                onClicked: app.run("nmcli connection delete " + app.q(modelData.name), () => { app.toast("« " + modelData.name + " » supprimé."); wg.refresh() })
+                            }
+                        }
+                    }
+                }
+                Section {
+                    title: "Ajouter un tunnel"
+                    subtitle: "Colle la configuration (fichier .conf de ton serveur ou fournisseur VPN), ou choisis le fichier."
+                    QQC2.TextArea {
+                        id: conf
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 9
+                        font.family: "monospace"
+                        placeholderText: "[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = …\nEndpoint = serveur:51820\nAllowedIPs = 0.0.0.0/0"
+                    }
+                    Flow {
+                        Layout.fillWidth: true; spacing: Kirigami.Units.largeSpacing
+                        RowLayout { QQC2.Label { text: "Nom :" } QQC2.TextField { id: nom; text: "wg0"; maximumLength: 15; Layout.preferredWidth: Kirigami.Units.gridUnit * 8 } }
+                        QQC2.CheckBox { id: up; text: "Connecter maintenant"; checked: true }
+                        QQC2.CheckBox { id: auto; text: "Au démarrage" }
+                    }
+                    RowLayout {
+                        QQC2.Button {
+                            text: "Ajouter"; icon.name: "list-add"; highlighted: true
+                            enabled: conf.text.indexOf("[Interface]") >= 0 && nom.text.length > 0
+                            onClicked: {
+                                const f = "${XDG_RUNTIME_DIR:-/tmp}/xadupi-wg-$$.conf"
+                                app.run("umask 077; printf %s " + Qt.btoa(conf.text) + " | base64 -d > " + f +
+                                        "; xadupi-wireguard --import " + f + " " + app.q(nom.text) +
+                                        (up.checked ? " --up" : "") + (auto.checked ? " --auto" : "") + "; r=$?; rm -f " + f + "; exit $r",
+                                        (out, code) => { app.toast(out || (code === 0 ? "Ajouté." : "Échec")); if (code !== 1) conf.text = ""; wg.refresh() })
+                            }
+                        }
+                        QQC2.Button { text: "Depuis un fichier…"; icon.name: "document-open"; onClicked: app.run("xadupi-wireguard", () => wg.refresh()) }
+                    }
+                }
+            }
+        }
+    }
+
+    // ================= 4G =================
+    Component {
+        id: wwanPage
+        Kirigami.ScrollablePage {
+            id: ww
+            background: null
+            title: "4G / WWAN"
+            property bool service: false
+            property string modems: ""
+            property bool checked: false
+            function refresh() {
+                app.run("systemctl is-active ModemManager 2>/dev/null", o => service = (o === "active"))
+                app.run("mmcli -L 2>/dev/null | grep -o '/Modem/[0-9]*.*' ", o => { modems = o; checked = true })
+            }
+            Component.onCompleted: refresh()
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "network-mobile"; title: "Modem 4G"; subtitle: "Pour les modems SIM des ThinkPad (Quectel, Fibocom) : ModemManager et déblocage FCC. Active aussi « Wireless WAN » dans le BIOS." }
+                Section {
+                    title: "État"
+                    Flow {
+                        Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                        Badge { text: ww.service ? "ModemManager actif" : "ModemManager arrêté"; tint: ww.service ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor }
+                        Badge { visible: ww.checked; text: ww.modems ? "Modem détecté" : "Aucun modem détecté"; tint: ww.modems ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor }
+                    }
+                    QQC2.Label { visible: ww.modems !== ""; text: ww.modems; font.family: "monospace"; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
+                    RowLayout {
+                        QQC2.Button {
+                            text: "Activer la 4G"; icon.name: "network-mobile"; highlighted: !ww.service
+                            onClicked: app.run("pkexec xadupi-wwan", (o, code, err) => { app.toast(code === 0 ? "4G activée." : (err || "Annulé")); ww.refresh() })
+                        }
+                        QQC2.Button { text: "Actualiser"; icon.name: "view-refresh"; onClicked: ww.refresh() }
+                        QQC2.Button { text: "Connexions"; icon.name: "preferences-system-network"; onClicked: app.openKcm("kcm_networkmanagement") }
+                    }
+                }
+            }
+        }
+    }
+
+    // ================= Snapshots =================
+    Component {
+        id: snapPage
+        Kirigami.ScrollablePage {
+            id: sp
+            background: null
+            title: "Snapshots"
+            property var rows: []
+            property string error: ""
+            function parse(out) {
+                rows = out.split("\n").map(l => l.split("│").map(x => x.trim())).filter(f => f.length >= 3 && /^\d+$/.test(f[0]) && f[0] !== "0")
+                          .reverse().slice(0, 20)
+            }
+            function refresh(admin) {
+                app.run((admin ? "pkexec " : "") + "snapper -c root list --columns number,date,description 2>&1", (o, code) => {
+                    if (code === 0) { error = ""; parse(o) }
+                    else error = /permission|droits|No permissions|Pas de permission/i.test(o) ? "perm" : (o || "Snapshots non configurés.")
+                })
+            }
+            Component.onCompleted: refresh(false)
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "document-save-all"; title: "Snapshots du système"; subtitle: "Une photo du système est prise avant et après chaque mise à jour. Si une mise à jour casse quelque chose, choisis un snapshot dans le sous-menu de GRUB au démarrage." }
+                Kirigami.InlineMessage {
+                    Layout.fillWidth: true
+                    visible: sp.error === "perm"
+                    type: Kirigami.MessageType.Information
+                    text: "La liste des snapshots est réservée à l'administrateur."
+                    actions: [ Kirigami.Action { text: "Afficher"; icon.name: "unlock"; onTriggered: sp.refresh(true) } ]
+                }
+                Kirigami.InlineMessage { Layout.fillWidth: true; visible: sp.error !== "" && sp.error !== "perm"; type: Kirigami.MessageType.Warning; text: sp.error }
+                Section {
+                    title: "Snapshots récents"
+                    visible: sp.rows.length > 0
+                    Repeater {
+                        model: sp.rows
+                        delegate: RowLayout {
+                            Layout.fillWidth: true
+                            Badge { text: "n° " + modelData[0]; tint: Kirigami.Theme.disabledTextColor; Layout.preferredWidth: Kirigami.Units.gridUnit * 4 }
+                            QQC2.Label { text: modelData[1]; opacity: 0.7; Layout.preferredWidth: Kirigami.Units.gridUnit * 12; elide: Text.ElideRight }
+                            QQC2.Label { text: modelData[2] || "—"; Layout.fillWidth: true; elide: Text.ElideRight }
+                        }
+                    }
+                }
+                Section {
+                    title: "Actions"
+                    Flow {
+                        Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                        QQC2.Button {
+                            text: "Créer un snapshot maintenant"; icon.name: "list-add"; highlighted: true
+                            onClicked: app.run("pkexec snapper -c root create -d 'Manuel (Paramètres XadupiOS)'",
+                                               (o, code, err) => { app.toast(code === 0 ? "Snapshot créé." : (err || "Annulé")); sp.refresh(sp.error === "perm") })
+                        }
+                        QQC2.Button { text: "Actualiser"; icon.name: "view-refresh"; onClicked: sp.refresh(false) }
+                        QQC2.Button {
+                            text: "Activer les snapshots"; icon.name: "configure"
+                            onClicked: app.run("pkexec xadupi-snapper-setup", (o, code, err) => { app.toast(code === 0 ? "Snapshots activés." : (err || "Annulé")); sp.refresh(false) })
+                        }
+                    }
+                }
             }
         }
     }
@@ -681,20 +787,33 @@ Kirigami.ApplicationWindow {
             background: null
             title: "Authentification"
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Déverrouillage"; level: 1 }
-                QQC2.Label { text: "Ordre essayé : visage → empreinte → mot de passe (session, sudo, fenêtres d'administration)."; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
-                QQC2.Button { text: "Reconnaissance faciale…"; icon.name: "camera-web"; onClicked: app.run("setsid xadupi-face-gui >/dev/null 2>&1 &") }
-                QQC2.Button { text: "Empreintes digitales…"; icon.name: "fingerprint"; onClicked: app.openKcm("kcm_users") }
-                Kirigami.Separator { Layout.fillWidth: true }
-                RowLayout {
-                    QQC2.Button {
-                        text: "Activer visage/empreinte partout"; icon.name: "security-high"
-                        onClicked: app.run("pkexec xadupi-auth-pam", (o, code, err) => app.toast(code === 0 ? "Authentification XadupiOS activée." : (err || "Annulé")))
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "preferences-desktop-user-password"; title: "Déverrouillage"; subtitle: "Ordre essayé : visage → empreinte → mot de passe (session, sudo, fenêtres d'administration)." }
+                CardGrid {
+                    minCard: Kirigami.Units.gridUnit * 13
+                    Section {
+                        Layout.alignment: Qt.AlignTop
+                        title: "Reconnaissance faciale"; icon: "camera-web"; subtitle: "Avec une webcam infrarouge (Howdy)."
+                        QQC2.Button { text: "Configurer…"; icon.name: "configure"; onClicked: app.run("setsid xadupi-face-gui >/dev/null 2>&1 &") }
                     }
-                    QQC2.Button {
-                        text: "Revenir au mot de passe seul"; icon.name: "security-low"
-                        onClicked: app.run("pkexec xadupi-auth-pam --remove", (o, code, err) => app.toast(code === 0 ? "Retour aux réglages d'Arch." : (err || "Annulé")))
+                    Section {
+                        Layout.alignment: Qt.AlignTop
+                        title: "Empreintes digitales"; icon: "fingerprint"; subtitle: "Enregistre tes doigts dans la page Utilisateurs."
+                        QQC2.Button { text: "Utilisateurs…"; icon.name: "system-users"; onClicked: app.openKcm("kcm_users") }
+                    }
+                }
+                Section {
+                    title: "Utilisation"
+                    Flow {
+                        Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                        QQC2.Button {
+                            text: "Activer visage/empreinte partout"; icon.name: "security-high"; highlighted: true
+                            onClicked: app.run("pkexec xadupi-auth-pam", (o, code, err) => app.toast(code === 0 ? "Authentification XadupiOS activée." : (err || "Annulé")))
+                        }
+                        QQC2.Button {
+                            text: "Revenir au mot de passe seul"; icon.name: "security-low"
+                            onClicked: app.run("pkexec xadupi-auth-pam --remove", (o, code, err) => app.toast(code === 0 ? "Retour aux réglages d'Arch." : (err || "Annulé")))
+                        }
                     }
                 }
             }
@@ -705,8 +824,8 @@ Kirigami.ApplicationWindow {
     Component {
         id: updPage
         Kirigami.ScrollablePage {
-            background: null
             id: up
+            background: null
             title: "Mises à jour"
             property string installed: ""
             property string latest: ""
@@ -714,9 +833,12 @@ Kirigami.ApplicationWindow {
             property string log: ""
             property bool busy: false
             property bool checking: false
+            property bool auto: true
             property real pct: 0
             property string step: ""
             readonly property string progFile: app.bridge + "/update.progress"
+            readonly property bool available: latest !== "" && latest !== installed
+            readonly property string api: "https://api.github.com/repos/Xadupi/XadupiOS"
             Timer {
                 interval: 400; repeat: true; running: up.busy
                 onTriggered: {
@@ -727,20 +849,17 @@ Kirigami.ApplicationWindow {
                     up.step = t.substring(i + 1).trim()
                 }
             }
-            property bool auto: true
-            readonly property bool available: latest !== "" && latest !== installed
-            readonly property string api: "https://api.github.com/repos/Xadupi/XadupiOS"
             function check() {
                 checking = true
                 app.run("cat /etc/xadupi/version 2>/dev/null; echo; curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.sha' " + api + "/commits/main",
                         (o, code) => {
                     const l = o.split("\n"); installed = (l[0] || "").trim(); latest = code === 0 ? (l[l.length - 1] || "").trim() : ""
                     checking = false
-                    if (code !== 0) { changes = "GitHub injoignable."; return }
+                    if (code !== 0) { changes = ""; return }
                     if (!available) { changes = ""; return }
                     const url = installed ? api + "/compare/" + installed + "...main" : api + "/commits?per_page=10"
-                    app.run("curl -fsSL --max-time 20 " + app.q(url) + " | jq -r '(.commits // .) | reverse | .[] | \"• \" + (.commit.message | split(\"\\n\")[0])' | head -n 30",
-                            o2 => changes = o2 || "(détail indisponible)")
+                    app.run("curl -fsSL --max-time 20 " + app.q(url) + " | jq -r '(.commits // .) | reverse | .[] | (.commit.message | split(\"\\n\")[0])' | head -n 30",
+                            o2 => changes = o2)
                 })
             }
             Component.onCompleted: {
@@ -748,65 +867,87 @@ Kirigami.ApplicationWindow {
                 app.run("systemctl --user is-enabled xadupi-update-check.timer 2>/dev/null", o => auto = (o === "enabled"))
             }
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Mises à jour de XadupiOS"; level: 1 }
-                QQC2.Label {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.8
-                    text: "XadupiOS se met à jour depuis GitHub : fichiers du système, thèmes, outils, puis paquets Arch. Un snapshot est pris avant, restaurable depuis GRUB."
-                }
-                Kirigami.FormLayout {
-                    Layout.fillWidth: true
-                    QQC2.Label { Kirigami.FormData.label: "Version installée :"; text: up.installed ? up.installed.substring(0, 7) : "inconnue (jamais mise à jour)"; font.family: "monospace" }
-                    QQC2.Label { Kirigami.FormData.label: "Dernière version :"; text: up.checking ? "recherche…" : (up.latest ? up.latest.substring(0, 7) : "—"); font.family: "monospace" }
-                    QQC2.Label {
-                        Kirigami.FormData.label: "État :"
-                        text: up.checking ? "…" : (up.available ? "Mise à jour disponible" : (up.latest ? "À jour" : "Inconnu"))
-                        color: up.available ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
-                        font.bold: up.available
-                    }
-                }
-                Kirigami.Heading { text: "Nouveautés"; level: 2; visible: up.available && up.changes !== "" }
-                QQC2.Label { visible: up.available && up.changes !== ""; text: up.changes; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                RowLayout {
-                    QQC2.Button {
-                        text: up.busy ? "Mise à jour en cours…" : "Mettre à jour maintenant"
-                        icon.name: "system-software-update"
-                        enabled: !up.busy
-                        highlighted: up.available
-                        onClicked: {
-                            up.busy = true; up.log = ""; up.pct = 0; up.step = "Demande d'autorisation…"
-                            app.run("rm -f " + up.progFile + "; f=$(mktemp); pkexec /usr/local/bin/xadupi-update --progress " + up.progFile + " >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
-                                    (o, code) => {
-                                up.busy = false; up.log = o
-                                app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
-                                up.check()
-                            })
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "system-software-update"; title: "Mises à jour de XadupiOS"; subtitle: "Fichiers du système, thèmes, outils, puis paquets Arch, depuis GitHub. Un snapshot est pris avant, restaurable depuis GRUB." }
+                Section {
+                    RowLayout {
+                        spacing: Kirigami.Units.largeSpacing * 1.5
+                        Kirigami.Icon {
+                            source: up.checking ? "view-refresh" : (up.available ? "update-high" : (up.latest ? "checkmark" : "dialog-warning"))
+                            implicitWidth: Kirigami.Units.iconSizes.huge; implicitHeight: implicitWidth
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing
+                            Kirigami.Heading {
+                                level: 2
+                                text: up.checking ? "Recherche…" : up.available ? "Une mise à jour est disponible" : up.latest ? "XadupiOS est à jour" : "GitHub injoignable"
+                            }
+                            Flow {
+                                Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                                Badge { text: "Installée : " + (up.installed ? up.installed.substring(0, 7) : "inconnue"); tint: Kirigami.Theme.disabledTextColor }
+                                Badge { visible: up.latest !== ""; text: "Dernière : " + up.latest.substring(0, 7); tint: up.available ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor }
+                            }
                         }
                     }
-                    QQC2.Button { text: "Vérifier"; icon.name: "view-refresh"; enabled: !up.busy && !up.checking; onClicked: up.check() }
-                    QQC2.BusyIndicator { running: up.busy || up.checking; visible: running; implicitHeight: Kirigami.Units.iconSizes.medium }
+                    ColumnLayout {
+                        visible: up.busy || (up.pct > 0 && up.log !== "")
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        QQC2.ProgressBar { Layout.fillWidth: true; from: 0; to: 1; value: up.pct; indeterminate: up.busy && up.pct === 0 }
+                        QQC2.Label { text: up.step + "  —  " + Math.round(up.pct * 100) + " %"; opacity: 0.8; Layout.fillWidth: true; elide: Text.ElideRight }
+                    }
+                    Flow {
+                        Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                        QQC2.Button {
+                            text: up.busy ? "Mise à jour en cours…" : "Mettre à jour maintenant"
+                            icon.name: "system-software-update"
+                            enabled: !up.busy
+                            highlighted: up.available
+                            onClicked: {
+                                up.busy = true; up.log = ""; up.pct = 0; up.step = "Demande d'autorisation…"
+                                app.run("rm -f " + up.progFile + "; f=$(mktemp); pkexec /usr/local/bin/xadupi-update --progress " + up.progFile + " >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
+                                        (o, code) => {
+                                    up.busy = false; up.log = o
+                                    app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
+                                    up.check()
+                                })
+                            }
+                        }
+                        QQC2.Button { text: "Vérifier"; icon.name: "view-refresh"; enabled: !up.busy && !up.checking; onClicked: up.check() }
+                    }
                 }
-                ColumnLayout {
-                    visible: up.busy || (up.pct > 0 && up.log !== "")
-                    Layout.fillWidth: true
-                    spacing: Kirigami.Units.smallSpacing
-                    QQC2.ProgressBar { Layout.fillWidth: true; from: 0; to: 1; value: up.pct; indeterminate: up.busy && up.pct === 0 }
-                    QQC2.Label { text: up.step + (up.busy ? "" : "") + "  —  " + Math.round(up.pct * 100) + " %"; opacity: 0.8; Layout.fillWidth: true; elide: Text.ElideRight }
+                Section {
+                    title: "Nouveautés"
+                    visible: up.available && up.changes !== ""
+                    Repeater {
+                        model: up.changes.split("\n").filter(x => x)
+                        delegate: RowLayout {
+                            Layout.fillWidth: true
+                            Kirigami.Icon { source: "emblem-added"; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth; Layout.alignment: Qt.AlignTop }
+                            QQC2.Label { text: modelData; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                        }
+                    }
                 }
-                QQC2.CheckBox {
-                    text: "Vérifier chaque jour et me prévenir par une notification"
-                    checked: up.auto
-                    onToggled: app.run("systemctl --user " + (checked ? "enable --now" : "disable --now") + " xadupi-update-check.timer", () => up.auto = checked)
+                Section {
+                    title: "Réglages"
+                    QQC2.Switch {
+                        text: "Vérifier chaque jour et me prévenir par une notification"
+                        checked: up.auto
+                        onToggled: app.run("systemctl --user " + (checked ? "enable --now" : "disable --now") + " xadupi-update-check.timer", () => up.auto = checked)
+                    }
+                    RowLayout {
+                        QQC2.Label { text: "Applications (Flatpak, logiciels) :"; opacity: 0.8; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                        QQC2.Button { text: "Ouvrir Discover"; icon.name: "plasmadiscover"; onClicked: app.run("setsid plasma-discover --mode update >/dev/null 2>&1 &") }
+                    }
                 }
-                Kirigami.Heading { text: "Journal"; level: 2; visible: up.log !== "" }
-                QQC2.TextArea {
-                    visible: up.log !== ""; readOnly: true; text: up.log; font.family: "monospace"
-                    Layout.fillWidth: true; Layout.preferredHeight: Kirigami.Units.gridUnit * 14; wrapMode: Text.Wrap
-                }
-                Kirigami.Separator { Layout.fillWidth: true }
-                RowLayout {
-                    QQC2.Label { text: "Applications (Flatpak, logiciels) :"; opacity: 0.8 }
-                    QQC2.Button { text: "Ouvrir Discover"; icon.name: "plasmadiscover"; onClicked: app.run("setsid plasma-discover --mode update >/dev/null 2>&1 &") }
+                Section {
+                    title: "Journal"
+                    visible: up.log !== ""
+                    QQC2.TextArea {
+                        readOnly: true; text: up.log; font.family: "monospace"
+                        Layout.fillWidth: true; Layout.preferredHeight: Kirigami.Units.gridUnit * 14; wrapMode: Text.Wrap
+                    }
                 }
             }
         }
@@ -816,27 +957,30 @@ Kirigami.ApplicationWindow {
     Component {
         id: allPage
         Kirigami.ScrollablePage {
-            background: null
             id: ap
+            background: null
             title: "Tous les réglages"
             readonly property var all: Kcm.list().sort((a, b) => a.name.localeCompare(b.name))
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Tous les réglages"; level: 1 }
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "systemsettings"; title: "Tous les réglages"; subtitle: "Tous les modules de réglage installés, ouverts ici même." }
                 Kirigami.SearchField { id: f; Layout.fillWidth: true; placeholderText: "Filtrer…" }
-                Repeater {
-                    model: ap.all.filter(m => !f.text || (m.name + " " + m.description).toLowerCase().includes(f.text.toLowerCase()))
-                    delegate: QQC2.ItemDelegate {
-                        Layout.fillWidth: true
-                        contentItem: RowLayout {
-                            Kirigami.Icon { source: modelData.icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
-                            ColumnLayout {
-                                spacing: 0; Layout.fillWidth: true
-                                QQC2.Label { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
-                                QQC2.Label { text: modelData.description; opacity: 0.6; font: Kirigami.Theme.smallFont; Layout.fillWidth: true; elide: Text.ElideRight }
+                CardGrid {
+                    minCard: Kirigami.Units.gridUnit * 14
+                    Repeater {
+                        model: ap.all.filter(m => !f.text || (m.name + " " + m.description).toLowerCase().includes(f.text.toLowerCase()))
+                        delegate: QQC2.ItemDelegate {
+                            Layout.fillWidth: true
+                            contentItem: RowLayout {
+                                Kirigami.Icon { source: modelData.icon; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
+                                ColumnLayout {
+                                    spacing: 0; Layout.fillWidth: true
+                                    QQC2.Label { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                                    QQC2.Label { text: modelData.description; opacity: 0.6; font: Kirigami.Theme.smallFont; Layout.fillWidth: true; elide: Text.ElideRight }
+                                }
                             }
+                            onClicked: app.openKcm(modelData.id)
                         }
-                        onClicked: app.openKcm(modelData.id)
                     }
                 }
             }
@@ -847,14 +991,58 @@ Kirigami.ApplicationWindow {
     Component {
         id: aboutPage
         Kirigami.ScrollablePage {
+            id: ab
             background: null
             title: "À propos"
-            property string info: ""
-            Component.onCompleted: app.run(". /etc/os-release; echo \"$PRETTY_NAME\"; echo \"Noyau $(uname -r)\"; echo \"Plasma $(plasmashell --version 2>/dev/null | cut -d' ' -f2)\"; echo \"Session $XDG_SESSION_TYPE\"", out => info = out)
+            property var info: []
+            property string name: "XadupiOS"
+            Component.onCompleted: app.run(
+                ". /etc/os-release; echo \"$PRETTY_NAME\"; " +
+                "echo \"Version XadupiOS|$(cut -c1-7 /etc/xadupi/version 2>/dev/null || echo inconnue) ($(cat /etc/xadupi/edition 2>/dev/null || echo desktop))\"; " +
+                "echo \"Noyau|$(uname -r)\"; echo \"Plasma|$(plasmashell --version 2>/dev/null | cut -d' ' -f2)\"; " +
+                "echo \"Session|$XDG_SESSION_TYPE\"; " +
+                "echo \"Processeur|$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')\"; " +
+                "echo \"Mémoire|$(free -h --si | awk '/^(Mem|Mém)/{print $2}')\"; " +
+                "echo \"Carte graphique|$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' | head -1 | cut -d: -f3- | sed 's/^ *//')\"; " +
+                "echo \"Disque /|$(df -h --output=used,size / | tail -1 | awk '{print $1\" utilisés sur \"$2}')\"; " +
+                "echo \"Machine|$(cat /sys/class/dmi/id/product_version 2>/dev/null) $(cat /sys/class/dmi/id/product_name 2>/dev/null)\"",
+                out => { const l = out.split("\n"); name = l[0] || name; info = l.slice(1).map(x => x.split("|")).filter(x => x.length === 2 && x[1].trim()) })
             ColumnLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Kirigami.Icon { source: "xadupios"; Layout.preferredWidth: Kirigami.Units.iconSizes.enormous; Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignHCenter }
-                QQC2.Label { text: info; font.family: "monospace"; Layout.alignment: Qt.AlignHCenter; horizontalAlignment: Text.AlignHCenter }
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                Section {
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.largeSpacing
+                        Kirigami.Icon { source: "xadupios"; Layout.preferredWidth: Kirigami.Units.iconSizes.enormous; Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignHCenter }
+                        Kirigami.Heading { text: ab.name; level: 1; Layout.alignment: Qt.AlignHCenter }
+                        QQC2.Label { text: "Distribution basée sur Arch Linux, en français."; opacity: 0.7; Layout.alignment: Qt.AlignHCenter }
+                    }
+                }
+                Section {
+                    title: "Système"
+                    GridLayout {
+                        columns: 2; columnSpacing: Kirigami.Units.largeSpacing * 2; rowSpacing: Kirigami.Units.smallSpacing
+                        Layout.fillWidth: true
+                        Repeater {
+                            model: ab.info.length * 2
+                            delegate: QQC2.Label {
+                                readonly property var row: ab.info[Math.floor(index / 2)]
+                                text: index % 2 === 0 ? row[0] : row[1]
+                                opacity: index % 2 === 0 ? 0.65 : 1
+                                horizontalAlignment: index % 2 === 0 ? Text.AlignRight : Text.AlignLeft
+                                Layout.fillWidth: index % 2 === 1
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+                    RowLayout {
+                        QQC2.Button {
+                            text: "Copier les infos"; icon.name: "edit-copy"
+                            onClicked: app.run("printf %s " + app.q(ab.name + "\n" + ab.info.map(r => r[0] + " : " + r[1]).join("\n")) + " | wl-copy", () => app.toast("Infos copiées."))
+                        }
+                        QQC2.Button { text: "XadupiOS sur GitHub"; icon.name: "internet-web-browser"; onClicked: Qt.openUrlExternally("https://github.com/Xadupi/XadupiOS") }
+                    }
+                }
             }
         }
     }
