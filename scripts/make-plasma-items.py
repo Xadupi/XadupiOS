@@ -18,13 +18,25 @@ def frame(out, name, x0, r, fill_op, stroke_op, cls="ColorScheme-Highlight", S=2
         out.append(f'<g id="{name}{suf}" transform="translate({x0 + x},{y})">'
                    f'<rect width="{w}" height="{h}" fill="none"/>{body}</g>')
     fill = f'class="{cls}" fill="currentColor" fill-opacity="{fill_op}"'
-    line = f'class="{cls}" fill="currentColor" fill-opacity="{abs(stroke_op)}"'
-    if stroke_op < 0:   # soulignement seul (fenêtre réduite) : trait de 2 px sous la tâche, sans cadre
-        for suf, x, y, w, h in (("-top", r, 0, S, r), ("-left", 0, r, r, S), ("-right", r + S, r, r, S),
-                                ("-center", r, r, S, S), ("-topleft", 0, 0, r, r), ("-topright", r + S, 0, r, r),
-                                ("-bottomleft", 0, r + S, r, r), ("-bottomright", r + S, r + S, r, r)):
-            g(suf, x, y, w, h, "")
-        g("-bottom", r, r + S, S, r, f'<rect y="{r - 2}" width="{S}" height="2" rx="1" {line}/>')
+    line = f'class="{cls}" fill="currentColor" fill-opacity="{stroke_op if not isinstance(stroke_op, str) else 0}"'
+    if isinstance(stroke_op, str):   # repère sous la tâche : "dot:op" (fenêtre visible) ou "line:op" (réduite)
+        kind, o = stroke_op.split(":")
+        mk = f'class="{cls}" fill="currentColor" fill-opacity="{o}"'
+        M = 40   # bas étiré (hint-stretch-borders) : le repère reste centré quelle que soit la largeur
+        bg = (lambda w, h: f'<rect width="{w}" height="{h}" {fill}/>') if fill_op else (lambda w, h: "")
+        for suf, x, y, w, h in (("-top", r, 0, M, r), ("-left", 0, r, r, S), ("-right", r + M, r, r, S),
+                                ("-center", r, r, M, S)):
+            g(suf, x, y, w, h, bg(w, h))
+        for suf, cx, cy, x, y in (("-topleft", r, r, 0, 0), ("-topright", 0, r, r + M, 0),
+                                  ("-bottomright", 0, 0, r + M, r + S), ("-bottomleft", r, 0, 0, r + S)):
+            sw = 0 if cx == cy else 1
+            g(suf, x, y, r, r, f'<path d="M{cx},{cy} L{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} Z" {fill}/>' if fill_op else "")
+        if kind == "dot":
+            mark = f'<circle cx="{M / 2}" cy="{r - 3}" r="2" {mk}/>'
+        else:
+            mark = f'<rect x="{M / 2 - 8}" y="{r - 2.5}" width="16" height="2" rx="1" {mk}/>'
+        g("-bottom", r, r + S, M, r, bg(M, r) + mark)
+        out.append(f'<rect id="{name}-hint-stretch-borders" width="1" height="1" fill="none"/>')
         return
     # bords : fond + liseré de 1 px côté extérieur
     for suf, x, y, w, h, lx, ly, lw, lh in (
@@ -52,12 +64,12 @@ def viewitem(theme, r, states, margin, fichier="viewitem.svg", marge="hint"):
     out = []
     for i, st in enumerate(states):
         name, f, s = st[:3]
-        frame(out, name, i * (2 * r + 30), r, f, s, *(st[3:4]))
+        frame(out, name, i * (2 * r + 60), r, f, s, *(st[3:4]))
     for m in ("top", "bottom", "left", "right"):
         out.append(f'<rect id="{marge}-{m}-margin" width="{margin}" height="{margin}" fill="none"/>')
     d = D / theme / "widgets"
     d.mkdir(parents=True, exist_ok=True)
-    w = len(states) * (2 * r + 30)
+    w = len(states) * (2 * r + 60)
     (d / fichier).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="60">'
                                     + CSS + "".join(out) + "</svg>\n")
     print("ok", theme, fichier)
@@ -72,15 +84,15 @@ for t in ("XadupiOS", "XadupiOS-Fort"):
     viewitem(t, 3, TERMINAL, 6)
 viewitem("XadupiModerne", 8, MODERNE, 6)
 
-# Barre des tâches : ouverte = fond léger, active = accent, réduite = simple trait dessous
-# (sans cadre), demande d'attention = rouge
+# Barre des tâches : ouverte = fond léger, active = accent, visible = point dessous,
+# réduite = petit trait dessous, demande d'attention = rouge
 T = "ColorScheme-Text"; H = "ColorScheme-Highlight"; N = "ColorScheme-NegativeText"
 CSS_TASKS = CSS.replace("</style>", ".ColorScheme-NegativeText{color:#da4453;}</style>")
 CSS = CSS_TASKS
-TASKS_TERM = [("normal", .08, .25, T), ("hover", .14, .5, H), ("focus", .26, 1, H),
-              ("minimized", 0, -.8, H), ("attention", .3, 1, N), ("progress", .25, 0, H)]
-TASKS_MOD = [("normal", .08, 0, T), ("hover", .15, 0, T), ("focus", .42, 0, H),
-             ("minimized", 0, -.7, T), ("attention", .45, 0, N), ("progress", .3, 0, H)]
+TASKS_TERM = [("normal", 0, "dot:.9", H), ("hover", .14, .5, H), ("focus", .26, "dot:1", H),
+              ("minimized", 0, "line:.6", H), ("attention", .3, 1, N), ("progress", .25, 0, H)]
+TASKS_MOD = [("normal", 0, "dot:.8", T), ("hover", .15, 0, T), ("focus", .42, "dot:1", T),
+             ("minimized", 0, "line:.5", T), ("attention", .45, 0, N), ("progress", .3, 0, H)]
 for t in ("XadupiOS", "XadupiOS-Fort"):
     viewitem(t, 3, TASKS_TERM, 4, "tasks.svg", "normal-hint")
 viewitem("XadupiModerne", 8, TASKS_MOD, 4, "tasks.svg", "normal-hint")
