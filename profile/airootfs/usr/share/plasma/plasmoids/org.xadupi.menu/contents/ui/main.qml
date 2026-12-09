@@ -17,6 +17,7 @@ PlasmoidItem {
     switchWidth: Kirigami.Units.gridUnit * 10
     switchHeight: Kirigami.Units.gridUnit * 10
     preferredRepresentation: compactRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     Plasmoid.icon: Plasmoid.configuration.icon || "xadupios"
     toolTipMainText: "Applications"
     toolTipSubText: "Lancer une application, chercher, éteindre"
@@ -95,11 +96,15 @@ PlasmoidItem {
             color: t.hovered || t.activeFocus ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22) : "transparent"
             border.width: t.activeFocus ? 1 : 0; border.color: Kirigami.Theme.highlightColor
         }
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.smallSpacing
-            Kirigami.Icon { source: t.deco; Layout.preferredWidth: Kirigami.Units.iconSizes.large; Layout.preferredHeight: width; Layout.alignment: Qt.AlignHCenter }
+        contentItem: Item {
+            Kirigami.Icon {
+                id: ic; source: t.deco
+                width: Kirigami.Units.iconSizes.large; height: width
+                anchors { top: parent.top; topMargin: Kirigami.Units.largeSpacing; horizontalCenter: parent.horizontalCenter }
+            }
             QQC2.Label {
-                text: t.label; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
+                anchors { top: ic.bottom; topMargin: Kirigami.Units.smallSpacing; left: parent.left; right: parent.right; leftMargin: 2; rightMargin: 2 }
+                text: t.label; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignTop
                 elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; font.pointSize: Kirigami.Theme.smallFont.pointSize + 1
             }
         }
@@ -163,6 +168,13 @@ PlasmoidItem {
         Layout.minimumHeight: Kirigami.Units.gridUnit * 22
 
         Keys.forwardTo: [search]
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Kirigami.Units.cornerRadius * 3
+            color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.3)
+            border.width: 1; border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+        }
 
         ColumnLayout {
             anchors.fill: parent

@@ -79,11 +79,16 @@ panels().forEach(function (p) {
         ids = ids.map(function (i) { return i == old ? m.id : i; });
         changed = true;
     });
-    if (changed) {
-        var seen = {}; ids = ids.filter(function (i) { if (seen[i]) return false; seen[i] = 1; return true; });
-        p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", ids.join(";")); p.reloadConfig();
+    // menu toujours tout à gauche de sa barre, barre translucide (sinon ses menus sont opaques)
+    var mw = p.widgets("org.xadupi.menu");
+    if (mw.length) {
+        var mid = mw[0].id;
+        var order = ids.filter(function (i) { return i != mid; }); order.unshift(mid);
+        if (order.join(";") != p.widgetIds.join(";")) { p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", order.join(";")); p.reloadConfig(); changed = true; }
+        if (p.opacity != "translucent") p.opacity = "translucent";
     }
-});' >/dev/null 2>&1 || true
+    if (changed) print("XADUPI_RESTART");
+});' 2>/dev/null | grep -q XADUPI_RESTART && systemctl --user restart plasma-plasmashell 2>/dev/null || true
 }
 
 kickoff_icon() {   # icône du menu démarrer (Breeze n'a pas le chat XadupiOS)
