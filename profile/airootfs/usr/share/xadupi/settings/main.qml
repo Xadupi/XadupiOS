@@ -128,14 +128,18 @@ Kirigami.ApplicationWindow {
         function onPageRemoved() { app.pageStack.pop() }
     }
     // Boutons Appliquer / Annuler / Par défaut des modules KDE
-    footer: QQC2.ToolBar {
-        visible: Kcm.module !== null && !Kcm.module.supportsInstantApply
-        background: Rectangle { color: Qt.rgba(0, 0, 0, 0.2) }
-        contentItem: RowLayout {
-            QQC2.Button { text: "Par défaut"; icon.name: "document-revert"; enabled: Kcm.module && !Kcm.module.representsDefaults; onClicked: Kcm.defaults() }
-            Item { Layout.fillWidth: true }
-            QQC2.Button { text: "Annuler"; icon.name: "edit-undo"; enabled: Kcm.module && Kcm.module.needsSave; onClicked: Kcm.load() }
-            QQC2.Button { text: "Appliquer"; icon.name: "dialog-ok-apply"; enabled: Kcm.module && Kcm.module.needsSave; onClicked: Kcm.save() }
+    // (n'existe que pour un module KDE sans application immédiate : pas de bande vide sinon)
+    footer: Loader {
+        active: !!Kcm.module && !Kcm.module.supportsInstantApply
+        visible: active
+        sourceComponent: QQC2.ToolBar {
+            background: Rectangle { color: Qt.rgba(0, 0, 0, 0.2) }
+            contentItem: RowLayout {
+                QQC2.Button { text: "Par défaut"; icon.name: "document-revert"; enabled: !Kcm.module.representsDefaults; onClicked: Kcm.defaults() }
+                Item { Layout.fillWidth: true }
+                QQC2.Button { text: "Annuler"; icon.name: "edit-undo"; enabled: Kcm.module.needsSave; onClicked: Kcm.load() }
+                QQC2.Button { text: "Appliquer"; icon.name: "dialog-ok-apply"; enabled: Kcm.module.needsSave; highlighted: true; onClicked: Kcm.save() }
+            }
         }
     }
     property int current: 0

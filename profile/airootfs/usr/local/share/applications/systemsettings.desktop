@@ -1,0 +1,8 @@
+[Desktop Entry]
+# XadupiOS : « Configuration du système » de KDE masquée du menu ;
+# Paramètres XadupiOS la remplace (systemsettings et kcmshell6 y redirigent aussi).
+Type=Application
+Name=Configuration du système
+Exec=/usr/local/bin/xadupi-settings
+Icon=xadupi-settings
+NoDisplay=true
