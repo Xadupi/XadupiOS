@@ -154,8 +154,9 @@ def kvantum(n, p):
     _, _, rest = rest.partition("[Hacks]")
     head = (head.replace("comment=Style console de labo : fond sombre, liseré ambre, coins biseautés",
                          "comment=Style moderne façon macOS : coins arrondis, accent bleu")
-                .replace("menu_shadow_depth=0", "menu_shadow_depth=6")
-                .replace("tooltip_shadow_depth=0", "tooltip_shadow_depth=4")
+                # pas de zone d'ombre (aucun dessin d'ombre fourni : Kvantum floutait un cadre carré
+                # autour des menus arrondis) ; menus opaques et nets
+                .replace("popup_blurring=true", "popup_blurring=false")
                 .replace("scroll_width=8", "scroll_width=10")
                 .replace("transient_scrollbar=false", "transient_scrollbar=true")
                 .replace("progressbar_thickness=8", "progressbar_thickness=6")
@@ -212,7 +213,11 @@ progress.indicator.text.color={p['TXT']}
     d = R / "Kvantum" / name
     shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
     (d / f"{name}.svg").write_text(s.text())
-    (d / f"{name}.kvconfig").write_text("\n".join(out) + "\n")
+    import re as _re
+    txt = "\n".join(out) + "\n"
+    for k, v in (("menu_shadow_depth", "0"), ("tooltip_shadow_depth", "0"), ("reduce_menu_opacity", "0"), ("popup_blurring", "false")):
+        txt = _re.sub(rf"(?m)^{k}=.*$", f"{k}={v}", txt)
+    (d / f"{name}.kvconfig").write_text(txt)
 
 
 # ----------------------------------------------------------- schéma de couleurs KDE
