@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=XadupiModerneClair
+Comment=Thème GTK XadupiOS (clair), basé sur Breeze
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=XadupiModerneClair

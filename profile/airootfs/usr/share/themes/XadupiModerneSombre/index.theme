@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=XadupiModerneSombre
+Comment=Thème GTK XadupiOS (sombre), basé sur Breeze-Dark
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=XadupiModerneSombre

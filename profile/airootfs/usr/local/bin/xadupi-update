@@ -16,9 +16,9 @@ BRANCH="${XADUPI_UPDATE_BRANCH:-main}"
 VERSION_FILE=/etc/xadupi/version
 WORK=/var/cache/xadupi-update
 LISTE_BLANCHE=(
-    usr/local/bin usr/lib/xadupi usr/lib/systemd usr/share
+    usr/local/bin usr/lib/xadupi usr/lib/systemd usr/lib/firefox/browser/defaults/preferences usr/share
     etc/xadupi etc/xdg etc/fonts etc/modprobe.d etc/udev/rules.d etc/profile.d
-    etc/avahi/services etc/NetworkManager/conf.d etc/pacman.d/hooks etc/systemd/sleep.conf.d
+    etc/avahi/services etc/NetworkManager/conf.d etc/pacman.d/hooks etc/systemd/sleep.conf.d etc/environment.d
 )
 # Fichiers d'etc/xadupi propres à la machine ou au live : jamais écrasés
 GARDER=(etc/xadupi/version etc/xadupi/edition etc/xadupi/tv.conf etc/xadupi/console.conf)

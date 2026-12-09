@@ -1,0 +1,27 @@
+@import url("/usr/share/themes/Breeze-Dark/gtk-4.0/gtk.css");
+
+/* ---- XadupiOS Moderne : arrondi, accent plein ---- */
+button, combobox button, dropdown > button, spinbutton, entry { border-radius: 7px; }
+button { background-image: none; box-shadow: 0 1px 1px alpha(black, 0.06); border: 1px solid @borders_breeze; background-color: @theme_button_background_normal_breeze; color: @theme_button_foreground_normal_breeze; }
+button:hover { background-color: shade(@theme_button_background_normal_breeze, 0.96); }
+button:active, button:checked { background-color: shade(@theme_button_background_normal_breeze, 0.90); }
+button.suggested-action, button.default, dialog .dialog-action-area button.default {
+  background-color: @theme_button_decoration_focus_breeze; border-color: @theme_button_decoration_focus_breeze; color: white;
+}
+button.suggested-action:hover, button.default:hover { background-color: shade(@theme_button_decoration_focus_breeze, 1.08); }
+button.flat:not(:hover):not(:checked):not(:active), headerbar button:not(:hover):not(:checked):not(:active),
+toolbar button:not(:hover):not(:checked):not(:active), .path-bar button:not(:hover):not(:checked) {
+  border-color: transparent; background-color: transparent; box-shadow: none;
+}
+entry, spinbutton:not(.vertical) { background-color: @theme_base_color_breeze; border: 1px solid @borders_breeze; box-shadow: none; }
+entry:focus, entry:focus-within { border-color: @theme_button_decoration_focus_breeze; box-shadow: 0 0 0 3px alpha(@theme_button_decoration_focus_breeze, 0.30); outline: none; }
+check { border-radius: 4px; }
+check:checked, radio:checked { background-color: @theme_button_decoration_focus_breeze; border-color: @theme_button_decoration_focus_breeze; color: white; }
+scale highlight, progressbar progress { background-color: @theme_button_decoration_focus_breeze; }
+scale slider { background-color: white; border: 1px solid @borders_breeze; box-shadow: 0 1px 2px alpha(black, 0.25); }
+switch:checked { background-color: @theme_button_decoration_focus_breeze; }
+row:selected, treeview.view:selected, list row:selected, listview > row:selected, placessidebar row:selected, .view:selected {
+  background-color: @theme_button_decoration_focus_breeze; color: white; border-radius: 6px;
+}
+popover > contents, popover.background > contents, menu, .menu, .context-menu { border-radius: 10px; }
+menuitem:hover, popover modelbutton:hover { background-color: @theme_button_decoration_focus_breeze; color: white; border-radius: 5px; }

@@ -1,0 +1,46 @@
+@import url("/usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css");
+
+/* ---- XadupiOS Terminal : bords nets, liserés d'accent ---- */
+button, entry, spinbutton, combobox button, dropdown > button, popover > contents, popover.background > contents,
+menu, .menu, .context-menu, tooltip, tooltip.background, notebook > header > tabs > tab, scale trough, progressbar trough,
+progressbar progress, list, listview, treeview.view, frame > border, scrolledwindow > undershoot, switch, switch slider {
+  border-radius: 0;
+}
+button {
+  border: 1px solid alpha(@theme_button_decoration_focus_breeze, 0.75); background-image: none; background-color: @theme_button_background_normal_breeze;
+  box-shadow: none; color: @theme_button_foreground_normal_breeze;
+}
+button:hover { border-color: @theme_button_decoration_focus_breeze; background-color: alpha(@theme_button_decoration_focus_breeze, 0.14); color: @theme_button_decoration_focus_breeze; }
+button:active, button:checked { border-color: @theme_button_decoration_focus_breeze; background-color: alpha(@theme_button_decoration_focus_breeze, 0.28); color: @theme_button_decoration_focus_breeze; }
+button:disabled { border-color: alpha(@theme_button_decoration_focus_breeze, 0.3); }
+button.suggested-action, button.default, dialog .dialog-action-area button.default {
+  border-color: @theme_button_decoration_focus_breeze; background-color: alpha(@theme_button_decoration_focus_breeze, 0.30); color: @theme_button_decoration_focus_breeze; font-weight: bold;
+}
+button.destructive-action { border-color: @error_color_breeze; color: @error_color_breeze; background-color: alpha(@error_color_breeze, 0.15); }
+button.flat:not(:hover):not(:checked):not(:active), headerbar button:not(:hover):not(:checked):not(:active),
+.titlebar button:not(:hover):not(:checked):not(:active), toolbar button:not(:hover):not(:checked):not(:active),
+placessidebar button:not(:hover), .path-bar button:not(:hover):not(:checked) {
+  border-color: transparent; background-color: transparent;
+}
+entry, spinbutton:not(.vertical), textview border {
+  border: 1px solid alpha(@theme_button_decoration_focus_breeze, 0.45); background-color: @theme_base_color_breeze; box-shadow: none;
+}
+entry:focus, entry:focus-within, spinbutton:focus, spinbutton:focus-within { border-color: @theme_button_decoration_focus_breeze; box-shadow: none; outline: none; }
+check, radio { border: 1px solid @theme_button_decoration_focus_breeze; background-image: none; background-color: @theme_base_color_breeze; box-shadow: none; }
+check { border-radius: 0; }
+check:checked, radio:checked { background-color: @theme_button_decoration_focus_breeze; color: @theme_base_color_breeze; }
+scale trough, progressbar trough { background-color: alpha(@theme_button_decoration_focus_breeze, 0.18); }
+scale highlight, progressbar progress { background-color: @theme_button_decoration_focus_breeze; border-radius: 0; }
+scale slider { border-radius: 0; border: 1px solid @theme_button_decoration_focus_breeze; background-color: @theme_button_background_normal_breeze; }
+switch { border: 1px solid alpha(@theme_button_decoration_focus_breeze, 0.7); }
+switch:checked { background-color: alpha(@theme_button_decoration_focus_breeze, 0.45); }
+switch slider { background-color: @theme_button_decoration_focus_breeze; border: none; }
+row:selected, treeview.view:selected, list row:selected, listview > row:selected, iconview:selected, placessidebar row:selected,
+.view:selected, .view text selection, entry selection, textview text selection {
+  background-color: @theme_selected_bg_color_breeze; color: @theme_selected_fg_color_breeze; box-shadow: inset 0 0 0 1px alpha(@theme_button_decoration_focus_breeze, 0.7);
+}
+notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px @theme_button_decoration_focus_breeze; color: @theme_button_decoration_focus_breeze; }
+popover > contents, popover.background > contents, menu, .menu, .context-menu, tooltip.background {
+  border: 1px solid alpha(@theme_button_decoration_focus_breeze, 0.7); box-shadow: none;
+}
+menuitem:hover, popover modelbutton:hover, popover row:hover { background-color: @theme_selected_bg_color_breeze; color: @theme_selected_fg_color_breeze; }

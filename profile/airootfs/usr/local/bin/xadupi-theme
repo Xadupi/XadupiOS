@@ -74,6 +74,13 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             printf "\n# Couleurs d'accent du thème choisi (xadupi-theme)\ninclude xadupi-theme.conf\n" >> "$k/kitty.conf"
         pkill -USR1 -x kitty 2>/dev/null || true
     fi
+    # Applis GTK (Firefox, GIMP…) : thème GTK XadupiOS du même style (couleurs = schéma KDE)
+    local gt=XadupiTerminal; [[ "$n" == Moderne* ]] && gt="Xadupi$n"
+    if [ -d "/usr/share/themes/$gt" ]; then
+        qdbus6 org.kde.kded6 /modules/gtkconfig org.kde.GtkConfig.setGtkTheme "$gt" >/dev/null 2>&1 || \
+            kwriteconfig6 --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name "$gt"
+        kwriteconfig6 --file gtk-4.0/settings.ini --group Settings --key gtk-theme-name "$gt"
+    fi
     local ks; ks=$(kname "$n")
     for p in "$HOME/.local/share/konsole/Xadupi.profile" "$HOME/.local/share/konsole/XadupiScreensaver.profile"; do
         [ -f "$p" ] && kwriteconfig6 --file "$p" --group Appearance --key ColorScheme "$ks"
