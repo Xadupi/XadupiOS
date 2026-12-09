@@ -18,7 +18,14 @@ def frame(out, name, x0, r, fill_op, stroke_op, cls="ColorScheme-Highlight", S=2
         out.append(f'<g id="{name}{suf}" transform="translate({x0 + x},{y})">'
                    f'<rect width="{w}" height="{h}" fill="none"/>{body}</g>')
     fill = f'class="{cls}" fill="currentColor" fill-opacity="{fill_op}"'
-    line = f'class="{cls}" fill="currentColor" fill-opacity="{stroke_op}"'
+    line = f'class="{cls}" fill="currentColor" fill-opacity="{abs(stroke_op)}"'
+    if stroke_op < 0:   # soulignement seul (fenêtre réduite) : trait de 2 px sous la tâche, sans cadre
+        for suf, x, y, w, h in (("-top", r, 0, S, r), ("-left", 0, r, r, S), ("-right", r + S, r, r, S),
+                                ("-center", r, r, S, S), ("-topleft", 0, 0, r, r), ("-topright", r + S, 0, r, r),
+                                ("-bottomleft", 0, r + S, r, r), ("-bottomright", r + S, r + S, r, r)):
+            g(suf, x, y, w, h, "")
+        g("-bottom", r, r + S, S, r, f'<rect y="{r - 2}" width="{S}" height="2" rx="1" {line}/>')
+        return
     # bords : fond + liseré de 1 px côté extérieur
     for suf, x, y, w, h, lx, ly, lw, lh in (
             ("-top", r, 0, S, r, 0, 0, S, 1), ("-bottom", r, r + S, S, r, 0, r - 1, S, 1),
@@ -65,15 +72,15 @@ for t in ("XadupiOS", "XadupiOS-Fort"):
     viewitem(t, 3, TERMINAL, 6)
 viewitem("XadupiModerne", 8, MODERNE, 6)
 
-# Barre des tâches : ouverte = fond léger, active = accent, réduite = contour seul (bien visible
-# sans être confondue avec l'appli active), demande d'attention = rouge
+# Barre des tâches : ouverte = fond léger, active = accent, réduite = simple trait dessous
+# (sans cadre), demande d'attention = rouge
 T = "ColorScheme-Text"; H = "ColorScheme-Highlight"; N = "ColorScheme-NegativeText"
 CSS_TASKS = CSS.replace("</style>", ".ColorScheme-NegativeText{color:#da4453;}</style>")
 CSS = CSS_TASKS
 TASKS_TERM = [("normal", .08, .25, T), ("hover", .14, .5, H), ("focus", .26, 1, H),
-              ("minimized", 0, .55, T), ("attention", .3, 1, N), ("progress", .25, 0, H)]
+              ("minimized", 0, -.8, H), ("attention", .3, 1, N), ("progress", .25, 0, H)]
 TASKS_MOD = [("normal", .08, 0, T), ("hover", .15, 0, T), ("focus", .42, 0, H),
-             ("minimized", 0, .45, T), ("attention", .45, 0, N), ("progress", .3, 0, H)]
+             ("minimized", 0, -.7, T), ("attention", .45, 0, N), ("progress", .3, 0, H)]
 for t in ("XadupiOS", "XadupiOS-Fort"):
     viewitem(t, 3, TASKS_TERM, 4, "tasks.svg", "normal-hint")
 viewitem("XadupiModerne", 8, TASKS_MOD, 4, "tasks.svg", "normal-hint")
