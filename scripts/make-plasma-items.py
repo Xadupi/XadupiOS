@@ -141,3 +141,5 @@ for base, op in (("translucent", .55), ("solid", .97), ("", .9)):
     rounded_bg(root / "dialogs/background.svg", 14, op)
     rounded_bg(root / "widgets/panel-background.svg", 14, op, marge=7)   # icônes de la barre à leur vraie taille
     rounded_bg(root / "widgets/tooltip.svg", 10, op)
+    rounded_bg(root / "widgets/background.svg", 18, op * .8)   # widgets du bureau (horloge, ressources…)
+    rounded_bg(root / "widgets/translucentbackground.svg", 18, op * .6)

@@ -7,11 +7,11 @@ import org.kde.kirigami as Kirigami
 
 PlasmoidItem {
     id: root
-    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Plasmoid.backgroundHints: moderne ? PlasmaCore.Types.TranslucentBackground : PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
 
     property date now: new Date()
-    readonly property color accent: Kirigami.Theme.focusColor
+    readonly property color accent: moderne ? Kirigami.Theme.textColor : Kirigami.Theme.focusColor
     readonly property color dim: Qt.rgba(accent.r, accent.g, accent.b, 0.45)
     readonly property color text: Kirigami.Theme.textColor
     // thème Moderne (police Inter) : carte arrondie translucide, police du système ; sinon console de labo
@@ -37,15 +37,7 @@ PlasmoidItem {
             onWidthChanged: requestPaint(); onHeightChanged: requestPaint()
             onPaint: {
                 var g = getContext("2d"), w = width, h = height, b = 14
-                if (root.moderne) {   // carte arrondie translucide, liseré discret
-                    var r = 18; g.reset(); g.beginPath()
-                    g.moveTo(r, 0.5); g.arcTo(w - 0.5, 0.5, w - 0.5, h - 0.5, r); g.arcTo(w - 0.5, h - 0.5, 0.5, h - 0.5, r)
-                    g.arcTo(0.5, h - 0.5, 0.5, 0.5, r); g.arcTo(0.5, 0.5, w - 0.5, 0.5, r); g.closePath()
-                    var bg = Kirigami.Theme.backgroundColor, t = Kirigami.Theme.textColor
-                    g.fillStyle = Qt.rgba(bg.r, bg.g, bg.b, 0.55); g.fill()
-                    g.lineWidth = 1; g.strokeStyle = Qt.rgba(t.r, t.g, t.b, 0.14); g.stroke()
-                    return
-                }
+                if (root.moderne) { getContext("2d").reset(); return }   // fond flouté fourni par Plasma
                 g.reset()
                 g.beginPath()
                 g.moveTo(b, 1); g.lineTo(w - 1, 1); g.lineTo(w - 1, h - b)
