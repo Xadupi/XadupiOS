@@ -12,7 +12,7 @@ from pathlib import Path
 ICONS = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
 SRC = ICONS / "Slot-Dark-Icons/apps/48"
 OUT = ICONS / "Xadupi-Moderne"
-VERSION = "6"
+VERSION = "7"
 # icônes de la zone de notification / d'état : jamais en tuile
 PREFIXES_SYSTEME = ("bluetooth", "network-", "battery", "audio-volume", "audio-input", "microphone", "notification",
                     "media-", "input-", "video-display", "weather-", "user-", "system-suspend", "system-shutdown",
@@ -87,7 +87,14 @@ Inherits={inherits}
 Example=folder
 FollowsColorScheme=true
 DesktopDefault=48
-Directories=apps/scalable
+Directories=apps/scalable,mimetypes/scalable
+
+[mimetypes/scalable]
+Size=64
+MinSize=16
+MaxSize=512
+Context=MimeTypes
+Type=Scalable
 
 [apps/scalable]
 Size=128
@@ -151,6 +158,13 @@ def main():
     if s.is_symlink() or not s.exists():
         if s.is_symlink(): s.unlink()
         s.symlink_to("../Xadupi-Moderne/apps")
+    # icônes de paquets (.exe, .msi, .pkg.tar.zst, AppImage, Flatpak…) : celles de Xadupi-Slot
+    for p in ("Xadupi-Moderne", "Xadupi-Moderne-Sombre"):
+        m = ICONS / p / "mimetypes/scalable"
+        if m.is_symlink(): m.unlink()
+        if (ICONS / "Xadupi-Slot/scalable/mimetypes").is_dir() and not m.exists():
+            m.parent.mkdir(parents=True, exist_ok=True)
+            m.symlink_to("../../Xadupi-Slot/scalable/mimetypes")
     stamp.write_text(VERSION)
     for p in ("Xadupi-Moderne", "Xadupi-Moderne-Sombre"):
         os.system(f"gtk-update-icon-cache -qf '{ICONS / p}' 2>/dev/null")
