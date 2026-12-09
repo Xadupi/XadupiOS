@@ -69,7 +69,7 @@ notify() {
 
 apply_files() {
     local src="$1" e="$2" p d
-    n_done=0; n_total=$(find "$src"/profile*/airootfs -type f 2>/dev/null | wc -l)
+    n_done=0; n_changed=0; n_total=$(find "$src"/profile*/airootfs -type f 2>/dev/null | wc -l)
     for p in profile $( [ "$e" != desktop ] && echo "profile-$e" ); do
         [ -d "$src/$p/airootfs" ] || continue
         say "Fichiers de $p"; prog 45 "Installation des fichiers de $p"
@@ -82,9 +82,12 @@ apply_files() {
                 local rel="$d/${f#./}" skip=0 g
                 for g in "${GARDER[@]}"; do [ "$rel" = "$g" ] && skip=1; done
                 [ $skip = 1 ] && [ -e "/$rel" ] && continue
+                n_done=$((n_done + 1))
+                # identique à ce qui est installé : rien à faire
+                if [ -f "/$rel" ] && [ ! -L "$src/$p/airootfs/$rel" ] && cmp -s "$src/$p/airootfs/$rel" "/$rel"; then continue; fi
                 mkdir -p "/$(dirname "$rel")"
                 cp -a --remove-destination "$src/$p/airootfs/$rel" "/$rel"
-                n_done=$((n_done + 1))
+                n_changed=$((n_changed + 1))
                 if [ $((n_done % 300)) = 0 ] && [ "$n_total" -gt 0 ]; then
                     prog $((45 + 20 * n_done / n_total)) "Installation des fichiers ($n_done / $n_total)"
                 fi
@@ -98,6 +101,56 @@ apply_files() {
             if [ -f "$f" ]; then chmod 755 "/${f#"$src/$p/airootfs/"}"; fi
         done
     done
+}
+
+cible() {   # chemin du dépôt → chemin installé (vide si non géré par la mise à jour)
+    local f="$1" e="$2" rel d g
+    case "$f" in
+        profile/airootfs/*) rel="${f#profile/airootfs/}"
+            # surchargé par l'édition : c'est la version de l'édition qui compte
+            [ "$e" != desktop ] && [ -e "$WORK/src/profile-$e/airootfs/$rel" ] && return 0 ;;
+        "profile-$e/airootfs/"*) rel="${f#profile-"$e"/airootfs/}" ;;
+        *) return 0 ;;
+    esac
+    case "$rel" in */__pycache__/*) return 0 ;; esac
+    for g in "${GARDER[@]}"; do [ "$rel" = "$g" ] && [ -e "/$rel" ] && return 0; done
+    for d in "${LISTE_BLANCHE[@]}"; do
+        case "$rel" in "$d"/*) echo "$rel"; return 0 ;; esac
+    done
+}
+
+incremental() {   # $1 = version installée, $2 = nouvelle, $3 = édition ; code 1 = repli sur l'archive complète
+    local from="$1" to="$2" e="$3" json n i=0 st f prev t
+    [ -f "$WORK/src/.commit" ] && [ "$(cat "$WORK/src/.commit")" = "$from" ] || return 1
+    command -v jq >/dev/null || return 1
+    json=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$REPO/compare/$from...$to") || return 1
+    # l'API ne liste que 300 fichiers : au-delà, archive complète
+    n=$(printf '%s' "$json" | jq '.files | length') || return 1
+    [ "$n" -lt 300 ] || return 1
+    printf '%s' "$json" | jq -r '.files[] | [.status, .filename, (.previous_filename // "")] | @tsv' > "$WORK/changes" || return 1
+    say "$n fichier(s) modifié(s) depuis ${from:0:7}"
+    SETTINGS_CHANGED=""; n_changed=0
+    while IFS=$'\t' read -r st f prev; do
+        i=$((i + 1)); prog $((5 + 55 * i / (n + 1))) "Fichiers modifiés ($i / $n)"
+        if [ "$st" = renamed ] && [ -n "$prev" ]; then
+            rm -f "$WORK/src/$prev"; t=$(cible "$prev" "$e"); [ -n "$t" ] && rm -f "/$t"
+        fi
+        case "$f" in src/xadupi-settings/*) SETTINGS_CHANGED=1 ;; esac
+        if [ "$st" = removed ]; then
+            rm -f "$WORK/src/$f"; t=$(cible "$f" "$e"); [ -n "$t" ] && rm -f "/$t" && echo "   supprimé : /$t"
+            continue
+        fi
+        mkdir -p "$WORK/src/$(dirname "$f")"
+        curl -fsSL --retry 3 -o "$WORK/src/$f.new" "https://raw.githubusercontent.com/$REPO/$to/$f" || return 1
+        mv -f "$WORK/src/$f.new" "$WORK/src/$f"
+        t=$(cible "$f" "$e"); [ -n "$t" ] || continue
+        mkdir -p "/$(dirname "$t")"
+        install -m 644 "$WORK/src/$f" "/$t"
+        if [ "$(head -c2 "/$t")" = '#!' ] || [[ "$t" == usr/share/kio/servicemenus/* ]]; then chmod 755 "/$t"; fi
+        n_changed=$((n_changed + 1)); echo "   /$t"
+    done < "$WORK/changes"
+    echo "$to" > "$WORK/src/.commit"
+    return 0
 }
 
 build_settings() {
@@ -178,8 +231,14 @@ update() {
             say "Snapshot snapper n°$pre (restaurable depuis GRUB)"
     fi
 
-    if [ "$r" != "$l" ] || [ -n "$force" ]; then
-        say "Téléchargement de XadupiOS ${r:0:7}"
+    if [ "$r" != "$l" ] && [ -z "$force" ] && incremental "$l" "$r" "$e"; then
+        say "Mise à jour incrémentale : $n_changed fichier(s) installé(s)"
+        if [ "$e" != server ] && [ -x /usr/lib/xadupi/make-moderne-icons ]; then
+            prog 62 "Icônes Moderne"; /usr/lib/xadupi/make-moderne-icons || true   # ne refait rien si à jour
+        fi
+        if [ "$e" != server ] && [ -n "$SETTINGS_CHANGED" ]; then build_settings "$WORK/src"; fi
+    elif [ "$r" != "$l" ] || [ -n "$force" ]; then
+        say "Téléchargement de XadupiOS ${r:0:7} (archive complète)"
         rm -rf "$WORK/src"; mkdir -p "$WORK/src"
         local tgz="$WORK/xadupios.tar.gz" est cpid sz
         est=$(cat "$WORK/last-size" 2>/dev/null || echo 150000000)
@@ -195,7 +254,9 @@ update() {
         prog 40 "Décompression"
         tar -xzf "$tgz" -C "$WORK/src" --strip-components=1 || die "Archive illisible."
         rm -f "$tgz"
+        echo "$r" > "$WORK/src/.commit"
         apply_files "$WORK/src" "$e"
+        say "$n_changed fichier(s) différent(s) installé(s)"
         if [ "$e" != server ] && [ -x /usr/lib/xadupi/make-moderne-icons ]; then
             prog 65 "Icônes Moderne"; /usr/lib/xadupi/make-moderne-icons || true
         fi
