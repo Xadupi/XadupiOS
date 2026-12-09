@@ -326,7 +326,9 @@ Kirigami.ApplicationWindow {
             background: null
             title: "Thème"
             property string cur: ""
-            Component.onCompleted: app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre")
+            property string dm: ""
+            Component.onCompleted: { app.run("sed -n 's/^Current=//p' /etc/sddm.conf.d/xadupi.conf 2>/dev/null", o => dm = o); load() }
+            function load() { app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre") }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
                 PageHeader {
@@ -360,6 +362,25 @@ Kirigami.ApplicationWindow {
                                                                                        : "Échec : " + (err || o)))
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+                Section {
+                    title: "Écran de connexion"
+                    subtitle: "Ce qui s'affiche au démarrage pour taper ton mot de passe (demande le mot de passe administrateur)."
+                    CardGrid {
+                        Repeater {
+                            model: [ { k: "xadupi", t: "Terminal", d: "Carte ambre, logo chat, police à chasse fixe." },
+                                     { k: "xadupi-moderne", t: "Moderne", d: "Style macOS : fond flouté, grande heure, photo ronde." } ]
+                            delegate: ChoiceCard {
+                                title: modelData.t; description: modelData.d
+                                image: Qt.resolvedUrl("art/sddm-" + (modelData.k === "xadupi" ? "terminal" : "moderne") + ".png")
+                                ratio: 270 / 480
+                                selected: dm === modelData.k
+                                onClicked: app.run("pkexec sed -i 's/^Current=.*/Current=" + modelData.k + "/' /etc/sddm.conf.d/xadupi.conf",
+                                                   (o, code, err) => { if (code === 0) { dm = modelData.k; app.toast("Écran de connexion « " + modelData.t + " » choisi.") }
+                                                                       else app.toast(err || "Annulé") })
                             }
                         }
                     }

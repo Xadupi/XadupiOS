@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=XadupiOS Moderne
+Description=Écran de connexion XadupiOS, style macOS
+Author=XadupiOS
+License=GPL-3.0
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6
