@@ -924,6 +924,8 @@ Kirigami.ApplicationWindow {
             function finish(o, code) {
                 if (!busy) return
                 busy = false; job = 0; log = o
+                if (code === 0) { pct = 1; step = "Terminé" }
+                else if (step.indexOf("Erreur") !== 0) step = (code === 126 || code === 127) ? "Annulé" : "Échec"
                 app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
                 check()
             }
