@@ -204,6 +204,10 @@ progress.indicator.text.color={p['TXT']}
         # lignes sélectionnées arrondies (sans ça, Kvantum garde un cadre de 3 px : coins carrés)
         if line in ("[ItemView]", "[MenuItem]", "[MenuBarItem]"):
             out.append("frame.expansion=18")
+        # même chose pour les boutons, listes déroulantes, champs, onglets, groupes : coins arrondis nets
+        if line in ("[PanelButtonCommand]", "[PanelButtonTool]", "[ToolbarButton]", "[ComboBox]",
+                    "[LineEdit]", "[TabFrame]", "[GroupBox]", "[Tab]", "[SpinBox]", "[ToolTip]", "[Menu]"):
+            out.append("frame.expansion=12")
     name = f"XadupiModerne{n}"
     d = R / "Kvantum" / name
     shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)

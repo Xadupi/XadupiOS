@@ -88,6 +88,7 @@ middle_click_scroll=false
 kcapacitybar_as_progressbar=true
 
 [PanelButtonCommand]
+frame.expansion=12
 frame=true
 frame.element=button
 interior=true
@@ -112,9 +113,11 @@ min_width=+0.3font
 min_height=+0.3font
 
 [PanelButtonTool]
+frame.expansion=12
 inherits=PanelButtonCommand
 
 [ToolbarButton]
+frame.expansion=12
 frame=true
 frame.element=tbutton
 interior=true
@@ -187,6 +190,7 @@ frame.left=2
 frame.right=2
 
 [TabFrame]
+frame.expansion=12
 frame=true
 frame.element=tabframe
 interior=true
@@ -197,6 +201,7 @@ frame.left=3
 frame.right=3
 
 [GroupBox]
+frame.expansion=12
 frame=true
 frame.element=group
 interior=false
@@ -208,6 +213,7 @@ text.normal.color=#1d1d1f
 text.bold=false
 
 [Tab]
+frame.expansion=12
 inherits=PanelButtonCommand
 frame.element=tab
 interior.element=tab
@@ -336,6 +342,7 @@ frame.left=2
 frame.right=2
 
 [LineEdit]
+frame.expansion=12
 frame=true
 frame.element=lineedit
 interior=true
@@ -352,12 +359,14 @@ inherits=PanelButtonCommand
 indicator.element=arrow
 
 [ComboBox]
+frame.expansion=12
 inherits=PanelButtonCommand
 frame.element=combo
 interior.element=combo
 indicator.element=arrow
 
 [Menu]
+frame.expansion=12
 frame=true
 frame.element=menu
 interior=true
@@ -423,6 +432,7 @@ interior=false
 text.normal.color=#9a9a9f
 
 [ToolTip]
+frame.expansion=12
 frame=true
 frame.element=tooltip
 interior=true
