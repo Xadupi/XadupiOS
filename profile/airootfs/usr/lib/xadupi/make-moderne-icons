@@ -13,7 +13,7 @@ from pathlib import Path
 ICONS = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
 SRC = ICONS / "Slot-Dark-Icons/apps/48"
 OUT = ICONS / "Xadupi-Moderne"
-VERSION = "2"
+VERSION = "3"
 # icônes de la zone de notification / d'état : jamais en tuile
 PREFIXES_SYSTEME = ("bluetooth", "network-", "battery", "audio-volume", "audio-input", "microphone", "notification",
                     "media-", "input-", "video-display", "weather-", "user-", "system-suspend", "system-shutdown",
@@ -49,7 +49,9 @@ def wrap(svg):
     if not m:
         return None
     attrs, body = m.group(1), m.group(2)
-    body = re.sub(r'<sodipodi:namedview\b.*?(/>|</sodipodi:namedview>)', '', body, flags=re.S)
+    # bloc de métadonnées Inkscape : avec enfants (…</sodipodi:namedview>) ou auto-fermant
+    body = re.sub(r'<sodipodi:namedview\b[^>]*?/>', '', body, flags=re.S)
+    body = re.sub(r'<sodipodi:namedview\b.*?</sodipodi:namedview>', '', body, flags=re.S)
     vb = re.search(r'viewBox\s*=\s*"([^"]+)"', attrs)
     if vb:
         x, y, w, h = (float(v) for v in re.split(r'[ ,]+', vb.group(1).strip()))
