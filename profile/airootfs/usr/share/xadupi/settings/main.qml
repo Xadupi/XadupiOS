@@ -237,18 +237,28 @@ Kirigami.ApplicationWindow {
             property string face: ""
             property int faceRev: 0
             function loadFace() {   // photo du compte (AccountsService, sinon ~/.face)
-                app.run("f=/var/lib/AccountsService/icons/$USER; [ -r $f ] || f=$HOME/.face; [ -r $f ] && echo $f", o => { face = o; faceRev++ })
+                app.run("f=/var/lib/AccountsService/icons/$USER; [ -s $f ] || f=$HOME/.face; [ -s $f ] && echo $f", o => { face = o; faceRev++ })
             }
             function pickFace() {
                 app.run("kdialog --title 'Photo de profil' --getopenfilename ~/Images 'image/png image/jpeg image/webp image/gif' 2>/dev/null", o => {
-                    if (!o) return
-                    // carré 512 px (centre) si ImageMagick est là, sinon l'image telle quelle
-                    const q = app.q(o)
-                    app.run("t=$(mktemp --suffix=.png); (magick " + q + " -auto-orient -resize 512x512^ -gravity center -extent 512x512 $t 2>/dev/null || cp " + q + " $t) && "
-                          + "cp $t ~/.face && cp $t ~/.face.icon && "
-                          + "busctl call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.freedesktop.Accounts.User SetIconFile s $t; rc=$?; rm -f $t; exit $rc",
-                          (o2, code, err) => { app.toast(code === 0 ? "Photo de profil changée." : "Échec : " + err); loadFace() })
+                    if (o) { faceSrc.source = ""; faceSrc.source = "file://" + o }   // → réduite par faceSrc ci-dessous
                 })
+            }
+            function saveFace(png) {   // le système refuse les icônes de plus de ~1 Mo : on donne un PNG 512 px
+                app.run("cp " + app.q(png) + " ~/.face && cp " + app.q(png) + " ~/.face.icon && "
+                      + "busctl call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.freedesktop.Accounts.User SetIconFile s " + app.q(png),
+                        (o, code, err) => { app.toast(code === 0 ? "Photo de profil changée." : "Échec : " + err); loadFace() })
+            }
+            // recadrage carré 512 px de la photo choisie (hors de l'écran), puis enregistrement
+            Image {
+                id: faceSrc
+                parent: hp.contentItem; x: -4000; y: 0; width: 512; height: 512
+                fillMode: Image.PreserveAspectCrop; sourceSize.width: 1024; sourceSize.height: 1024
+                autoTransform: true; asynchronous: true; cache: false
+                onStatusChanged: if (status === Image.Ready && source != "") {
+                    const out = app.bridge + "/face-" + Date.now() + ".png"
+                    grabToImage(r => { r.saveToFile(out); hp.saveFace(out) }, Qt.size(512, 512))
+                } else if (status === Image.Error) app.toast("Image illisible.")
             }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
