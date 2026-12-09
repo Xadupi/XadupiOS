@@ -56,7 +56,8 @@ Kirigami.ApplicationWindow {
                 const rc = app._get(app.bridge + "/" + k + ".rc")
                 if (rc === null || rc === "") { left++; continue }
                 const cb = app._pending[k]; delete app._pending[k]
-                if (cb) cb((app._get(app.bridge + "/" + k + ".out") || "").trim(), parseInt(rc), (app._get(app.bridge + "/" + k + ".err") || "").trim())
+                // page déjà fermée quand la réponse arrive : on ignore
+                if (cb) try { cb((app._get(app.bridge + "/" + k + ".out") || "").trim(), parseInt(rc), (app._get(app.bridge + "/" + k + ".err") || "").trim()) } catch (e) {}
             }
             if (!left) stop()
         }
