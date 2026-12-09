@@ -13,9 +13,8 @@ QQC2.AbstractButton {
     implicitHeight: Kirigami.Units.gridUnit * 4.5
     background: Rectangle {
         radius: Kirigami.Units.cornerRadius * 2
-        color: t.pressed ? Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.12) : t.hovered ? Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.09) : Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.045)
-        border.width: 1
-        border.color: t.hovered ? Kirigami.Theme.highlightColor : Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.10)
+        // tuile pleine, sans cadre : le survol éclaircit le fond
+        color: t.pressed ? Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.16) : t.hovered ? Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.11) : Qt.rgba(t.fg.r, t.fg.g, t.fg.b, 0.06)
     }
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

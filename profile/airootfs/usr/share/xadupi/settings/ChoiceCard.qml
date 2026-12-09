@@ -21,8 +21,9 @@ QQC2.AbstractButton {
     background: Rectangle {
         radius: Kirigami.Units.cornerRadius * 2
         color: c.pressed ? Qt.rgba(c.fg.r, c.fg.g, c.fg.b, 0.12) : c.hovered ? Qt.rgba(c.fg.r, c.fg.g, c.fg.b, 0.08) : Qt.rgba(c.fg.r, c.fg.g, c.fg.b, 0.035)
-        border.width: c.selected ? 2 : 1
-        border.color: c.selected ? Kirigami.Theme.highlightColor : Qt.rgba(c.fg.r, c.fg.g, c.fg.b, 0.14)
+        // seul le choix actif a un contour (couleur d'accent)
+        border.width: c.selected ? 2 : 0
+        border.color: Kirigami.Theme.highlightColor
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
     contentItem: ColumnLayout {
