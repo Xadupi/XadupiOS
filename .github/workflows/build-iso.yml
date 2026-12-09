@@ -1,0 +1,93 @@
+# Construit les ISO XadupiOS (bureau, serveur, TV) sur GitHub.
+#  - à la main : onglet Actions > « Construire les ISO » > Run workflow (choix de l'édition)
+#    → ISO dans les artefacts du run (gardés 7 jours)
+#  - en poussant un tag v* (ex. git tag v2026.12.09 && git push --tags)
+#    → les 3 éditions, publiées dans une Release
+# GitHub limite un fichier de Release à 2 Go : l'ISO y est découpée en morceaux
+# (recoller : cat xadupios-*.iso.part-* > xadupios.iso, puis vérifier le .sha256).
+name: Construire les ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Édition à construire"
+        type: choice
+        options: [toutes, desktop, server, tv]
+        default: desktop
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  matrice:
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.m.outputs.editions }}
+    steps:
+      - id: m
+        run: |
+          e="${{ github.event.inputs.edition }}"
+          if [ -z "$e" ] || [ "$e" = toutes ]; then echo 'editions=["desktop","server","tv"]' >> "$GITHUB_OUTPUT"
+          else echo "editions=[\"$e\"]" >> "$GITHUB_OUTPUT"; fi
+
+  iso:
+    needs: matrice
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.matrice.outputs.editions) }}
+    steps:
+      - name: Libérer de la place sur le disque
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost /usr/local/.ghcup /usr/share/swift /usr/local/lib/node_modules
+          sudo docker image prune --all --force >/dev/null
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Construire l'ISO (${{ matrix.edition }})
+        run: |
+          mkdir -p cache out
+          sudo docker run --rm --privileged --network host --ulimit nofile=524288:524288 \
+            -v "$PWD":/xadupi -v "$PWD/cache":/var/cache/pacman/pkg \
+            -e XADUPI_EDITION=${{ matrix.edition }} \
+            docker.io/archlinux/archlinux:latest \
+            bash /xadupi/scripts/container-build.sh
+          sudo chown -R "$(id -u):$(id -g)" out
+          sudo rm -rf cache
+          ls -la out
+
+      - name: Somme de contrôle et découpage
+        run: |
+          cd out
+          iso=$(ls *.iso | head -1)
+          sha256sum "$iso" > "$iso.sha256"
+          split -b 1900M -d -a 2 "$iso" "$iso.part-"
+          rm "$iso"
+          ls -la
+
+      - name: Artefact (lancement manuel)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xadupios-${{ matrix.edition }}
+          path: out/*.iso.*
+          retention-days: 7
+          compression-level: 0
+
+      - name: Release (tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.iso.*
+          body: |
+            ISO de XadupiOS (bureau, serveur, TV), construites automatiquement.
+            Chaque ISO est découpée en morceaux de 1,9 Go (limite de GitHub). Pour la recoller :
+            - Linux/macOS : `cat xadupios-…iso.part-* > xadupios.iso && sha256sum -c xadupios-…iso.sha256`
+            - Windows : `copy /b xadupios-…iso.part-00 + xadupios-…iso.part-01 + xadupios-…iso.part-02 xadupios.iso`

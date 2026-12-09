@@ -685,6 +685,19 @@ Kirigami.ApplicationWindow {
             property string log: ""
             property bool busy: false
             property bool checking: false
+            property real pct: 0
+            property string step: ""
+            readonly property string progFile: app.bridge + "/update.progress"
+            Timer {
+                interval: 400; repeat: true; running: up.busy
+                onTriggered: {
+                    const t = app._get(up.progFile)
+                    if (!t) return
+                    const i = t.indexOf("|"); const v = parseInt(t.substring(0, i))
+                    if (!isNaN(v) && v >= 0) up.pct = v / 100
+                    up.step = t.substring(i + 1).trim()
+                }
+            }
             property bool auto: true
             readonly property bool available: latest !== "" && latest !== installed
             readonly property string api: "https://api.github.com/repos/Xadupi/XadupiOS"
@@ -732,8 +745,8 @@ Kirigami.ApplicationWindow {
                         enabled: !up.busy
                         highlighted: up.available
                         onClicked: {
-                            up.busy = true; up.log = ""
-                            app.run("f=$(mktemp); pkexec /usr/local/bin/xadupi-update >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
+                            up.busy = true; up.log = ""; up.pct = 0; up.step = "Demande d'autorisation…"
+                            app.run("rm -f " + up.progFile + "; f=$(mktemp); pkexec /usr/local/bin/xadupi-update --progress " + up.progFile + " >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
                                     (o, code) => {
                                 up.busy = false; up.log = o
                                 app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
@@ -743,6 +756,13 @@ Kirigami.ApplicationWindow {
                     }
                     QQC2.Button { text: "Vérifier"; icon.name: "view-refresh"; enabled: !up.busy && !up.checking; onClicked: up.check() }
                     QQC2.BusyIndicator { running: up.busy || up.checking; visible: running; implicitHeight: Kirigami.Units.iconSizes.medium }
+                }
+                ColumnLayout {
+                    visible: up.busy || (up.pct > 0 && up.log !== "")
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    QQC2.ProgressBar { Layout.fillWidth: true; from: 0; to: 1; value: up.pct; indeterminate: up.busy && up.pct === 0 }
+                    QQC2.Label { text: up.step + (up.busy ? "" : "") + "  —  " + Math.round(up.pct * 100) + " %"; opacity: 0.8; Layout.fillWidth: true; elide: Text.ElideRight }
                 }
                 QQC2.CheckBox {
                     text: "Vérifier chaque jour et me prévenir par une notification"

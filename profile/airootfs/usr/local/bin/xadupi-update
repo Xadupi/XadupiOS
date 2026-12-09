@@ -5,9 +5,11 @@
 #   xadupi-update --notify    vérifie et affiche une notification (timer utilisateur)
 #   xadupi-update --files     fichiers XadupiOS seulement, pas de pacman -Syu
 #   xadupi-update --force     réapplique même si la version est déjà à jour
+#   --progress FICHIER        écrit « pourcentage|étape » dans FICHIER (barre de Paramètres XadupiOS)
 # Fichiers appliqués : profile/ (base) puis profile-<édition>/ (server, tv), seulement
 # les dossiers de LISTE_BLANCHE : jamais etc/skel, root/, Calamares ni services du live.
 set -euo pipefail
+shopt -s lastpipe
 
 REPO="${XADUPI_UPDATE_REPO:-Xadupi/XadupiOS}"
 BRANCH="${XADUPI_UPDATE_BRANCH:-main}"
@@ -22,7 +24,12 @@ LISTE_BLANCHE=(
 GARDER=(etc/xadupi/version etc/xadupi/edition etc/xadupi/tv.conf etc/xadupi/console.conf)
 
 say() { printf '\e[1;36m>>\e[0m %s\n' "$*"; }
-die() { printf '\e[1;31m!!\e[0m %s\n' "$*" >&2; exit 1; }
+PROGRESS=""
+prog() {   # $1 = pourcentage, $2 = étape
+    [ -n "$PROGRESS" ] || return 0
+    printf '%s|%s\n' "$1" "$2" > "$PROGRESS.t" 2>/dev/null && chmod 644 "$PROGRESS.t" && mv -f "$PROGRESS.t" "$PROGRESS" || true
+}
+die() { printf '\e[1;31m!!\e[0m %s\n' "$*" >&2; prog -1 "Erreur : $*"; exit 1; }
 
 edition() {
     if [ -s /etc/xadupi/edition ]; then cat /etc/xadupi/edition
@@ -61,9 +68,10 @@ notify() {
 
 apply_files() {
     local src="$1" e="$2" p d
+    n_done=0; n_total=$(find "$src"/profile*/airootfs -type f 2>/dev/null | wc -l)
     for p in profile $( [ "$e" != desktop ] && echo "profile-$e" ); do
         [ -d "$src/$p/airootfs" ] || continue
-        say "Fichiers de $p"
+        say "Fichiers de $p"; prog 45 "Installation des fichiers de $p"
         for d in "${LISTE_BLANCHE[@]}"; do
             [ -d "$src/$p/airootfs/$d" ] || continue
             mkdir -p "/$d"
@@ -75,6 +83,10 @@ apply_files() {
                 [ $skip = 1 ] && [ -e "/$rel" ] && continue
                 mkdir -p "/$(dirname "$rel")"
                 cp -a --remove-destination "$src/$p/airootfs/$rel" "/$rel"
+                n_done=$((n_done + 1))
+                if [ $((n_done % 300)) = 0 ] && [ "$n_total" -gt 0 ]; then
+                    prog $((45 + 20 * n_done / n_total)) "Installation des fichiers ($n_done / $n_total)"
+                fi
             done
         done
     done
@@ -84,7 +96,7 @@ apply_files() {
 build_settings() {
     local src="$1"
     [ -d "$src/src/xadupi-settings" ] && command -v cmake >/dev/null || return 0
-    say "Compilation de Paramètres XadupiOS"
+    say "Compilation de Paramètres XadupiOS"; prog 66 "Compilation de Paramètres XadupiOS"
     if cmake -S "$src/src/xadupi-settings" -B "$WORK/xs-build" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr >/dev/null && cmake --build "$WORK/xs-build" -j"$(nproc)" >/dev/null; then
         install -Dm755 "$WORK/xs-build/xadupi-settings-ui" /usr/lib/xadupi/xadupi-settings-ui
@@ -98,8 +110,18 @@ packages() {
     list="$src/profile/packages.extra"
     [ "$e" = server ] && list="$src/profile-server/packages.extra"
     [ "$e" = tv ] && list="$src/profile-tv/packages.extra"
-    say "Paquets Arch (pacman -Syu)"
-    pacman -Syu --noconfirm
+    say "Paquets Arch (pacman -Syu)"; prog 70 "Recherche des mises à jour de paquets"
+    local rc=0
+    { pacman -Syu --noconfirm 2>&1 | while IFS= read -r l; do
+        printf '%s\n' "$l"
+        case "$l" in
+            *"Téléchargement"*|*"downloading"*) prog 72 "Téléchargement des paquets" ;;
+            *"("*/*")"*)
+                local nm=${l#*(}; nm=${nm%%)*}; local a=${nm%/*} b=${nm#*/}; a=${a// /}; b=${b// /}
+                case "$a$b" in *[!0-9]*|"") ;; *) [ "$b" -gt 0 ] && prog $((75 + 20 * a / b)) "Paquets : ${l#*) }" ;; esac ;;
+        esac
+    done; } || rc=$?
+    [ "$rc" = 0 ] || die "pacman a échoué."
     [ -f "$list" ] || return 0
     # Paquets ajoutés au profil depuis l'installation (dépôts officiels seulement)
     while read -r p; do
@@ -113,12 +135,13 @@ packages() {
     fi
     if [ ${#missing[@]} -gt 0 ]; then
         say "Nouveaux paquets XadupiOS : ${missing[*]}"
+        prog 95 "Nouveaux paquets XadupiOS"
         pacman -S --needed --noconfirm "${missing[@]}"
     fi
 }
 
 post() {
-    say "Finalisation"
+    say "Finalisation"; prog 97 "Finalisation"
     systemctl daemon-reload 2>/dev/null || true
     systemctl --global enable xadupi-update-check.timer >/dev/null 2>&1 || true
     for t in /usr/share/icons/*/; do [ -f "$t/index.theme" ] && gtk-update-icon-cache -qf "$t" 2>/dev/null || true; done
@@ -130,7 +153,7 @@ post() {
 
 update() {
     local files_only="$1" force="$2" e r l pre=""
-    [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@" ${files_only:+--files} ${force:+--force}
+    [ "$(id -u)" -eq 0 ] || exec sudo "$0" ${files_only:+--files} ${force:+--force} ${PROGRESS:+--progress "$PROGRESS"}
     e=$(edition); l=$(local_version)
     say "Édition : $e — version installée : ${l:0:7}"
     r=$(remote_version) || die "Impossible de joindre GitHub ($REPO)."
@@ -139,6 +162,7 @@ update() {
     fi
 
     if command -v snapper >/dev/null && snapper list-configs 2>/dev/null | grep -q '^root'; then
+        prog 2 "Snapshot de sécurité"
         pre=$(snapper -c root create -t pre -p -c number -d "xadupi-update ${r:0:7}") && \
             say "Snapshot snapper n°$pre (restaurable depuis GRUB)"
     fi
@@ -146,8 +170,20 @@ update() {
     if [ "$r" != "$l" ] || [ -n "$force" ]; then
         say "Téléchargement de XadupiOS ${r:0:7}"
         rm -rf "$WORK/src"; mkdir -p "$WORK/src"
-        curl -fsSL --retry 3 "https://codeload.github.com/$REPO/tar.gz/$r" \
-            | tar -xz -C "$WORK/src" --strip-components=1 || die "Téléchargement raté."
+        local tgz="$WORK/xadupios.tar.gz" est cpid sz
+        est=$(cat "$WORK/last-size" 2>/dev/null || echo 150000000)
+        rm -f "$tgz"; prog 5 "Téléchargement de XadupiOS ${r:0:7}"
+        curl -fsSL --retry 3 -o "$tgz" "https://codeload.github.com/$REPO/tar.gz/$r" & cpid=$!
+        while kill -0 "$cpid" 2>/dev/null; do
+            sz=$(stat -c %s "$tgz" 2>/dev/null || echo 0); local pc=$((sz * 100 / est)); [ $pc -gt 99 ] && pc=99
+            prog $((5 + 35 * pc / 100)) "Téléchargement : $((sz / 1048576)) Mo"
+            sleep 0.5
+        done
+        wait "$cpid" || die "Téléchargement raté."
+        stat -c %s "$tgz" > "$WORK/last-size"
+        prog 40 "Décompression"
+        tar -xzf "$tgz" -C "$WORK/src" --strip-components=1 || die "Archive illisible."
+        rm -f "$tgz"
         apply_files "$WORK/src" "$e"
         [ "$e" != server ] && build_settings "$WORK/src"
     fi
@@ -155,21 +191,26 @@ update() {
     post
     mkdir -p /etc/xadupi; echo "$r" > "$VERSION_FILE"
     [ -n "$pre" ] && snapper -c root create -t post --pre-number "$pre" -c number -d "xadupi-update ${r:0:7}" >/dev/null || true
+    prog 100 "Terminé"
     say "XadupiOS est à jour (${r:0:7}). Ferme et rouvre les applications ; redémarre si le noyau a changé."
     [ "$e" = desktop ] && echo "   Côté utilisateur, lance « xadupi-theme --sync » pour réappliquer le thème."
     return 0
 }
 
 files=""; force=""
-case "${1:-}" in
-    --check) check; exit $? ;;
-    --notify) notify; exit 0 ;;
-    --files) files=1 ;;
-    --force) force=1 ;;
-    ""|--yes|-y) ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \?//'; exit 0 ;;
-    *) die "option inconnue : $1 (voir --help)" ;;
-esac
-[ "${2:-}" = --force ] && force=1
-[ "${2:-}" = --files ] && files=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check) check; exit $? ;;
+        --notify) notify; exit 0 ;;
+        --files) files=1 ;;
+        --force) force=1 ;;
+        --progress) PROGRESS="${2:-}"; shift
+            # fichier ordinaire seulement (jamais un lien), dans un dossier existant
+            { [ -n "$PROGRESS" ] && [ ! -L "$PROGRESS" ] && [ -d "$(dirname "$PROGRESS")" ]; } || PROGRESS="" ;;
+        --yes|-y) ;;
+        -h|--help) sed -n '2,10p' "$0" | sed 's/^# \?//'; exit 0 ;;
+        *) die "option inconnue : $1 (voir --help)" ;;
+    esac
+    shift
+done
 update "$files" "$force"
