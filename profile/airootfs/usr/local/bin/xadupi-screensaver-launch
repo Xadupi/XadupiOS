@@ -34,7 +34,7 @@ case "$style" in moderne)
             fonds)  # une image par fond d'écran installé (la plus grande)
                 set -- --only
                 for w in /usr/share/wallpapers/*/contents/images "$HOME"/.local/share/wallpapers/*/contents/images; do
-                    f=$(ls -S "$w"/*.jpg "$w"/*.jpeg "$w"/*.png "$w"/*.webp 2>/dev/null | head -1)
+                    f=$(ls -S "$w"/*.jpg "$w"/*.jpeg "$w"/*.png "$w"/*.webp 2>/dev/null | head -1); [ -n "$f" ] || f=$(ls "$w"/*.svg 2>/dev/null | head -1)
                     [ -n "$f" ] && set -- "$@" "$f"
                 done ;;
             *) set -- --only
