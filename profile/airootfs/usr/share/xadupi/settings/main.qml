@@ -416,6 +416,7 @@ Kirigami.ApplicationWindow {
             title: "Icônes"
             property string cur: ""
             property var samples: ({})
+            property var installed: []
             readonly property var packs: [
                 { k: "Xadupi", t: "Xadupi", d: "Néon, une icône par appli, aux couleurs du thème Terminal." },
                 { k: "Xadupi-Slot", t: "Xadupi Slot", d: "Slot Dark + logo et alertes XadupiOS, icônes de paquets (.pkg, Flatpak, AppImage…)." },
@@ -426,6 +427,7 @@ Kirigami.ApplicationWindow {
             ]
             Component.onCompleted: {
                 app.run("kreadconfig6 --file kdeglobals --group Icons --key Theme", out => cur = out)
+                app.run("ls /usr/share/icons ~/.local/share/icons 2>/dev/null", out => installed = out.split("\n"))
                 // quelques vraies icônes de chaque pack pour l'aperçu
                 const names = "folder user-home firefox utilities-terminal system-file-manager preferences-system multimedia-audio-player accessories-text-editor"
                 app.run("for p in Xadupi Xadupi-Slot Xadupi-Moderne Xadupi-Moderne-Sombre breeze breeze-dark; do for n in " + names + "; do " +
@@ -443,7 +445,7 @@ Kirigami.ApplicationWindow {
                 CardGrid {
                     minCard: Kirigami.Units.gridUnit * 13
                     Repeater {
-                        model: ip.packs
+                        model: ip.packs.filter(k => ip.installed.indexOf(k.k) >= 0)
                         delegate: ChoiceCard {
                             title: modelData.t; description: modelData.d
                             selected: ip.cur === modelData.k
