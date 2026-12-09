@@ -952,6 +952,7 @@ Kirigami.ApplicationWindow {
             property string changes: ""
             property string log: ""
             property bool busy: false
+            property bool done: false      // mise à jour réussie : propose de redémarrer
             property bool checking: false
             property bool auto: true
             property real pct: 0
@@ -959,7 +960,7 @@ Kirigami.ApplicationWindow {
             function finish(o, code) {
                 if (!busy) return
                 busy = false; job = 0; log = o
-                if (code === 0) { pct = 1; step = "Terminé" }
+                if (code === 0) { pct = 1; step = "Terminé — redémarre pour tout appliquer"; done = true }
                 else if (step.indexOf("Erreur") !== 0) step = (code === 126 || code === 127) ? "Annulé" : "Échec"
                 app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
                 check()
@@ -1067,6 +1068,12 @@ Kirigami.ApplicationWindow {
                             }
                         }
                         QQC2.Button { text: "Vérifier"; icon.name: "view-refresh"; enabled: !up.busy && !up.checking; onClicked: up.check() }
+                        QQC2.Button {
+                            visible: up.done
+                            text: "Redémarrer"; icon.name: "system-reboot"; highlighted: true
+                            // demande de Plasma : enregistre la session et ferme proprement les applis
+                            onClicked: app.run("qdbus6 org.kde.Shutdown /Shutdown logoutAndReboot || systemctl reboot")
+                        }
                     }
                 }
                 Section {
