@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Messages en français (au lieu de la commande brute) pour les outils XadupiOS lancés avec pkexec -->
+<policyconfig>
+  <vendor>XadupiOS</vendor>
+  <vendor_url>https://github.com/Xadupi/XadupiOS</vendor_url>
+  <icon_name>xadupios</icon_name>
+  <action id="org.xadupi.update">
+    <description>Mettre à jour XadupiOS</description>
+    <message>La mise à jour de XadupiOS (fichiers du système et paquets) demande ton mot de passe.</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/xadupi-update</annotate>
+  </action>
+  <action id="org.xadupi.wwan">
+    <description>Configurer la 4G</description>
+    <message>Activer ou configurer le modem 4G demande ton mot de passe.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/xadupi-wwan</annotate>
+  </action>
+  <action id="org.xadupi.auth">
+    <description>Changer la méthode de connexion</description>
+    <message>Changer l'authentification (empreinte, visage, mot de passe) demande ton mot de passe.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/xadupi-auth-pam</annotate>
+  </action>
+</policyconfig>

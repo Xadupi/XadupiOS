@@ -164,6 +164,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         esac
         # Boîtes de dialogue (fichiers, impression…) des applis via le portail : même chose
         systemctl --user try-restart plasma-xdg-desktop-portal-kde xdg-desktop-portal-gtk 2>/dev/null || true
+        # fenêtre de mot de passe administrateur : démarrée avec la session, elle gardait l'ancien thème
+        systemctl --user try-restart plasma-polkit-agent 2>/dev/null || true
     fi
 }
 
