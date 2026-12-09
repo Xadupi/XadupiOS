@@ -152,6 +152,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ -f "$p" ] && kwriteconfig6 --file "$p" --group Appearance --key ColorScheme "$ks"
     done
     qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+    xadupi-lockscreen --apply >/dev/null 2>&1 || true   # verrouillage « auto » : suit le thème
     # Les menus du bureau et de la barre (plasmashell) ne relisent Kvantum qu'au redémarrage
     if [ "$old" != "$s" ] && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
         systemctl --user restart plasma-plasmashell 2>/dev/null || true

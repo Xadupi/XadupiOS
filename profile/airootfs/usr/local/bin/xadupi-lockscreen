@@ -1,0 +1,28 @@
+#!/bin/sh
+# Style de l'écran de verrouillage KDE (réglage utilisateur, sans droits admin) :
+#   xadupi-lockscreen auto|terminal|moderne     (auto = suit le thème XadupiOS)
+#   xadupi-lockscreen --apply                   (réapplique le choix enregistré, appelé par xadupi-theme)
+CONF="$HOME/.config/xadupi/lockscreen"
+case "${1:-}" in
+    auto|terminal|moderne) mkdir -p "${CONF%/*}"; echo "$1" > "$CONF"; style="$1" ;;
+    --apply|"") style=$(cat "$CONF" 2>/dev/null || echo auto) ;;
+    *) echo "usage : xadupi-lockscreen auto|terminal|moderne" >&2; exit 1 ;;
+esac
+if [ "$style" = auto ]; then
+    case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" in
+        XadupiModerne*) style=moderne ;; *) style=terminal ;;
+    esac
+fi
+if [ "$style" = moderne ]; then
+    img=/usr/share/wallpapers/XadupiMontagnes      # dossier : Plasma choisit jour/nuit
+else
+    img=/usr/share/xadupi/wallpaper.png
+fi
+w="kscreenlockerrc"
+kwriteconfig6 --file $w --group Greeter --key WallpaperPlugin org.kde.image
+kwriteconfig6 --file $w --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$img"
+kwriteconfig6 --file $w --group Greeter --group Wallpaper --group org.kde.image --group General --key FillMode 2
+# horloge toujours visible (comme macOS), commandes multimédia en Moderne
+kwriteconfig6 --file $w --group Greeter --group LnF --group General --key alwaysShowClock true
+kwriteconfig6 --file $w --group Greeter --group LnF --group General --key showMediaControls "$([ $style = moderne ] && echo true || echo false)"
+echo "Écran de verrouillage : $style"

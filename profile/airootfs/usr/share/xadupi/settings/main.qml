@@ -608,11 +608,53 @@ Kirigami.ApplicationWindow {
             background: null
             title: "Écran de veille"
             property int delay: 3
+            property string ss: "auto"
+            property string lk: "auto"
+            readonly property string conf: "~/.config/xadupi/screensaver.conf"
+            readonly property var styles: [
+                { k: "auto", t: "Automatique", d: "Suit le thème : Terminal avec un thème Terminal, Moderne avec un thème Moderne." },
+                { k: "terminal", t: "Terminal", d: "Console de labo ambre : horloge, processus, journal, logo 3D." },
+                { k: "moderne", t: "Moderne", d: "Style macOS : photo Montagnes, grande heure, date." } ]
             readonly property string envf: "~/.config/plasma-workspace/env/xadupi-screensaver.sh"
-            Component.onCompleted: app.run("sed -n 's/.*XADUPI_SCREENSAVER_DELAY=\\([0-9]*\\).*/\\1/p' " + envf + " 2>/dev/null", out => { if (out) delay = Math.round(parseInt(out) / 60) })
+            Component.onCompleted: {
+                app.run("sed -n 's/^XADUPI_SS_STYLE=\\([a-z]*\\).*/\\1/p' " + conf + " 2>/dev/null", o => ss = o || "auto")
+                app.run("cat ~/.config/xadupi/lockscreen 2>/dev/null", o => lk = o || "auto")
+                loadDelay()
+            }
+            function loadDelay() { app.run("sed -n 's/.*XADUPI_SCREENSAVER_DELAY=\\([0-9]*\\).*/\\1/p' " + envf + " 2>/dev/null", out => { if (out) delay = Math.round(parseInt(out) / 60) }) }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
                 PageHeader { icon: "preferences-desktop-screensaver"; title: "Écran de veille XadupiOS"; subtitle: "Horloge, processus, journal système et logo 3D, un panneau par écran." }
+                Section {
+                    title: "Style de l'écran de veille"
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        Repeater {
+                            model: styles
+                            delegate: ChoiceCard {
+                                title: modelData.t; description: modelData.d; selected: ss === modelData.k
+                                onClicked: app.run("mkdir -p ~/.config/xadupi; f=" + conf + "; touch $f; sed -i '/^XADUPI_SS_STYLE=/d' $f; echo 'XADUPI_SS_STYLE=" + modelData.k + "' >> $f",
+                                                   () => { ss = modelData.k; app.toast("Écran de veille : " + modelData.t + ".") })
+                            }
+                        }
+                    }
+                }
+                Section {
+                    title: "Écran de verrouillage"
+                    subtitle: "Ce qui s'affiche quand la session est verrouillée (Meta+L), indépendamment de l'écran de veille."
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        Repeater {
+                            model: [ styles[0], { k: "terminal", t: "Terminal", d: "Fond XadupiOS ambre, horloge." },
+                                     { k: "moderne", t: "Moderne", d: "Style macOS : fond Montagnes flouté, grande heure, photo ronde." } ]
+                            delegate: ChoiceCard {
+                                title: modelData.t; description: modelData.d; selected: lk === modelData.k
+                                onClicked: app.run("xadupi-lockscreen " + modelData.k, () => { lk = modelData.k; app.toast("Écran de verrouillage : " + modelData.t + ".") })
+                            }
+                        }
+                    }
+                    QQC2.Button { text: "Verrouiller maintenant pour voir"; icon.name: "system-lock-screen"; onClicked: app.run("loginctl lock-session") }
+                }
                 Section {
                     title: "Délai"
                     RowLayout {
