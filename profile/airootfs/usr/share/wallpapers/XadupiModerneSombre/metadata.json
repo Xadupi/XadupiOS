@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiModerneSombre",
+    "Name": "XadupiOS Moderne sombre",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

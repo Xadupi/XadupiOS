@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiModerneClair",
+    "Name": "XadupiOS Moderne clair",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

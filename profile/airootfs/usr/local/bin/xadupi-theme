@@ -32,10 +32,33 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
         fonts ui
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = default ] || plasma-apply-desktoptheme default >/dev/null 2>&1 || true
+        # Identité propre : icônes et écran de démarrage Breeze, fond Moderne.
+        # Les choix « terminal » sont gardés pour y revenir.
+        local st="$HOME/.config/xadupi/terminal-look"; mkdir -p "${st%/*}"
+        local ic; ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
+        case "$ic" in breeze*) ;; *) echo "icons=$ic" > "$st";; esac
+        local dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark
+        [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
+        kwriteconfig6 --file ksplashrc --group KSplash --key Theme \
+            "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
+        plasma-apply-wallpaperimage "/usr/share/wallpapers/Xadupi$n" >/dev/null 2>&1 || true
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
         fonts mono
+        # Retour depuis Moderne : icônes, écran de démarrage et fond « terminal »
+        local st="$HOME/.config/xadupi/terminal-look" ic
+        ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
+        if [[ "$ic" == breeze* ]]; then
+            local old; old=$(sed -n 's/^icons=//p' "$st" 2>/dev/null); old=${old:-Xadupi-Slot}
+            /usr/lib/plasma-changeicons "$old" >/dev/null 2>&1 || true
+        fi
+        case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*)
+            kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
+        if grep -rqs 'XadupiModerne' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
+            local w=XadupiOS; [ "$n" = Ambre ] || w="XadupiOS-$n"
+            plasma-apply-wallpaperimage "/usr/share/wallpapers/$w" >/dev/null 2>&1 || true
+        fi
         local b; b=$(cat "$HOME/.config/xadupi/blur" 2>/dev/null || echo faible)
         local pt=XadupiOS; [ "$b" = fort ] && pt=XadupiOS-Fort
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$pt" ] || plasma-apply-desktoptheme "$pt" >/dev/null 2>&1 || true

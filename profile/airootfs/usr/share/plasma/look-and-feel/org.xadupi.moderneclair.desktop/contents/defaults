@@ -13,5 +13,8 @@ theme=__aurorae__svg__XadupiModerneClair
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 
+[kdeglobals][Icons]
+Theme=breeze
+
 [ksplashrc][KSplash]
-Theme=org.xadupi.splash
+Theme=org.kde.breeze.desktop

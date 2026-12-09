@@ -2,6 +2,8 @@
 """Thème « Moderne » de XadupiOS, style macOS (création originale, aucun fichier Apple) :
 coins arrondis, accent bleu, boutons de fenêtre ronds rouge/jaune/vert à gauche,
 police Inter. Deux versions : ModerneClair et ModerneSombre.
+Indépendant du style « terminal » des autres thèmes (seul le flou est commun) :
+icônes Breeze, écran de démarrage Breeze, fond d'écran propre (dégradé de vagues).
 Génère : Kvantum, schéma de couleurs KDE, décoration Aurorae, thème global Plasma,
 accents kitty et schéma Konsole. Appliqué par « xadupi-theme ModerneClair|ModerneSombre ».
 Usage : python3 scripts/make-modern.py
@@ -145,7 +147,8 @@ def kvantum(n, p):
     _, _, rest = rest.partition("[Hacks]")
     head = (head.replace("comment=Style console de labo : fond sombre, liseré ambre, coins biseautés",
                          "comment=Style moderne façon macOS : coins arrondis, accent bleu")
-                .replace("menu_shadow_depth=0", "menu_shadow_depth=0")
+                .replace("menu_shadow_depth=0", "menu_shadow_depth=6")
+                .replace("tooltip_shadow_depth=0", "tooltip_shadow_depth=4")
                 .replace("scroll_width=8", "scroll_width=10")
                 .replace("transient_scrollbar=false", "transient_scrollbar=true")
                 .replace("progressbar_thickness=8", "progressbar_thickness=6")
@@ -397,8 +400,11 @@ theme=__aurorae__svg__{name}
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 
+[kdeglobals][Icons]
+Theme={'breeze-dark' if p['dark'] else 'breeze'}
+
 [ksplashrc][KSplash]
-Theme=org.xadupi.splash
+Theme={'org.kde.breezedark.desktop' if p['dark'] else 'org.kde.breeze.desktop'}
 """)
     H = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
     for fname, (W, Hh) in {"preview.png": (600, 360), "fullscreenpreview.jpg": (1280, 720)}.items():
@@ -452,6 +458,32 @@ color15 #3a3a3c
     (kd / f"XadupiModerne{n}.colorscheme").write_text("\n".join(lines))
 
 
+def wallpaper(n, p):
+    """Dégradé doux + vagues superposées (création originale)."""
+    W, H = 3840, 2160
+    if p["dark"]:
+        bg = ("#0b1026", "#1b1f4a", "#3a1f5c"); waves = ["#2a3a8c", "#4b3aa0", "#7a3f9e", "#c0508a"]
+    else:
+        bg = ("#dfe9ff", "#f4e8ff", "#ffe9e0"); waves = ["#9cc3ff", "#b9a8ff", "#f4a6c8", "#ffc59a"]
+    paths = []
+    for i, c in enumerate(waves):
+        y0 = H * (0.42 + i * 0.13); a = H * (0.10 - i * 0.012); ph = i * 1.3
+        pts = " ".join(f"L{x:.0f},{y0 + a * math.sin(x / W * 2 * math.pi * (1.1 + i * 0.25) + ph):.0f}"
+                       for x in range(0, W + 1, 40))
+        paths.append(f'<path d="M0,{H} {pts} L{W},{H} Z" fill="{c}" opacity="{0.55 + i * 0.1:.2f}"/>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+           f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+           f'<stop offset="0" stop-color="{bg[0]}"/><stop offset="0.55" stop-color="{bg[1]}"/>'
+           f'<stop offset="1" stop-color="{bg[2]}"/></linearGradient></defs>'
+           f'<rect width="{W}" height="{H}" fill="url(#g)"/>{"".join(paths)}</svg>')
+    d = R / "wallpapers" / f"XadupiModerne{n}"
+    shutil.rmtree(d, ignore_errors=True); (d / "contents/images").mkdir(parents=True)
+    (d / "contents/images/3840x2160.svg").write_text(svg)
+    (d / "metadata.json").write_text(json.dumps({"KPlugin": {
+        "Id": f"XadupiModerne{n}", "Name": f"XadupiOS Moderne {n.lower()}", "License": "CC-BY-SA-4.0",
+        "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
+
+
 for n, p in PAL.items():
-    kvantum(n, p); colors(n, p); aurorae(n, p); lookandfeel(n, p)
+    kvantum(n, p); colors(n, p); aurorae(n, p); lookandfeel(n, p); wallpaper(n, p)
     print("ok XadupiModerne" + n)
