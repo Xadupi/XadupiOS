@@ -139,5 +139,5 @@ def rounded_bg(path, r, op, border=.14, S=20, marge=None):
 for base, op in (("translucent", .55), ("solid", .97), ("", .9)):
     root = D / "XadupiModerne" / base if base else D / "XadupiModerne"
     rounded_bg(root / "dialogs/background.svg", 14, op)
-    rounded_bg(root / "widgets/panel-background.svg", 14, op, marge=3)   # icônes de la barre à leur vraie taille
+    rounded_bg(root / "widgets/panel-background.svg", 14, op, marge=7)   # icônes de la barre à leur vraie taille
     rounded_bg(root / "widgets/tooltip.svg", 10, op)

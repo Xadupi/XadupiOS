@@ -145,18 +145,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         local pt=XadupiOS; [ "$b" = fort ] && pt=XadupiOS-Fort
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$pt" ] || plasma-apply-desktoptheme "$pt" >/dev/null 2>&1 || true
     fi
-    if [[ "$n" == Moderne* ]]; then
-        # Breeze : la seule décoration qui donne son rayon à KWin → fenêtre entière arrondie
-        # (Aurorae ne sait pas le faire : coins carrés)
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
-        kwriteconfig6 --file breezerc --group Common --key OutlineIntensity OutlineLow
-        kwriteconfig6 --file breezerc --group Windeco --key TitleAlignment AlignCenter
-        kwriteconfig6 --file breezerc --group Windeco --key ButtonSize ButtonDefault
-        kwriteconfig6 --file breezerc --group Windeco --key DrawBorderOnMaximizedWindows false
-    else
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
-    fi
+    # boutons ronds colorés (fermer / réduire / agrandir) : décoration Aurorae du thème, Moderne compris
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
     local k="$HOME/.config/kitty"

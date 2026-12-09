@@ -15,7 +15,9 @@ PlasmoidItem {
     readonly property color dim: Qt.rgba(accent.r, accent.g, accent.b, 0.45)
     readonly property color text: Kirigami.Theme.textColor
     readonly property color alert: Kirigami.Theme.negativeTextColor
-    readonly property string mono: "JetBrains Mono"
+    // thème Moderne (police Inter) : carte arrondie translucide, police du système ; sinon console de labo
+    readonly property bool moderne: Kirigami.Theme.defaultFont.family.indexOf("JetBrains") < 0
+    readonly property string mono: moderne ? Kirigami.Theme.defaultFont.family : "JetBrains Mono"
     property var hist: []
     property var histDn: []
     property var histUp: []
@@ -57,9 +59,19 @@ PlasmoidItem {
         Canvas {
             anchors.fill: parent
             property color c: root.accent
-            onCChanged: requestPaint(); onWidthChanged: requestPaint(); onHeightChanged: requestPaint()
+            onCChanged: requestPaint()
+            property bool m: root.moderne; onMChanged: requestPaint(); onWidthChanged: requestPaint(); onHeightChanged: requestPaint()
             onPaint: {
                 var g = getContext("2d"), w = width, h = height, b = 14
+                if (root.moderne) {   // carte arrondie translucide, liseré discret
+                    var r = 18; g.reset(); g.beginPath()
+                    g.moveTo(r, 0.5); g.arcTo(w - 0.5, 0.5, w - 0.5, h - 0.5, r); g.arcTo(w - 0.5, h - 0.5, 0.5, h - 0.5, r)
+                    g.arcTo(0.5, h - 0.5, 0.5, 0.5, r); g.arcTo(0.5, 0.5, w - 0.5, 0.5, r); g.closePath()
+                    var bg = Kirigami.Theme.backgroundColor, t = Kirigami.Theme.textColor
+                    g.fillStyle = Qt.rgba(bg.r, bg.g, bg.b, 0.55); g.fill()
+                    g.lineWidth = 1; g.strokeStyle = Qt.rgba(t.r, t.g, t.b, 0.14); g.stroke()
+                    return
+                }
                 g.reset(); g.beginPath()
                 g.moveTo(b, 1); g.lineTo(w - 1, 1); g.lineTo(w - 1, h - b)
                 g.lineTo(w - b, h - 1); g.lineTo(1, h - 1); g.lineTo(1, b); g.closePath()
@@ -68,7 +80,7 @@ PlasmoidItem {
                 g.fillStyle = Qt.rgba(0.05, 0.05, 0.045, 1); g.fillRect(22, 0, 112, 3)
             }
         }
-        Text { x: 26; y: -height / 2 + 1; text: " RESOURCES "
+        Text { x: root.moderne ? 18 : 26; y: root.moderne ? 10 : -height / 2 + 1; text: root.moderne ? "Ressources" : " RESOURCES "
                color: root.accent; font.family: root.mono; font.pixelSize: 12; font.bold: true }
         Text { anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 8 }
                text: "UP " + root.hms(upt.value); color: root.dim; font.family: root.mono; font.pixelSize: 10 }
