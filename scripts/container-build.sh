@@ -10,7 +10,7 @@ WORK=/tmp/xadupi-build
 PROFILE="$WORK/profile"
 LOCALREPO="$SRC/cache/localrepo"   # gardé entre deux builds
 EDITION="${XADUPI_EDITION:-desktop}"   # desktop | server | tv (build-server.sh, build-tv.sh)
-if [ "$EDITION" = server ]; then AUR_PKGS=(); else AUR_PKGS=(ckbcomp calamares neofetch); fi
+if [ "$EDITION" = server ]; then AUR_PKGS=(); else AUR_PKGS=(ckbcomp calamares neofetch klassy); fi
 
 log() { printf '\n\033[1;33m[XadupiOS]\033[0m %s\n' "$*"; }
 
@@ -55,7 +55,11 @@ for pkg in "${AUR_PKGS[@]}"; do
         continue
     fi
     rm -rf "/home/builder/$pkg"
-    sudo -u builder git clone --depth 1 "https://aur.archlinux.org/$pkg.git" "/home/builder/$pkg"
+    if [ -f "$SRC/pkgbuilds/$pkg/PKGBUILD" ]; then   # recette propre à XadupiOS (ex. klassy en Qt6 seul)
+        mkdir -p "/home/builder/$pkg"; cp "$SRC/pkgbuilds/$pkg/PKGBUILD" "/home/builder/$pkg/"
+    else
+        sudo -u builder git clone --depth 1 "https://aur.archlinux.org/$pkg.git" "/home/builder/$pkg"
+    fi
     # Le PKGBUILD AUR de Calamares saute "packagechooser" : on en a besoin
     # pour la page de choix du bureau (KDE / Hyprland).
     [ "$pkg" = calamares ] && sed -i -E '/^\s*packagechooser\s*$/d' "/home/builder/$pkg/PKGBUILD"

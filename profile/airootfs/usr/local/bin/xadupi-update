@@ -198,6 +198,17 @@ packages() {
         prog 95 "Nouveaux paquets XadupiOS"
         pacman -S --needed --noconfirm "${missing[@]}"
     fi
+    # Paquets compilés par XadupiOS (absents des dépôts Arch, ex. Klassy) : publiés sur GitHub
+    # dans la release « paquets ». Installés ou mis à jour s'ils sont dans la liste du profil.
+    local x name ver
+    while read -r name ver; do
+        [ -n "$name" ] || continue
+        grep -qx "$name" < <(grep -vE '^\s*(#|$)' "$list" | awk '{print $1}') || continue
+        [ "$(pacman -Q "$name" 2>/dev/null | awk '{print $2}')" = "$ver" ] && continue
+        say "Paquet XadupiOS : $name $ver"
+        x="https://github.com/$REPO/releases/download/paquets/$name-$ver-x86_64.pkg.tar.zst"
+        pacman -U --needed --noconfirm "$x" || say "Échec de l'installation de $name (on continue)."
+    done < <(grep -vE '^\s*(#|$)' "$src/profile/paquets-xadupi.list" 2>/dev/null || grep -vE '^\s*(#|$)' /usr/share/xadupi/paquets-xadupi.list 2>/dev/null)
 }
 
 post() {

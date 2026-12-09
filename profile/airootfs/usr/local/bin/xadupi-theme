@@ -145,8 +145,16 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         local pt=XadupiOS; [ "$b" = fort ] && pt=XadupiOS-Fort
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$pt" ] || plasma-apply-desktoptheme "$pt" >/dev/null 2>&1 || true
     fi
-    # boutons ronds colorés (fermer / réduire / agrandir) : décoration Aurorae du thème, Moderne compris
-    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
+    if [[ "$n" == Moderne* ]] && [ -f /usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.klassy.so ]; then
+        # Klassy : fenêtres entièrement arrondies ET boutons ronds rouge/jaune/vert
+        mkdir -p "$HOME/.config/klassy"
+        cp -f /usr/share/xadupi/klassy/klassyrc "$HOME/.config/klassy/klassyrc"
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.klassy
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Klassy
+    else
+        # sans Klassy : décoration Aurorae du thème (boutons ronds colorés, coins du bas carrés)
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
+    fi
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
     local k="$HOME/.config/kitty"
