@@ -726,8 +726,16 @@ class AuxScreen(Screen):
 
     # dessin ----------------------------------------------------------------
     def draw_clock(self, now):
-        txt = time.strftime("%H:%M:%S")
-        lines = ["  ".join(DIGITS[c][r] for c in txt).replace("█", "██").replace(" ", "  ") for r in range(5)]
+        # la plus grande variante qui tient dans le panneau (sinon l'heure était coupée à droite)
+        room = self.LW - 6
+        for fmt, big in (("%H:%M:%S", True), ("%H:%M:%S", False), ("%H:%M", True), ("%H:%M", False)):
+            txt = time.strftime(fmt)
+            if big:
+                lines = ["  ".join(DIGITS[c][r] for c in txt).replace("█", "██").replace(" ", "  ") for r in range(5)]
+            else:
+                lines = [" ".join(DIGITS[c][r] for c in txt) for r in range(5)]
+            if len(lines[0]) <= room:
+                break
         width = len(lines[0])
         x = max(3, (self.LW - width) // 2)
         for r, l in enumerate(lines):
