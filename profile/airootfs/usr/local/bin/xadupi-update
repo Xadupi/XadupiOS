@@ -91,6 +91,12 @@ apply_files() {
         done
     done
     chown -R root:root /usr/local/bin /usr/share/xadupi 2>/dev/null || true
+    # Les scripts doivent rester exécutables, quels que soient les droits dans l'archive
+    for p in profile $( [ "$e" != desktop ] && echo "profile-$e" ); do
+        for f in "$src/$p/airootfs/usr/local/bin/"* "$src/$p/airootfs/usr/lib/systemd/system-sleep/"*; do
+            [ -f "$f" ] && chmod 755 "/${f#"$src/$p/airootfs/"}"
+        done
+    done
 }
 
 build_settings() {

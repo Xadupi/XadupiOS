@@ -287,46 +287,75 @@ Kirigami.ApplicationWindow {
     Component {
         id: themePage
         Kirigami.ScrollablePage {
+            id: tp
             background: null
             title: "Thème"
             property string cur: ""
             Component.onCompleted: app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre")
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing
-                Kirigami.Heading { text: "Couleur du thème"; level: 1 }
-                QQC2.Label { text: "Couleurs, décoration des fenêtres, widgets Kvantum, terminaux et Konsole. Les thèmes Moderne (style macOS) ont des coins arrondis, les boutons de fenêtre ronds à gauche et la police Inter."; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
-                GridLayout {
-                    columns: Math.max(1, Math.floor(parent.width / (Kirigami.Units.gridUnit * 11)))
-                    columnSpacing: Kirigami.Units.largeSpacing; rowSpacing: Kirigami.Units.largeSpacing
-                    Repeater {
-                        model: [
-                            { n: "Ambre", l: "Ambre (origine)", c: "#ffb000" },
-                            { n: "Phosphore", l: "Vert phosphore", c: "#33ff66" },
-                            { n: "Glace", l: "Cyan glacé", c: "#3fd8ff" },
-                            { n: "Cobalt", l: "Bleu cobalt", c: "#3d7bff" },
-                            { n: "Neon", l: "Magenta néon", c: "#ff3df0" },
-                            { n: "Alerte", l: "Rouge alerte", c: "#ff3b30" },
-                            { n: "Mono", l: "Gris monochrome", c: "#c8c8c8" },
-                            { n: "ModerneClair", l: "Moderne clair (style macOS)", c: "#f5f5f7" },
-                            { n: "ModerneSombre", l: "Moderne sombre (style macOS)", c: "#1f1f21" }
-                        ]
-                        delegate: QQC2.Button {
+                Kirigami.Heading { text: "Thème"; level: 1 }
+                QQC2.Label {
+                    text: "Le thème change les couleurs, les fenêtres, les boutons, les terminaux et Konsole. Les applis déjà ouvertes changent de style quand on les relance."
+                    wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8
+                }
+                Repeater {
+                    model: [
+                        { t: "Terminal", d: "Style console de labo : fond noir, liserés lumineux, police à chasse fixe. Choisis la couleur des accents.",
+                          items: [ { n: "Ambre", l: "Ambre" }, { n: "Phosphore", l: "Vert phosphore" }, { n: "Glace", l: "Cyan glacé" },
+                                   { n: "Cobalt", l: "Bleu cobalt" }, { n: "Neon", l: "Magenta néon" }, { n: "Alerte", l: "Rouge alerte" },
+                                   { n: "Mono", l: "Gris" } ] },
+                        { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds à gauche, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
+                          items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
+                    ]
+                    delegate: ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        readonly property var grp: modelData
+                        Kirigami.Heading { text: grp.t; level: 2; Layout.topMargin: Kirigami.Units.largeSpacing }
+                        QQC2.Label { text: grp.d; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.7 }
+                        GridLayout {
+                            id: grid
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Kirigami.Units.gridUnit * 4
-                            checkable: true
-                            checked: cur === modelData.n
-                            contentItem: RowLayout {
-                                Rectangle {
-                                    implicitWidth: Kirigami.Units.gridUnit * 2; implicitHeight: implicitWidth
-                                    radius: 3; color: modelData.c
-                                    border.color: Qt.darker(modelData.c, 1.6); border.width: 1
+                            readonly property int cardW: Kirigami.Units.gridUnit * 12
+                            columns: Math.max(1, Math.floor((tp.width - tp.leftPadding - tp.rightPadding - Kirigami.Units.gridUnit * 2 + columnSpacing) / (cardW + columnSpacing)))
+                            columnSpacing: Kirigami.Units.largeSpacing; rowSpacing: Kirigami.Units.largeSpacing
+                            Repeater {
+                                model: grp.items
+                                delegate: QQC2.ItemDelegate {
+                                    id: card
+                                    readonly property bool on: cur === modelData.n
+                                    Layout.fillWidth: true
+                                    Layout.maximumWidth: Kirigami.Units.gridUnit * 18
+                                    padding: Kirigami.Units.smallSpacing
+                                    background: Rectangle {
+                                        radius: Kirigami.Units.cornerRadius
+                                        color: card.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                                        border.width: card.on ? 2 : 1
+                                        border.color: card.on ? Kirigami.Theme.highlightColor : Qt.rgba(0.5, 0.5, 0.5, 0.35)
+                                    }
+                                    contentItem: ColumnLayout {
+                                        spacing: Kirigami.Units.smallSpacing
+                                        Image {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: width * 300 / 480
+                                            source: Qt.resolvedUrl("themes/" + modelData.n + ".png")
+                                            fillMode: Image.PreserveAspectFit
+                                            smooth: true; mipmap: true
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            QQC2.Label { text: modelData.l; font.bold: card.on; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                                            Kirigami.Icon { source: "checkmark"; visible: card.on; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                                        }
+                                    }
+                                    onClicked: {
+                                        cur = modelData.n
+                                        app.run("xadupi-theme " + modelData.n,
+                                                (o, code, err) => app.toast(code === 0 ? "Thème " + grp.t + " " + modelData.l.toLowerCase() + " appliqué. Relance les applis pour leurs widgets."
+                                                                                       : "Échec : " + (err || o)))
+                                    }
                                 }
-                                QQC2.Label { text: modelData.l; Layout.fillWidth: true; font.bold: checked }
-                                Kirigami.Icon { source: "checkmark"; visible: checked; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
-                            }
-                            onClicked: {
-                                cur = modelData.n
-                                app.run("xadupi-theme " + modelData.n, () => app.toast("Thème " + modelData.l + " appliqué. Rouvre les applis pour les widgets."))
                             }
                         }
                     }
