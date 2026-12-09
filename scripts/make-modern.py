@@ -97,9 +97,9 @@ def kvantum(n, p):
     s.states("tbutton", {"focused": (p["HOV"], None), "pressed": (p["PRS"], None), "toggled": (p["PRS"], None)})
     s.states("lineedit", {"normal": (p["BASE"], p["BRD"]), "focused": (p["BASE"], p["ACC"]), "disabled": (p["WIN"], p["BRDD"])})
     s.states("menu", {"normal": (p["MENU"], p["BRD"])}, fw=8)
-    s.states("menuitem", {"focused": (p["ACC"], None), "pressed": (p["ACC"], None), "toggled": (p["ACC"], None)}, fw=5)
+    s.states("menuitem", {"focused": (p["ACC"], None), "pressed": (p["ACC"], None), "toggled": (p["ACC"], None)}, fw=7)
     s.states("menubaritem", {"focused": (p["HOV"], None), "pressed": (p["PRS"], None), "toggled": (p["PRS"], None)}, fw=5)
-    s.states("itemview", {"focused": (p["HOV"], None), "pressed": (p["ACC"], None), "toggled": (p["ACC"], None)}, fw=5)
+    s.states("itemview", {"focused": (p["HOV"], None), "pressed": (p["ACC"], None), "toggled": (p["ACC"], None)}, fw=9)
     s.states("tab", {"normal": (p["BTN"], p["BRD"]), "focused": (p["HOV"], p["BRD"]),
                      "toggled": (p["SEG"], p["ACC"]), "disabled": (p["WIN"], p["BRDD"])}, fw=6)
     s.states("tabframe", {"normal": (p["ALT"], p["BRD"])}, fw=8)
@@ -194,6 +194,9 @@ progress.indicator.text.color={p['TXT']}
         if sect == "[GroupBox]" and line == "text.bold=true":
             line = "text.bold=false"
         out.append(line)
+        # lignes sélectionnées arrondies (sans ça, Kvantum garde un cadre de 3 px : coins carrés)
+        if line in ("[ItemView]", "[MenuItem]", "[MenuBarItem]"):
+            out.append("frame.expansion=18")
     name = f"XadupiModerne{n}"
     d = R / "Kvantum" / name
     shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)

@@ -291,6 +291,7 @@ frame.left=2
 frame.right=2
 
 [ItemView]
+frame.expansion=18
 inherits=PanelButtonCommand
 frame.element=itemview
 interior.element=itemview
@@ -368,6 +369,7 @@ frame.right=3
 text.normal.color=#1d1d1f
 
 [MenuItem]
+frame.expansion=18
 inherits=PanelButtonCommand
 frame=true
 frame.element=menuitem
@@ -393,6 +395,7 @@ frame=false
 interior=false
 
 [MenuBarItem]
+frame.expansion=18
 inherits=PanelButtonCommand
 frame.element=menubaritem
 interior.element=menubaritem
