@@ -1,0 +1,33 @@
+#!/bin/sh
+# Lancé par Calamares DANS le système installé, après xadupi-cleanup-live :
+# identité //TV, thème GRUB, connexion automatique sur l'interface TV.
+set -u
+/usr/local/bin/xadupi-os-release
+# GRUB : thème //TV (/boot est en FAT, lu sans souci par GRUB)
+mkdir -p /boot/grub/themes
+cp -r /usr/share/grub/themes/xadupi-tv /boot/grub/themes/
+sed -i -E -e 's|^#?GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/xadupi-tv/theme.txt"|' \
+          -e 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="XadupiOS TV"|' \
+          -e 's|^#?GRUB_GFXMODE=.*|GRUB_GFXMODE=1920x1080,auto|' /etc/default/grub
+grep -q '^GRUB_THEME=' /etc/default/grub || echo 'GRUB_THEME="/boot/grub/themes/xadupi-tv/theme.txt"' >> /etc/default/grub
+# Plymouth dans l'initramfs + "splash" (logo //TV au démarrage)
+grep -q 'splash' /etc/default/grub || sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"/\1 splash"/' /etc/default/grub
+[ -f /etc/mkinitcpio.conf ] && ! grep -q '^HOOKS=.*plymouth' /etc/mkinitcpio.conf && \
+    sed -i -E '/^HOOKS=/ s/\bkms\b/kms plymouth/' /etc/mkinitcpio.conf
+# Connexion automatique sur Plasma Bigscreen (réaffirmée à chaque démarrage)
+/usr/local/bin/xadupi-tv-autologin
+systemctl enable xadupi-tv-boot.service xadupi-tv-flatpak.service xadupi-tv-cec.service 2>/dev/null || true
+# Pilote NVIDIA adapté à la carte (ou retiré s'il n'y en a pas)
+/usr/local/bin/xadupi-gpu-setup || true
+# Écran éteint/débranché -> veille profonde ; réveil manette, Bluetooth, CEC, Wake-on-LAN
+systemctl enable xadupi-tv-osk.service xadupi-tv-quit.service 2>/dev/null || true
+systemctl enable xadupi-tv-screen-sleep.service 2>/dev/null || true
+# Partage réseau \\xadupios-tv\Jeux (envoyer des jeux depuis un autre PC)
+systemctl enable xadupi-tv-share.service smb.service nmb.service wsdd.service avahi-daemon.service 2>/dev/null || true
+# GRUB : veille S3 (deep) par défaut
+grep -q 'mem_sleep_default' /etc/default/grub || sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"/\1 mem_sleep_default=deep"/' /etc/default/grub
+echo tv > /etc/xadupi/desktop
+# Manettes Bluetooth : appairage sans confirmation, activé au démarrage
+systemctl enable bluetooth.service 2>/dev/null || true
+[ -f /etc/bluetooth/main.conf ] && sed -i -E 's/^#?AutoEnable=.*/AutoEnable=true/' /etc/bluetooth/main.conf
+exit 0

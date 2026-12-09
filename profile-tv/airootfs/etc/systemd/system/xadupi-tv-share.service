@@ -1,0 +1,12 @@
+[Unit]
+Description=XadupiOS //TV : partage réseau des jeux (SMB)
+Before=smb.service nmb.service
+After=systemd-user-sessions.service xadupi-live-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/xadupi-tv-share
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

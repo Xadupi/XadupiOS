@@ -1,0 +1,15 @@
+[kdeglobals][KDE]
+widgetStyle=kvantum
+
+[kdeglobals][General]
+ColorScheme=XadupiTerminalCobalt
+
+[plasmarc][Theme]
+name=XadupiOS
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__XadupiTerminalCobalt
+
+[ksplashrc][KSplash]
+Theme=org.xadupi.splash

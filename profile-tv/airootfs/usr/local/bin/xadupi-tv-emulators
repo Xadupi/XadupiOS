@@ -1,0 +1,18 @@
+#!/bin/sh
+# Émulateurs de XadupiOS //TV (liste : /usr/share/xadupi/tv-emulators.list)
+#   xadupi-tv-emulators remove   retire ceux qui sont installés (installateur : « Sans émulateurs »)
+#   xadupi-tv-emulators install  les (ré)installe depuis les dépôts Arch (réseau requis)
+#   xadupi-tv-emulators list     état de chacun
+LIST=/usr/share/xadupi/tv-emulators.list
+[ -f "$LIST" ] || { echo "liste absente : $LIST" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || [ "$1" = list ] || exec sudo "$0" "$@"
+case "$1" in
+    remove)
+        inst=$(for p in $(cat "$LIST"); do pacman -Qq "$p" 2>/dev/null; done)
+        [ -n "$inst" ] && pacman -Rns --noconfirm $inst
+        rm -f /usr/share/applications/xadupi-tv-flatpak-emus.desktop
+        exit 0 ;;
+    install) pacman -S --needed --noconfirm $(cat "$LIST") ;;
+    list) for p in $(cat "$LIST"); do pacman -Qq "$p" >/dev/null 2>&1 && echo "✔ $p" || echo "  $p"; done ;;
+    *) sed -n '2,5p' "$0" | sed 's/^# \?//'; exit 1 ;;
+esac

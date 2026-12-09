@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Interface graphique de xadupi-face-setup
+st=$(/usr/local/bin/xadupi-face-setup --status 2>&1)
+grep -q ACTIVÉ <<<"$st" && etat="activée" || etat="désactivée"
+choix=$(kdialog --title "Reconnaissance faciale" --radiolist \
+  "La reconnaissance faciale est actuellement <b>$etat</b>.<br>(À utiliser uniquement avec une caméra infrarouge.)" \
+  setup "Installer / activer, enregistrer mon visage" on \
+  remove "Désactiver et tout retirer" off) || exit 0
+konsole --hold -e /usr/local/bin/xadupi-face-setup --"$choix"

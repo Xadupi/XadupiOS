@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiOS-Neon",
+    "Name": "XadupiOS Terminal Neon",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

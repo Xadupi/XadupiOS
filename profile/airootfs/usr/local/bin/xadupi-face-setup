@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# XadupiOS — reconnaissance faciale Howdy (caméra IR), en option.
+#   xadupi-face-setup            installe et active
+#   xadupi-face-setup --remove   désactive et désinstalle
+#   xadupi-face-setup --status   affiche l'état
+set -euo pipefail
+PAMS=(/etc/pam.d/polkit-1 /etc/pam.d/sudo /etc/pam.d/kde)
+# Howdy 3 (howdy-git) : module PAM natif pam_howdy.so, config dans /etc/howdy.
+# (Howdy 2.6 « howdy » demandait pam-python, donc Python 2 : abandonné.)
+CONF=/etc/howdy/config.ini; [ -f "$CONF" ] || CONF=/usr/lib/security/howdy/config.ini
+[ "$(id -u)" -ne 0 ] || { echo "Lance-le en utilisateur normal (pas root)."; exit 1; }
+
+case "${1:-}" in
+  --status)
+    for f in "${PAMS[@]}"; do
+      grep -qE "pam_howdy|howdy/pam.py" "$f" 2>/dev/null && echo "$f : visage ACTIVÉ" || echo "$f : visage désactivé"
+    done; exit 0 ;;
+  --remove)
+    sudo howdy clear -y 2>/dev/null || true
+    for p in howdy howdy-git linux-enable-ir-emitter; do
+        pacman -Qq "$p" >/dev/null 2>&1 && sudo pacman -Rns --noconfirm "$p" 2>/dev/null || true
+    done
+    sudo /usr/local/bin/xadupi-auth-pam      # réécrit les fichiers sans le visage (l'empreinte reste)
+    echo ">> Reconnaissance faciale retirée (visages effacés, mot de passe/empreinte inchangés)."
+    exit 0 ;;
+  ""|--setup) ;;
+  *) echo "Usage : xadupi-face-setup [--setup|--remove|--status]"; exit 1 ;;
+esac
+echo ">> Avertissement : n'utilise ceci qu'avec une caméra INFRAROUGE."
+read -rp "Continuer ? [o/N] " r; [[ "$r" =~ ^[oO]$ ]] || exit 0
+
+sudo pacman -S --needed --noconfirm base-devel git v4l-utils
+if ! command -v yay >/dev/null; then
+    t=$(mktemp -d); git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$t/yay-bin"
+    (cd "$t/yay-bin" && makepkg -si --noconfirm); rm -rf "$t"
+fi
+# Howdy 2.6 (paquet « howdy ») ne marche pas sans pam-python/Python 2 : on passe à Howdy 3
+pacman -Qq howdy >/dev/null 2>&1 && sudo pacman -Rns --noconfirm howdy || true
+# Le PKGBUILD AUR de howdy-git cherche meson.build à la racine du dépôt ; depuis Howdy
+# 3.0.2 (nov. 2026) le projet est dans le sous-dossier howdy/. On l'adapte au besoin.
+if ! pacman -Qq howdy-git >/dev/null 2>&1; then
+    t=$(mktemp -d)
+    git clone --depth 1 https://aur.archlinux.org/howdy-git.git "$t/howdy-git"
+    sed -i -e 's|meson setup --reconfigure "$_pkgbase" "$_pkgbase/build"|d="$_pkgbase"; [ -f "$d/meson.build" ] \|\| d="$_pkgbase/howdy"; meson setup --reconfigure "$d" "$_pkgbase/build"|' \
+           -e 's|arch-meson "$_pkgbase" build|d="$_pkgbase"; [ -f "$d/meson.build" ] \|\| d="$_pkgbase/howdy"; arch-meson "$d" build|' \
+           "$t/howdy-git/PKGBUILD"
+    (cd "$t/howdy-git" && makepkg -si --noconfirm --needed); rm -rf "$t"
+fi
+CONF=/etc/howdy/config.ini; [ -f "$CONF" ] || CONF=/usr/lib/security/howdy/config.ini
+
+# linux-enable-ir-emitter (AUR) : le paquet réclame opencv4 alors qu'Arch fournit
+# OpenCV 5 → on le compile nous-mêmes en corrigeant la dépendance si nécessaire.
+if ! pacman -Qq linux-enable-ir-emitter >/dev/null 2>&1; then
+    t=$(mktemp -d)
+    sudo pacman -S --needed --noconfirm opencv
+    git clone --depth 1 https://aur.archlinux.org/linux-enable-ir-emitter.git "$t/ir"
+    if pkg-config --exists opencv5 && ! pkg-config --exists opencv4; then
+        sed -i "/^build() {/a\\    sed -i \"s/dependency('opencv4'/dependency('opencv5'/\" \"\$srcdir/\$pkgname-\$pkgver/src/meson.build\"" "$t/ir/PKGBUILD"
+    fi
+    (cd "$t/ir" && makepkg -si --noconfirm); rm -rf "$t"
+fi
+
+# Caméra IR : le flux en niveaux de gris (GREY/Y8) ; à défaut, un nom contenant "IR"
+dev=""
+for d in /dev/video*; do
+    v4l2-ctl -d "$d" --list-formats 2>/dev/null | grep -qE "'(GREY|Y8 |Y16 )'" && { dev="$d"; break; }
+done
+[ -n "$dev" ] || dev=$(v4l2-ctl --list-devices | awk '/IR/{f=1;next} f&&/\/dev\/video/{print $1;exit}')
+[ -n "$dev" ] || { echo "Caméra IR introuvable."; exit 1; }
+echo ">> Caméra IR : $dev"
+sudo sed -i -E "s|^device_path *=.*|device_path = $dev|" "$CONF" 2>/dev/null \
+  || sudo howdy config
+echo ">> Configuration de l'émetteur IR (regarde la caméra, réponds aux questions)"
+# Les caméras IR des ThinkPad donnent des images assez sombres (moyenne ~75) :
+# avec le seuil par défaut (50) Howdy refuse toutes les images.
+sudo sed -i -E 's/^dark_threshold *=.*/dark_threshold = 90/' "$CONF"
+# -g : sans fenêtre vidéo (l'OpenCV Qt d'Arch se bloque en "Dead lock detected")
+sudo linux-enable-ir-emitter -d "$dev" configure -g || true
+# Allume l'émetteur maintenant et à chaque démarrage/réveil (sinon images trop sombres pour Howdy)
+sudo systemctl enable --now linux-enable-ir-emitter.service || true
+
+echo ">> Enregistrement de ton visage"
+sudo howdy add
+
+# Visage (puis empreinte, puis mot de passe) pour les dialogues d'administration, sudo
+# et l'écran de verrouillage KDE
+sudo /usr/local/bin/xadupi-auth-pam
+echo ">> Terminé. Pour l'enlever : xadupi-face-setup --remove"

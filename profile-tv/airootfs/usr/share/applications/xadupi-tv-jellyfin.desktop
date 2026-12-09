@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Jellyfin (serveur local)
+Comment=Streaming — Jellyfin (serveur local)
+Exec=/usr/local/bin/xadupi-tv-web tv http://localhost:8096 "Jellyfin (serveur local)"
+Icon=xadupi-tv-jellyfin
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

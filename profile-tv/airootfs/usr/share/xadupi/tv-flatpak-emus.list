@@ -1,0 +1,18 @@
+# Émulateurs Flathub de XadupiOS //TV : identifiant|nom|console(s)
+# (absents des dépôts Arch ; installés à l'installation si « Émulateurs » = oui et réseau présent,
+#  sinon au premier démarrage avec réseau)
+net.pcsx2.PCSX2|PCSX2|PlayStation 2
+net.rpcs3.RPCS3|RPCS3|PlayStation 3
+net.shadps4.shadPS4|shadPS4|PlayStation 4
+org.duckstation.DuckStation|DuckStation|PlayStation
+app.xemu.xemu|xemu|Xbox
+info.cemu.Cemu|Cemu|Wii U
+io.github.ryubing.Ryujinx|Ryujinx (Ryubing)|Switch
+dev.eden_emu.eden|Eden|Switch
+org.azahar_emu.Azahar|Azahar (successeur de Citra)|3DS
+net.kuribo64.melonDS|melonDS|DS / DSi
+org.flycast.Flycast|Flycast|Dreamcast / Naomi
+io.github.gopher64.gopher64|Gopher64|Nintendo 64
+com.blitterstudio.amiberry|Amiberry|Amiga
+org.openmsx.openMSX|openMSX|MSX
+io.github.dosbox-staging|DOSBox Staging|PC DOS

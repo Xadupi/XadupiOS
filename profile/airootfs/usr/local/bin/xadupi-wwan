@@ -1,0 +1,10 @@
+#!/bin/sh
+# Active la 4G (modem SIM des ThinkPad, Quectel/Fibocom) : ModemManager +
+# déblocage FCC fourni par ModemManager (sinon le modem reste en mode avion).
+mkdir -p /etc/ModemManager/fcc-unlock.d
+for f in /usr/share/ModemManager/fcc-unlock.available.d/*; do
+    [ -e "$f" ] && ln -sf "$f" /etc/ModemManager/fcc-unlock.d/
+done
+systemctl enable ModemManager.service >/dev/null 2>&1 || true
+# session live : le démarrer tout de suite (sans effet dans le chroot de Calamares)
+systemctl start --no-block ModemManager.service >/dev/null 2>&1 || true

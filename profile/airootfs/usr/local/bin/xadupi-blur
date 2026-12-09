@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Intensité du flou XadupiOS.
+#   xadupi-blur            → fenêtre de choix
+#   xadupi-blur fort|faible [--quiet]
+# faible : fenêtres 30 % / menus 20 % transparents, thème Plasma XadupiOS (fonds 55 %)
+# fort   : fenêtres 45 % / menus 35 %, thème Plasma XadupiOS-Fort (fonds 38 %)
+# Flou KWin au maximum (15) dans les deux cas.
+set -euo pipefail
+CONF="$HOME/.config/xadupi/blur"
+cur=$(cat "$CONF" 2>/dev/null || echo faible)
+mode="${1:-}"; quiet="${2:-}"
+if [ -z "$mode" ]; then
+    mode=$(kdialog --title "Flou" --radiolist "Intensité du flou derrière les fenêtres, menus et panneaux :" \
+        faible "Faible (plus lisible)" $([ "$cur" = faible ] && echo on || echo off) \
+        fort   "Fort (plus transparent)" $([ "$cur" = fort ] && echo on || echo off)) || exit 0
+fi
+case "$mode" in fort|faible) ;; *) echo "usage : xadupi-blur [fort|faible]" >&2; exit 1;; esac
+mkdir -p "$(dirname "$CONF")"; echo "$mode" > "$CONF"
+
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 15
+kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 4
+qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+
+# Kvantum : surcharge utilisateur. Kvantum ne va PAS chercher le SVG dans
+# /usr/share quand le dossier utilisateur existe : il faut un lien vers le SVG système.
+for d in /usr/share/Kvantum/XadupiTerminal*/; do
+    n=$(basename "$d"); u="$HOME/.config/Kvantum/$n"
+    if [ "$mode" = fort ]; then
+        mkdir -p "$u"
+        sed -e 's/^reduce_window_opacity=.*/reduce_window_opacity=45/' \
+            -e 's/^reduce_menu_opacity=.*/reduce_menu_opacity=35/' "$d$n.kvconfig" > "$u/$n.kvconfig"
+        ln -sfn "$d$n.svg" "$u/$n.svg"
+    else
+        rm -f "$u/$n.kvconfig" "$u/$n.svg"; rmdir "$u" 2>/dev/null || true
+    fi
+done
+
+# Thème Plasma (panneaux, menus du bureau) : seulement si on est sur un thème XadupiOS
+pt=$(kreadconfig6 --file plasmarc --group Theme --key name)
+case "$pt" in ""|default|XadupiOS|XadupiOS-Fort)
+    t=XadupiOS; [ "$mode" = fort ] && t=XadupiOS-Fort
+    plasma-apply-desktoptheme "$t" >/dev/null 2>&1 || true ;;
+esac
+[ "$quiet" = --quiet ] || kdialog --title "Flou" --passivepopup \
+    "Flou $mode appliqué. Rouvre les applications pour voir le changement." 5 2>/dev/null || true

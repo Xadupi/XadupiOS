@@ -1,0 +1,12 @@
+/* Moniteur de ressources XadupiOS */
+* { font-family: "JetBrains Mono", monospace; font-size: 12px; border: none; min-height: 0; }
+window#waybar.xadupi-monitor { background: transparent; }
+.modules-left {
+    background: rgba(13, 13, 11, 0.72);
+    border: 1.5px solid #ffb000;
+    padding: 10px 16px;
+}
+#custom-title { color: #ffb000; font-weight: bold; margin-bottom: 6px; }
+#cpu, #memory, #disk, #temperature, #network { color: #ece2d0; padding: 3px 0; }
+#cpu { color: #ffb000; }
+#temperature.critical { color: #ff553c; }

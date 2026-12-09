@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+MimeType=text/plain;application/octet-stream;
+X-KDE-Require=Write
+Actions=import
+X-KDE-Submenu=
+
+[Desktop Action import]
+Name=Importer comme tunnel WireGuard
+Icon=network-vpn
+Exec=/usr/local/bin/xadupi-wireguard %f

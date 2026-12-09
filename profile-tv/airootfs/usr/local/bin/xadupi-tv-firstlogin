@@ -1,0 +1,18 @@
+#!/bin/sh
+# Première connexion à l'interface TV : couleurs XadupiOS, fond //TV, RetroArch prêt
+# pour la manette. Lancé par l'autostart (toutes sessions KDE, dont Bigscreen).
+STAMP="$HOME/.config/xadupi/tv-firstlogin-done"
+[ -f "$STAMP" ] && exit 0
+sleep 3
+plasma-apply-colorscheme XadupiTerminal 2>/dev/null
+plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiOS-TV 2>/dev/null
+K=kwriteconfig6
+$K --file kdeglobals --group Icons --key Theme Xadupi-Slot
+$K --file kdeglobals --group General --key font "Inter,12,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+$K --file ksplashrc --group KSplash --key Theme None
+# Écran de veille : pas sur une TV (vidéo, jeux)
+mkdir -p "$HOME/.config/xadupi"
+printf 'ENABLED=0\n' > "$HOME/.config/xadupi/screensaver.conf"
+$K --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutSec -1
+$K --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction 0
+touch "$STAMP"

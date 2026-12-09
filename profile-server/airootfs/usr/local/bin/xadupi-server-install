@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# XadupiOS Server — installateur en mode texte (dialog).
+#   Disque entier : GPT, /boot = ESP FAT32 (1 Gio), / = btrfs (@, @home, @log, @cache)
+#   Système copié depuis l'image de l'ISO (pas besoin de réseau), puis au choix :
+#     - sans bureau (console + tableau de bord XadupiOS, SSH)
+#     - avec KDE Plasma (paquets téléchargés : réseau nécessaire)
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+export DIALOGRC=/etc/xadupi/dialogrc
+/usr/local/bin/xadupi-vt-palette
+
+T="XADUPIOS//SERVER — installation"
+D=(dialog --backtitle "$T" --stdout)
+LOG=/tmp/xadupi-install.log
+: > "$LOG"
+abort() { clear; echo "Installation annulée."; exit 1; }
+fail()  { [ -n "${INGAUGE:-}" ] && { echo "ERREUR : $1" >> "$LOG"; exit 1; }; "${D[@]}" --title "Erreur" --msgbox "$1\n\nJournal : $LOG" 10 70; clear; tail -20 "$LOG"; exit 1; }
+step()  { echo "== $1" >> "$LOG"; }
+run()   { "$@" >> "$LOG" 2>&1 || fail "Échec : $*"; }
+trap 'umount -R /mnt 2>/dev/null || true' EXIT
+
+# ------------------------------------------------------------------ questions
+"${D[@]}" --title "Bienvenue" --yes-label "Continuer" --no-label "Quitter" --yesno \
+"Bienvenue dans l'installateur de XadupiOS Server.\n\n\
+Le disque choisi sera ENTIÈREMENT effacé.\n\
+Le système s'installe sans réseau ; un bureau, s'il est choisi, sera téléchargé." 11 70 || abort
+
+mapfile -t disks < <(lsblk -dnpo NAME,SIZE,MODEL -e 7,11 | awk '{n=$1; $1=""; print n; print ($0==""?"-":substr($0,2))}')
+[ ${#disks[@]} -gt 0 ] || fail "Aucun disque trouvé."
+DISK=$("${D[@]}" --title "Disque" --menu "Disque où installer XadupiOS Server :" 15 70 6 "${disks[@]}") || abort
+
+EDITION=$("${D[@]}" --title "Édition" --default-item server --menu "Que veux-tu installer ?" 12 72 2 \
+    server   "Serveur sans bureau (console + tableau de bord)" \
+    kde      "Serveur + bureau KDE Plasma   (réseau requis)") || abort
+
+HOST=$("${D[@]}" --title "Nom de la machine" --inputbox "Nom d'hôte :" 8 50 "xadupi-server") || abort
+[[ "$HOST" =~ ^[a-zA-Z0-9-]{1,63}$ ]] || fail "Nom d'hôte invalide : lettres, chiffres et tirets."
+USERNAME=$("${D[@]}" --title "Utilisateur" --inputbox "Nom d'utilisateur (administrateur, sudo) :" 8 50) || abort
+[[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "Nom d'utilisateur invalide (minuscules, chiffres, - et _)."
+while :; do
+    P1=$("${D[@]}" --title "Mot de passe" --insecure --passwordbox "Mot de passe de $USERNAME :" 8 50) || abort
+    P2=$("${D[@]}" --title "Mot de passe" --insecure --passwordbox "Confirmation :" 8 50) || abort
+    [ -n "$P1" ] && [ "$P1" = "$P2" ] && break
+    "${D[@]}" --msgbox "Les mots de passe sont vides ou différents." 6 50
+done
+TZONE=$("${D[@]}" --title "Fuseau horaire" --inputbox "Fuseau horaire :" 8 50 "Europe/Paris") || abort
+[ -f "/usr/share/zoneinfo/$TZONE" ] || fail "Fuseau horaire inconnu : $TZONE"
+# Outils serveur (paquets dans l'ISO : pas besoin de réseau)
+items=()
+while IFS='|' read -r id label _; do
+    [[ -z "$id" || "$id" == \#* ]] && continue; items+=("$id" "$label" off)
+done < /usr/share/xadupi/tools.list
+TOOLS=$("${D[@]}" --separate-output --title "Outils serveur" --checklist \
+"Outils à installer (Espace = cocher, Entrée = valider).\nInutile d'être connecté : ils sont dans l'ISO.\n\
+Plus tard : commande « xadupi-tools »." 22 76 14 "${items[@]}" | tr '\n' ' ') || abort
+SSH=yes
+"${D[@]}" --title "SSH" --yesno "Activer le serveur SSH (connexion à distance) ?" 7 55 || SSH=no
+
+if [ "$EDITION" != server ] && ! ping -c1 -W3 archlinux.org >>"$LOG" 2>&1; then
+    "${D[@]}" --title "Pas de réseau" --yes-label "Sans bureau" --no-label "Quitter" --yesno \
+"Le bureau doit être téléchargé, mais il n'y a pas d'accès à Internet.\n\
+(Configure le réseau avec « nmtui » puis relance l'installateur.)\n\n\
+Installer quand même la version sans bureau ?" 11 70 || abort
+    EDITION=server
+fi
+
+"${D[@]}" --title "Confirmation" --defaultno --yesno \
+"Disque :        $DISK  (sera EFFACÉ)\nÉdition :       $EDITION\nMachine :       $HOST\n\
+Utilisateur :   $USERNAME\nOutils :        ${TOOLS:-aucun}\nFuseau :        $TZONE\nSSH :           $( [ "$SSH" = yes ] && echo oui || echo non)\n\nLancer l'installation ?" 16 76 || abort
+
+# ------------------------------------------------------------------ installation
+progress() { echo "XXX"; echo "$1"; echo "$2"; echo "XXX"; }
+part() { case "$1" in *[0-9]) echo "${1}p$2" ;; *) echo "$1$2" ;; esac; }
+SFS=""
+for s in /run/archiso/copytoram/airootfs.sfs /run/archiso/bootmnt/arch/x86_64/airootfs.sfs; do
+    [ -f "$s" ] && { SFS=$s; break; }
+done
+[ -n "$SFS" ] || fail "Image du système (airootfs.sfs) introuvable."
+UEFI=no; [ -d /sys/firmware/efi ] && UEFI=yes
+
+install_all() {
+    INGAUGE=1
+    progress 3 "Partitionnement de $DISK…"
+    step partitionnement
+    umount -R /mnt 2>/dev/null || true
+    swapoff -a 2>/dev/null || true
+    run wipefs -af "$DISK"
+    run sgdisk --zap-all "$DISK"
+    # 1 : amorçage BIOS (ignoré en UEFI), 2 : ESP = /boot, 3 : btrfs
+    run sgdisk -n1:0:+1M -t1:ef02 -c1:bios -n2:0:+1G -t2:ef00 -c2:boot -n3:0:0 -t3:8300 -c3:xadupios "$DISK"
+    run partprobe "$DISK"; udevadm settle
+    ESP=$(part "$DISK" 2); ROOT=$(part "$DISK" 3)
+    run mkfs.fat -F32 -n BOOT "$ESP"
+    run mkfs.btrfs -f -L XadupiOS "$ROOT"
+    run mount "$ROOT" /mnt
+    for sv in @ @home @log @cache; do run btrfs subvolume create "/mnt/$sv"; done
+    run umount /mnt
+    O=noatime,compress=zstd
+    run mount -o "$O,subvol=@" "$ROOT" /mnt
+    mkdir -p /mnt/{home,var/log,var/cache}
+    run mount -o "$O,subvol=@home"  "$ROOT" /mnt/home
+    run mount -o "$O,subvol=@log"   "$ROOT" /mnt/var/log
+    run mount -o "$O,subvol=@cache" "$ROOT" /mnt/var/cache
+
+    progress 10 "Copie du système (quelques minutes)…"
+    step copie
+    run unsquashfs -f -d /mnt "$SFS"
+    # /boot sur l'ESP (FAT32 : pas de droits ni de liens, on copie le contenu à part)
+    mv /mnt/boot /mnt/boot.live; mkdir /mnt/boot
+    run mount "$ESP" /mnt/boot
+    cp -rT --no-preserve=all /mnt/boot.live /mnt/boot 2>>"$LOG" || true
+    rm -rf /mnt/boot.live
+    genfstab -U /mnt > /mnt/etc/fstab
+    cp /etc/pacman.d/mirrorlist /mnt/etc/pacman.d/mirrorlist 2>/dev/null || true
+
+    progress 45 "Configuration du système…"
+    step configuration
+    rm -f /mnt/etc/machine-id /mnt/etc/ssh/ssh_host_*
+    run systemd-machine-id-setup --root=/mnt
+    echo "$HOST" > /mnt/etc/hostname
+    printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$HOST" > /mnt/etc/hosts
+    ln -sf "/usr/share/zoneinfo/$TZONE" /mnt/etc/localtime
+    run arch-chroot /mnt /usr/local/bin/xadupi-cleanup-live
+    run arch-chroot /mnt locale-gen
+    run arch-chroot /mnt hwclock --systohc
+    arch-chroot /mnt passwd -l root >>"$LOG" 2>&1   # root sans mot de passe dans le live : verrouillé
+    echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/10-wheel; chmod 440 /mnt/etc/sudoers.d/10-wheel
+    rm -f /mnt/etc/sudoers.d/10-liveuser
+    S=(NetworkManager xadupi-snapper-setup fstrim.timer)
+    [ "$SSH" = yes ] && S+=(sshd)
+    run arch-chroot /mnt systemctl enable "${S[@]}"
+    if [ "$SSH" = yes ]; then
+        mkdir -p /mnt/etc/ssh/sshd_config.d
+        printf 'PermitRootLogin no\nPasswordAuthentication yes\n' > /mnt/etc/ssh/sshd_config.d/20-xadupi.conf
+        arch-chroot /mnt sh -c 'ufw default deny incoming && ufw allow ssh && ufw --force enable' >>"$LOG" 2>&1 || true
+        arch-chroot /mnt systemctl enable ufw >>"$LOG" 2>&1 || true
+    fi
+
+    if [ "$EDITION" != server ]; then
+        progress 50 "Téléchargement et installation du bureau ($EDITION)…"
+        step bureau
+        COMMON=(sddm kitty konsole dolphin firefox pipewire pipewire-pulse pipewire-alsa wireplumber
+                bluez bluez-utils power-profiles-daemon kvantum swayidle noto-fonts noto-fonts-emoji
+                inter-font adobe-source-serif-fonts ttf-jetbrains-mono-nerd xdg-utils)
+        PK=(plasma-meta kate ark spectacle gwenview okular kcalc filelight discover packagekit-qt6 xdg-desktop-portal-kde kdialog)
+        run arch-chroot /mnt pacman -Syu --noconfirm --needed "${COMMON[@]}" "${PK[@]}"
+        run arch-chroot /mnt systemctl enable sddm bluetooth power-profiles-daemon
+        run arch-chroot /mnt systemctl set-default graphical.target
+        run arch-chroot /mnt /usr/local/bin/xadupi-desktop "$EDITION"
+    fi
+
+    progress 80 "Création de l'utilisateur $USERNAME…"
+    step utilisateur
+    run arch-chroot /mnt useradd -m -G wheel,systemd-journal,video,audio -s /bin/bash "$USERNAME"
+    printf '%s:%s\n' "$USERNAME" "$P1" | arch-chroot /mnt chpasswd || fail "Mot de passe non appliqué."
+
+    if [ -n "${TOOLS// }" ]; then
+        progress 82 "Outils serveur : $TOOLS"
+        step outils
+        run /usr/local/bin/xadupi-tools --root /mnt --user "$USERNAME" --choix "$TOOLS"
+    fi
+    rm -rf /mnt/opt/xadupi-tools   # le dépôt de l'ISO ne sert plus sur le disque
+
+    progress 85 "Noyau et chargeur de démarrage (GRUB)…"
+    step amorcage
+    # Démarrage au logo XadupiOS Server : Plymouth + thème GRUB (dans /boot, en FAT)
+    sed -i -E '/^HOOKS=/{/plymouth/! s/\bkms\b/kms plymouth/}' /mnt/etc/mkinitcpio.conf
+    mkdir -p /mnt/boot/grub/themes
+    cp -r /mnt/usr/share/grub/themes/xadupi-server /mnt/boot/grub/themes/
+    sed -i -E -e 's|^#?GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/xadupi-server/theme.txt"|' \
+           -e 's|^#?GRUB_GFXMODE=.*|GRUB_GFXMODE=1920x1080,auto|' \
+           -e 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="XadupiOS Server"|' \
+           -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/{/splash/! s/"$/ splash"/}' /mnt/etc/default/grub
+    grep -q '^GRUB_THEME=' /mnt/etc/default/grub || echo 'GRUB_THEME="/boot/grub/themes/xadupi-server/theme.txt"' >> /mnt/etc/default/grub
+    run arch-chroot /mnt mkinitcpio -P
+    if [ "$UEFI" = yes ]; then
+        run arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=XadupiOS
+        run arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot --removable
+    else
+        run arch-chroot /mnt grub-install --target=i386-pc "$DISK"
+    fi
+    run arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg
+    # bases de paquets (sinon pacman -Q avertit) : seulement si le réseau est là
+    arch-chroot /mnt pacman -Sy >>"$LOG" 2>&1 || true
+    progress 100 "Terminé."
+    sync
+}
+
+install_all | "${D[@]}" --title "Installation" --gauge "Préparation…" 9 70 0 || true
+# le pipe masque les erreurs : on vérifie le résultat
+[ -f /mnt/boot/grub/grub.cfg ] || fail "L'installation n'a pas abouti.\n$(grep ERREUR "$LOG" | tail -1)"
+umount -R /mnt
+trap - EXIT
+"${D[@]}" --title "Terminé" --yes-label "Redémarrer" --no-label "Rester" --yesno \
+"XadupiOS Server est installé.\n\nRetire la clé USB puis redémarre.\n\
+Connexion : $USERNAME$( [ "$SSH" = yes ] && echo "  —  ssh $USERNAME@$HOST")" 10 65 && { clear; reboot; }
+clear

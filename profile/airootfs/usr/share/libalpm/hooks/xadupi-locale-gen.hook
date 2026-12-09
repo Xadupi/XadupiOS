@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = glibc
+
+[Action]
+Description = XadupiOS : génération des locales (fr_FR, en_US)
+When = PostTransaction
+Exec = /usr/bin/locale-gen

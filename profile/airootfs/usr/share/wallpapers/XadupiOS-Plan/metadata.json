@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiOS-Plan",
+    "Name": "XadupiOS Lab — Blueprint",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Console Linux (TTY) aux couleurs de l'écran de veille : fond presque noir,
+# texte blanc chaud, nuances d'ambre. Sans effet hors console (TERM ≠ linux).
+[ "${TERM:-}" = linux ] || exit 0
+set -- 080908 e0503a ffb000 ffd27a 966400 d08a40 ffc860 ece2d0 \
+       5a4520 ff6a50 ffc040 ffe0a0 d09a30 e0a060 ffd890 fff0d8
+i=0
+for c; do printf '\033]P%X%s' "$i" "$c"; i=$((i + 1)); done
+printf '\033[0m'

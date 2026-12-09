@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<!-- XadupiOS //TV : émulateurs Flatpak (système et utilisateur) -->
+<ruleList>
+    <!-- Dolphin standalone via xadupi-tv-dolphin (vraie Wiimote si connectée, sinon manette) -->
+    <emulator name="DOLPHIN">
+        <rule type="staticpath">
+            <entry>/usr/local/bin/xadupi-tv-dolphin</entry>
+            <entry>/usr/bin/dolphin-emu</entry>
+        </rule>
+    </emulator>
+    <emulator name="RYUJINX">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/io.github.ryubing.Ryujinx</entry>
+            <entry>~/.local/share/flatpak/exports/bin/io.github.ryubing.Ryujinx</entry>
+            <entry>/var/lib/flatpak/exports/bin/org.ryujinx.Ryujinx</entry>
+            <entry>~/.local/share/flatpak/exports/bin/org.ryujinx.Ryujinx</entry>
+        </rule>
+    </emulator>
+    <emulator name="EDEN">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/dev.eden_emu.eden</entry>
+            <entry>~/.local/share/flatpak/exports/bin/dev.eden_emu.eden</entry>
+        </rule>
+    </emulator>
+    <emulator name="AZAHAR">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/org.azahar_emu.Azahar</entry>
+            <entry>~/.local/share/flatpak/exports/bin/org.azahar_emu.Azahar</entry>
+        </rule>
+    </emulator>
+    <emulator name="CEMU">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/info.cemu.Cemu</entry>
+            <entry>~/.local/share/flatpak/exports/bin/info.cemu.Cemu</entry>
+        </rule>
+    </emulator>
+    <emulator name="PCSX2">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/net.pcsx2.PCSX2</entry>
+            <entry>~/.local/share/flatpak/exports/bin/net.pcsx2.PCSX2</entry>
+        </rule>
+    </emulator>
+    <emulator name="RPCS3">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/net.rpcs3.RPCS3</entry>
+            <entry>~/.local/share/flatpak/exports/bin/net.rpcs3.RPCS3</entry>
+        </rule>
+    </emulator>
+    <emulator name="SHADPS4">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/net.shadps4.shadPS4</entry>
+            <entry>~/.local/share/flatpak/exports/bin/net.shadps4.shadPS4</entry>
+        </rule>
+    </emulator>
+    <emulator name="DUCKSTATION">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/org.duckstation.DuckStation</entry>
+            <entry>~/.local/share/flatpak/exports/bin/org.duckstation.DuckStation</entry>
+        </rule>
+    </emulator>
+    <emulator name="XEMU">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/app.xemu.xemu</entry>
+            <entry>~/.local/share/flatpak/exports/bin/app.xemu.xemu</entry>
+        </rule>
+    </emulator>
+    <emulator name="FLYCAST">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/org.flycast.Flycast</entry>
+            <entry>~/.local/share/flatpak/exports/bin/org.flycast.Flycast</entry>
+        </rule>
+    </emulator>
+    <emulator name="MELONDS">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/net.kuribo64.melonDS</entry>
+            <entry>~/.local/share/flatpak/exports/bin/net.kuribo64.melonDS</entry>
+        </rule>
+    </emulator>
+    <emulator name="GOPHER64">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/io.github.gopher64.gopher64</entry>
+            <entry>~/.local/share/flatpak/exports/bin/io.github.gopher64.gopher64</entry>
+        </rule>
+    </emulator>
+    <emulator name="AMIBERRY">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/com.blitterstudio.amiberry</entry>
+            <entry>~/.local/share/flatpak/exports/bin/com.blitterstudio.amiberry</entry>
+        </rule>
+    </emulator>
+    <emulator name="OPENMSX">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/org.openmsx.openMSX</entry>
+            <entry>~/.local/share/flatpak/exports/bin/org.openmsx.openMSX</entry>
+        </rule>
+    </emulator>
+    <emulator name="DOSBOX-STAGING">
+        <rule type="staticpath">
+            <entry>/var/lib/flatpak/exports/bin/io.github.dosbox-staging</entry>
+            <entry>~/.local/share/flatpak/exports/bin/io.github.dosbox-staging</entry>
+        </rule>
+    </emulator>
+</ruleList>

@@ -1,0 +1,47 @@
+#!/bin/sh
+# XadupiOS : branche l'empreinte digitale et la reconnaissance faciale (Howdy) sur
+#   - les boîtes de dialogue d'administration (polkit-1)
+#   - sudo
+#   - l'écran de verrouillage KDE (le visage ; l'empreinte y est gérée par kde-fingerprint)
+# Ordre : visage (si configuré) -> empreinte -> mot de passe. Le mot de passe marche toujours.
+#   xadupi-auth-pam            (ré)écrit les fichiers dans /etc/pam.d (à lancer en root)
+#   xadupi-auth-pam --remove   revient aux fichiers d'origine d'Arch (/usr/lib/pam.d)
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "À lancer en root (sudo)."; exit 1; }
+MARK="# XadupiOS : généré par xadupi-auth-pam"
+
+if [ "${1:-}" = --remove ]; then
+    for s in polkit-1 kde sudo; do
+        grep -q "$MARK" "/etc/pam.d/$s" 2>/dev/null && rm -f "/etc/pam.d/$s"
+    done
+    # sudo n'a pas de copie dans /usr/lib/pam.d : on remet la version d'Arch
+    [ -f /etc/pam.d/sudo ] || printf '#%%PAM-1.0\nauth\t\tinclude\t\tsystem-auth\naccount\t\tinclude\t\tsystem-auth\nsession\t\tinclude\t\tsystem-auth\n' > /etc/pam.d/sudo
+    echo "Authentification remise par défaut (mot de passe)."; exit 0
+fi
+
+FACE=""
+if [ -f /usr/lib/security/pam_howdy.so ]; then                       # Howdy 3 (howdy-git)
+    FACE="auth       sufficient   pam_howdy.so"
+elif [ -f /usr/lib/security/howdy/pam.py ] && [ -f /usr/lib/security/pam_python.so ]; then   # Howdy 2.6
+    FACE="auth       sufficient   pam_python.so /usr/lib/security/howdy/pam.py"
+fi
+FINGER="-auth      sufficient   pam_fprintd.so max-tries=2 timeout=15"
+
+ecrire() {   # $1 = service, $2 = pile de base (include), $3 = empreinte oui/non
+    {
+        echo "#%PAM-1.0"; echo "$MARK"
+        if [ -n "$FACE" ]; then echo "$FACE"; fi
+        if [ "$3" = oui ]; then echo "$FINGER"; fi
+        echo "auth       include      $2"
+        echo "account    include      $2"
+        echo "password   include      $2"
+        echo "session    include      $2"
+        if [ "$1" = sudo ]; then echo "session    optional     pam_systemd.so class=none"; fi
+    } > "/etc/pam.d/$1"
+}
+ecrire polkit-1 system-auth oui
+ecrire sudo     system-auth oui
+ecrire kde      system-local-login non
+echo "Empreinte : dialogues d'administration + sudo."
+if [ -n "$FACE" ]; then echo "Visage : dialogues d'administration + sudo + écran de verrouillage."
+else echo "Visage : non configuré (Howdy 3 absent)."; fi

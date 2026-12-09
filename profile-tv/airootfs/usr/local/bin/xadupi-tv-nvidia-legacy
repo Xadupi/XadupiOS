@@ -1,0 +1,23 @@
+#!/bin/sh
+# Construit et installe nvidia-580xx-dkms (AUR) pour les cartes NVIDIA d'avant les GTX 16xx.
+# Lancé une fois, au démarrage, quand Internet est là (marqueur /etc/xadupi/tv-nvidia-legacy-pending).
+set -eu
+P=/etc/xadupi/tv-nvidia-legacy-pending
+[ -f "$P" ] || exit 0
+for i in $(seq 90); do getent hosts aur.archlinux.org >/dev/null 2>&1 && break; sleep 2; done
+pacman -S --needed --noconfirm base-devel git dkms linux-lts-headers
+id xadupi-build >/dev/null 2>&1 || useradd -r -m -d /var/lib/xadupi-build xadupi-build
+echo 'xadupi-build ALL=(ALL) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/90-xadupi-build; chmod 440 /etc/sudoers.d/90-xadupi-build
+W=/var/lib/xadupi-build
+for pkg in nvidia-580xx-utils lib32-nvidia-580xx-utils nvidia-580xx-dkms; do
+    rm -rf "$W/$pkg"
+    sudo -u xadupi-build git clone --depth 1 "https://aur.archlinux.org/$pkg.git" "$W/$pkg"
+    (cd "$W/$pkg" && sudo -u xadupi-build makepkg -si --noconfirm --needed) || \
+        { [ "$pkg" = lib32-nvidia-580xx-utils ] || exit 1; }
+done
+rm -f /etc/sudoers.d/90-xadupi-build
+echo "options nvidia_drm modeset=1 fbdev=1" > /etc/modprobe.d/xadupi-nvidia.conf
+mkinitcpio -P || true
+rm -f "$P"
+echo "Pilote NVIDIA 580xx installé : redémarrage nécessaire"
+exit 0

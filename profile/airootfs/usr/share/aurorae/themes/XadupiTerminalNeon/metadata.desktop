@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Xadupi Terminal Neon
+Comment=Décoration de fenêtres XadupiOS, style console de labo (magenta néon)
+X-KDE-PluginInfo-Name=XadupiTerminalNeon
+X-KDE-PluginInfo-Author=XadupiOS
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL
+X-Plasma-API=javascript
+X-KDE-ServiceTypes=KWin/Decoration

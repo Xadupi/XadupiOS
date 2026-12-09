@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.xadupi.monitor",
+        "Name": "XadupiOS Monitor",
+        "Description": "Lab console style resource monitor",
+        "Icon": "utilities-system-monitor",
+        "Category": "System Information",
+        "Authors": [{ "Name": "XadupiOS" }],
+        "License": "GPL-3.0",
+        "Version": "1.0",
+        "FormFactors": ["desktop"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

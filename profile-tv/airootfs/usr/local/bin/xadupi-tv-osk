@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""XadupiOS //TV : clavier virtuel (plasma-keyboard) affiché quand un champ de texte est sélectionné
+(KWIN_IM_SHOW_ALWAYS=1), et masqué dès qu'on tape sur un VRAI clavier physique.
+Un « vrai » clavier = touches A-Z + Espace + Maj (les télécommandes et manettes n'en ont pas).
+Après une frappe physique, le clavier virtuel reste masqué OSK_HIDE_SECONDS s (60 par défaut)."""
+import os, pwd, select, subprocess, time
+import evdev
+from evdev import ecodes as E
+
+HIDE_FOR = 60
+try:
+    for line in open("/etc/xadupi/tv.conf"):
+        if line.startswith("OSK_HIDE_SECONDS="):
+            HIDE_FOR = int(line.split("=", 1)[1].split()[0])
+except Exception:
+    pass
+LETTERS = set(range(E.KEY_Q, E.KEY_P + 1)) | set(range(E.KEY_A, E.KEY_L + 1)) | set(range(E.KEY_Z, E.KEY_M + 1))
+TYPING = LETTERS | set(range(E.KEY_1, E.KEY_0 + 1)) | {E.KEY_SPACE, E.KEY_BACKSPACE, E.KEY_ENTER}
+NEEDED = LETTERS | {E.KEY_SPACE, E.KEY_LEFTSHIFT}
+
+
+def is_real_keyboard(d):
+    keys = set(d.capabilities().get(E.EV_KEY, []))
+    return NEEDED <= keys and "virtual" not in d.name.lower() and "xadupi" not in d.name.lower()
+
+
+def sessions():
+    """(uid, utilisateur) des sessions graphiques ouvertes (bus D-Bus utilisateur présent)."""
+    for name in os.listdir("/run/user"):
+        if name.isdigit() and int(name) >= 1000 and os.path.exists(f"/run/user/{name}/bus"):
+            try:
+                yield int(name), pwd.getpwuid(int(name)).pw_name
+            except KeyError:
+                pass
+
+
+def kwin(uid, user, *args):
+    env = {"DBUS_SESSION_BUS_ADDRESS": f"unix:path=/run/user/{uid}/bus", "PATH": "/usr/bin"}
+    return subprocess.run(["runuser", "-u", user, "--", "busctl", "--user", *args],
+                          env=env, capture_output=True, text=True, timeout=3)
+
+
+def hide_osk():
+    for uid, user in sessions():
+        r = kwin(uid, user, "get-property", "org.kde.KWin", "/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard", "visible")
+        if r.stdout.strip() == "b true":
+            kwin(uid, user, "set-property", "org.kde.KWin", "/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard", "active", "b", "false")
+
+
+devices, last_scan, hide_until, last_check = {}, 0.0, 0.0, 0.0
+while True:
+    now = time.monotonic()
+    if now - last_scan > 5:                       # claviers branchés/débranchés (USB, Bluetooth)
+        last_scan = now
+        for path in evdev.list_devices():
+            if path in devices:
+                continue
+            try:
+                d = evdev.InputDevice(path)
+                if is_real_keyboard(d):
+                    devices[path] = d
+                else:
+                    d.close()
+            except OSError:
+                pass
+    fds = {d.fd: p for p, d in devices.items()}
+    r, _, _ = select.select(list(fds), [], [], 0.5)
+    for fd in r:
+        p = fds[fd]
+        try:
+            for ev in devices[p].read():
+                if ev.type == E.EV_KEY and ev.value == 1 and ev.code in TYPING:
+                    hide_until = time.monotonic() + HIDE_FOR
+        except OSError:                           # appareil débranché
+            devices.pop(p, None)
+    now = time.monotonic()
+    if now < hide_until and now - last_check > 0.4:
+        last_check = now
+        try:
+            hide_osk()
+        except Exception:
+            pass

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lancé par Calamares dans le système installé : session par défaut de SDDM.
+# Les deux sessions restent installées ; on peut changer à l'écran de connexion.
+case "$1" in
+    hyprland) s=/usr/share/wayland-sessions/hyprland.desktop ;;
+    *)        s=/usr/share/wayland-sessions/plasma.desktop ;;
+esac
+[ -f "$s" ] || exit 0
+mkdir -p /var/lib/sddm
+printf '[Last]\nSession=%s\n' "$s" > /var/lib/sddm/state.conf
+chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
+echo "$1" > /etc/xadupi/desktop
+exit 0

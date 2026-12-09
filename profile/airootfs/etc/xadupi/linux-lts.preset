@@ -1,0 +1,4 @@
+# mkinitcpio preset pour linux-lts (système installé)
+ALL_kver="/boot/vmlinuz-linux-lts"
+PRESETS=('default')   # pas d'image « fallback » : une entrée GRUB de moins
+default_image="/boot/initramfs-linux-lts.img"

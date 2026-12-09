@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Installer XadupiOS
+Name[en]=Install XadupiOS
+Comment=Installer XadupiOS sur ce PC
+Exec=/usr/local/bin/xadupi-install
+Icon=/usr/share/xadupi/installer.svg
+Terminal=false
+Categories=System;
+NoDisplay=false

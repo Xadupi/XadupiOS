@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WireGuard
+Comment=Ajouter un tunnel VPN WireGuard en collant sa configuration
+Icon=network-vpn
+Exec=/usr/local/bin/xadupi-settings wireguard
+X-KDE-System-Settings-Parent-Category=network
+X-KDE-Weight=45
+Keywords=wireguard;vpn;wg;tunnel;réseau;

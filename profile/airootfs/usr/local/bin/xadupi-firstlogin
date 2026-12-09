@@ -1,0 +1,46 @@
+#!/bin/sh
+# Applique le look XadupiOS à la première connexion de chaque utilisateur.
+STAMP="$HOME/.config/xadupi/firstlogin-done"
+[ -f "$STAMP" ] && exit 0
+sleep 3   # laisse Plasma finir de démarrer
+plasma-apply-lookandfeel -a org.xadupi.ambre.desktop 2>/dev/null || plasma-apply-lookandfeel -a org.kde.breezedark.desktop 2>/dev/null
+kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash  # (lookandfeel remet celui de Breeze)
+plasma-apply-colorscheme XadupiTerminal
+plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiOS
+K=kwriteconfig6
+$K --file kdeglobals --group General --key font            "JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+$K --file kdeglobals --group General --key menuFont        "JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+$K --file kdeglobals --group General --key toolBarFont     "JetBrains Mono,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+$K --file kdeglobals --group General --key smallestReadableFont "JetBrains Mono,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+$K --file kdeglobals --group General --key fixed           "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+$K --file kdeglobals --group WM      --key activeFont      "JetBrains Mono,10,-1,5,700,0,0,0,0,0,0,0,0,0,0,1"
+$K --file kdeglobals --group General --key TerminalApplication kitty
+$K --file kdeglobals --group General --key TerminalService kitty.desktop
+# Flou derrière les fenêtres translucides
+$K --file kwinrc --group Plugins --key blurEnabled true
+$K --file kwinrc --group Plugins --key xadupiscreensaverEnabled true   # écran de veille multi-écrans
+$K --file kwinrc --group Effect-blur --key BlurStrength 15
+$K --file kwinrc --group Effect-blur --key NoiseStrength 4
+$K --file plasmarc --group Theme --key name XadupiOS   # flou adaptatif (contraste inversé)
+# Décoration de fenêtres XadupiOS (après lookandfeel, qui remet Breeze)
+$K --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+$K --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__XadupiTerminal
+$K --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
+$K --file kdeglobals --group KDE --key widgetStyle kvantum
+$K --file kdeglobals --group Icons --key Theme Xadupi
+qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+mkdir -p "$(dirname "$STAMP")"
+[ -f "$HOME/.config/xadupi/screensaver.conf" ] || cat > "$HOME/.config/xadupi/screensaver.conf" <<CONF
+# Écran de veille XadupiOS
+ENABLED=1                       # 0 pour désactiver
+XADUPI_SCREENSAVER_DELAY=180    # secondes d'inactivité avant affichage
+XADUPI_SS_COLOR=amber           # amber ou green
+CONF
+touch "$STAMP"
+# plasma-apply-lookandfeel a remis les icônes Breeze pendant que la barre
+# tournait déjà : on relance la barre pour qu'elle prenne les icônes Xadupi.
+systemctl --user restart plasma-plasmashell 2>/dev/null || true
+# Horloge de bureau XadupiOS (widget org.xadupi.clock), une fois la barre relancée
+sleep 6
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    "$(cat /usr/share/xadupi/add-clock.js)" >/dev/null 2>&1 || true

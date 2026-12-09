@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiOS-Labo",
+    "Name": "XadupiOS Lab — Test Chamber",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

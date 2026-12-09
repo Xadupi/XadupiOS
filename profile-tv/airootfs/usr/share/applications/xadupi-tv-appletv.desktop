@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Apple TV+
+Comment=Streaming — Apple TV+
+Exec=/usr/local/bin/xadupi-tv-web drm https://tv.apple.com/fr "Apple TV+"
+Icon=xadupi-tv-appletv
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

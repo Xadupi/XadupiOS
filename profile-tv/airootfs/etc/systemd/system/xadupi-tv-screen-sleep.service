@@ -1,0 +1,11 @@
+[Unit]
+Description=XadupiOS //TV : veille profonde quand l'écran est éteint ou débranché
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/local/bin/xadupi-tv-screen-sleep
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

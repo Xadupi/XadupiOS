@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Thème XadupiOS
+Comment=Changer la couleur du thème (ambre, vert, cyan, bleu, magenta, rouge, gris)
+Icon=preferences-desktop-color
+Exec=/usr/local/bin/xadupi-theme
+Categories=Settings;DesktopSettings;Qt;KDE;
+Keywords=thème;couleur;apparence;
+Actions=icons;
+
+[Desktop Action icons]
+Name=Changer le pack d'icônes
+Exec=/usr/local/bin/xadupi-theme --icons

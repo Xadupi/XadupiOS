@@ -1,0 +1,3 @@
+# XadupiOS //TV : accès de l'utilisateur connecté aux Wiimotes (Bluetooth, pilote hid-wiimote) pour Dolphin
+KERNEL=="hidraw*", KERNELS=="*:057E:0306.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*:057E:0330.*", TAG+="uaccess"

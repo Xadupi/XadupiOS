@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=XadupiOS //TV - premier démarrage
+Exec=/usr/local/bin/xadupi-tv-firstlogin
+NoDisplay=true
+X-KDE-autostart-phase=2

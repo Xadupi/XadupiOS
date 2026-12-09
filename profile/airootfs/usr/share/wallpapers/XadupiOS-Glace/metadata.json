@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiOS-Glace",
+    "Name": "XadupiOS Terminal Glace",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

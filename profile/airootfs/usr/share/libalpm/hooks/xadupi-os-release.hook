@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = pacman
+
+[Action]
+Description = Application de l'identité XadupiOS...
+When = PostTransaction
+Exec = /usr/local/bin/xadupi-os-release

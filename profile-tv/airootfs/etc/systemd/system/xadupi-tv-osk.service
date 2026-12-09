@@ -1,0 +1,10 @@
+[Unit]
+Description=XadupiOS //TV : masque le clavier virtuel quand un clavier physique est utilisé
+
+[Service]
+ExecStart=/usr/local/bin/xadupi-tv-osk
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""XadupiOS //TV : remplace les rangées « Applications » et « Jeux » de l'accueil Plasma
+Bigscreen par des catégories (Streaming, Nintendo, PlayStation, Xbox & Sega, Rétro & arcade,
+Jeux, Applications). Relancé par un hook pacman à chaque mise à jour de plasma-bigscreen.
+Sans effet (fichier intact) si la structure du QML a changé. --check : dit seulement si c'est patché."""
+import re
+import sys
+from pathlib import Path
+
+F = Path("/usr/share/plasma/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml")
+MARK = "// xadupi-tv-categories"
+
+# (id, titre, motif regex sur l'id .desktop en minuscules ; None = reste)
+ROWS = [
+    ("xStreaming", "Streaming", r"^xadupi-tv-(?!flatpak|games)|kodi|vlc|plex|jellyfin|spotify|freetube"),
+    ("xNintendo", "Nintendo", r"dolphin-emu|mgba|desmume|melonds|mupen64|gopher64|snes9x|fceux|cemu|ryujinx|eden_emu|eden\.desktop|azahar|citra"),
+    ("xPlayStation", "PlayStation", r"pcsx2|rpcs3|shadps4|duckstation|ppsspp"),
+    ("xXboxSega", "Xbox & Sega", r"xemu|flycast|blastem|kega"),
+    ("xRetro", "Rétro & arcade", r"retroarch|mame|mednafen|scummvm|stella|hatari|fs-uae|amiberry|openmsx|dosbox|x64sc|vice|xadupi-tv-flatpak"),
+    ("xGames", "Jeux", None),     # catégorie Game restante (Steam…)
+    ("xApps", "Applications", None),  # tout le reste
+]
+
+
+def row_qml(i):
+    rid, title, rx = ROWS[i]
+    prev = ROWS[i - 1][0] if i else "recentView"
+    nxt = ROWS[i + 1][0] if i + 1 < len(ROWS) else None
+    others = " || ".join(f're{k}.test(id)' for k in range(5))
+    if rx is not None:
+        cond = f"re{i}.test(id)"
+    elif rid == "xGames":
+        cond = f"cats.indexOf(\"Game\") !== -1 && !({others})"
+    else:
+        cond = f"cats.indexOf(\"Game\") === -1 && !({others})"
+    down = f"{nxt}.currentViewDownwards" if nxt else "null"
+    return f'''
+        DelegateListView {{
+            id: {rid}
+            property var currentViewUpwards: visible ? {rid} : {prev}.currentViewUpwards
+            property var currentViewDownwards: visible ? {rid} : {down}
+
+            title: "{title}"
+            opacity: root.sectionOpacity({rid})
+            Behavior on opacity {{ OpacityAnimator {{ duration: Kirigami.Units.longDuration }} }}
+            visible: count > 0
+            enabled: count > 0
+            model: KItemModels.KSortFilterProxyModel {{
+                sourceModel: Plasmoid.applicationListModel
+                filterRowCallback: function (source_row, source_parent) {{
+                    var idx = sourceModel.index(source_row, 0, source_parent);
+                    var id = String(sourceModel.data(idx, ApplicationListModel.ApplicationStorageIdRole) || "").toLowerCase();
+                    var cats = sourceModel.data(idx, ApplicationListModel.ApplicationCategoriesRole) || [];
+                    return {cond};
+                }}
+            }}
+
+            currentIndex: 0
+            focus: visible && ({prev}.currentViewUpwards === root.navigationUp)
+            onActiveFocusChanged: if (activeFocus)
+                launcherHomeColumn.currentSection = {rid}
+            delegate: Delegates.AppDelegate {{
+                property var modelData: typeof model !== "undefined" ? model : null
+                running: root.isRunning(applicationStorageId)
+                onLongClick: root.requestOptions(applicationStorageId, text, icon.name, subtitle, null)
+            }}
+
+            navigationUp: {prev}.currentViewUpwards
+            navigationDown: {down}
+        }}
+'''
+
+
+def main():
+    if not F.exists():
+        return 0
+    s = F.read_text()
+    if MARK in s:
+        print("accueil Bigscreen déjà patché"); return 0
+    if "--check" in sys.argv:
+        print("non patché"); return 1
+    a = s.find("        DelegateListView {\n            id: appsView")
+    b = s.find("        DelegateListView {\n            id: gamesView")
+    if a < 0 or b < 0:
+        print("structure inconnue, accueil laissé tel quel", file=sys.stderr); return 0
+    # fin du bloc gamesView : accolade fermante à 8 espaces
+    m = re.compile(r"^        }\n", re.M).search(s, b)
+    if not m:
+        return 0
+    regexes = "".join(f"    readonly property var re{k}: /{ROWS[k][2]}/\n" for k in range(5))
+    body = "".join(row_qml(i) for i in range(len(ROWS)))
+    new = s[:a] + body.lstrip("\n") + s[m.end():]
+    # le bloc « Récents » pointait vers appsView : on le relie à la 1re catégorie
+    head, tail = new[:a], new[a:]
+    head = head.replace("appsView.currentViewDownwards", f"{ROWS[0][0]}.currentViewDownwards")
+    new = head + tail
+    # expressions régulières déclarées sur l'élément racine (après la 1re accolade ouvrante du fichier racine)
+    root_open = re.search(r"^\w[\w.]*\s*{\n", new, re.M)
+    new = new[:root_open.end()] + f"    {MARK}\n" + regexes + new[root_open.end():]
+    F.with_suffix(".qml.orig").write_text(s)
+    F.write_text(new)
+    print("accueil Bigscreen : catégories XadupiOS //TV ajoutées")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

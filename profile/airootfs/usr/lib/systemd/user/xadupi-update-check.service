@@ -1,0 +1,7 @@
+[Unit]
+Description=Recherche de mises à jour XadupiOS (GitHub)
+After=graphical-session.target network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/xadupi-update --notify

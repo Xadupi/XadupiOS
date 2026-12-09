@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Max
+Comment=Streaming — Max
+Exec=/usr/local/bin/xadupi-tv-web drm https://play.max.com "Max"
+Icon=xadupi-tv-max
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

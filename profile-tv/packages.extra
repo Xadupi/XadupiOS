@@ -1,0 +1,168 @@
+# XadupiOS //TV — paquets ajoutés au profil "releng" d'archiso.
+# Interface TV KDE (Plasma Bigscreen), jeu, multimédia, émulateurs.
+# Les paquets de la section ÉMULATEURS sont listés aussi dans
+# /usr/share/xadupi/tv-emulators.list : l'installateur peut les retirer.
+
+## Noyau stable (LTS)
+linux-lts
+linux-lts-headers
+
+## NVIDIA (GTX 16xx / RTX et plus récentes ; retirés à l'installation si autre carte, cf. xadupi-gpu-setup)
+nvidia-open-lts
+nvidia-utils
+lib32-nvidia-utils
+nvidia-settings
+libva-nvidia-driver
+pciutils
+
+## Partage réseau des jeux (\\xadupios-tv\Jeux) + réveil
+samba
+wsdd
+avahi
+ethtool
+
+## Système / stabilité
+btrfs-progs
+snapper
+snap-pac
+grub
+grub-btrfs
+inotify-tools
+efibootmgr
+os-prober
+networkmanager
+bluez
+bluez-utils
+pipewire
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+wireplumber
+power-profiles-daemon
+flatpak
+sudo
+reflector
+
+## Interface TV : KDE Plasma + Plasma Bigscreen
+plasma-meta
+plasma-bigscreen
+sddm
+konsole
+dolphin
+ark
+discover
+packagekit-qt6
+xdg-desktop-portal-kde
+kdeconnect
+libcec
+v4l-utils
+
+## Manettes et télécommandes
+antimicrox
+sdl2-compat
+sdl3
+
+## Multimédia
+kodi
+kodi-addon-inputstream-adaptive
+vlc
+firefox
+
+## Jeu (multilib)
+steam
+gamescope
+gamemode
+lib32-gamemode
+mangohud
+lib32-mangohud
+mesa
+lib32-mesa
+vulkan-radeon
+lib32-vulkan-radeon
+vulkan-intel
+lib32-vulkan-intel
+vulkan-icd-loader
+lib32-vulkan-icd-loader
+
+## Polices / look
+ttf-jetbrains-mono
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+inter-font
+fastfetch
+kvantum
+kitty
+starship
+plymouth
+librsvg
+
+## Installateur graphique (AUR, construit au build)
+calamares
+ckbcomp
+neofetch
+
+python-evdev
+fuse2
+## ÉMULATEURS (début) — gardez cette ligne, lue par container-build.sh
+retroarch
+retroarch-assets-xmb
+retroarch-assets-ozone
+libretro-core-info
+libretro-overlays
+libretro-shaders-slang
+libretro-nestopia
+libretro-mesen
+libretro-snes9x
+libretro-bsnes
+libretro-mesen-s
+libretro-gambatte
+libretro-sameboy
+libretro-mgba
+libretro-genesis-plus-gx
+libretro-picodrive
+libretro-blastem
+libretro-beetle-pce
+libretro-beetle-supergrafx
+libretro-beetle-psx-hw
+libretro-mupen64plus-next
+libretro-parallel-n64
+libretro-desmume
+libretro-melonds
+libretro-ppsspp
+libretro-flycast
+libretro-yabause
+libretro-kronos
+libretro-play
+libretro-mame
+libretro-scummvm
+dolphin-emu
+ppsspp
+mgba-qt
+desmume
+mupen64plus
+snes9x-gtk
+mednafen
+mame
+scummvm
+stella
+fceux
+hatari
+fs-uae
+vice
+## ÉMULATEURS (fin)
+
+## Outils de base
+tree
+wget
+unzip
+zip
+7zip
+htop
+btop
+usbutils
+pciutils
+rsync
+man-db
+bash-completion

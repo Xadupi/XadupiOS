@@ -1,0 +1,13 @@
+#!/bin/sh
+# Fond d'écran XadupiOS pour Hyprland (PNG pré-rendu, syntaxe hyprpaper >= 0.8)
+PNG=/usr/share/xadupi/wallpaper.png
+mkdir -p "$HOME/.config/hypr"
+cat > "$HOME/.config/hypr/hyprpaper.conf" <<CONF
+splash = false
+wallpaper {
+    monitor =
+    path = $PNG
+    fit_mode = cover
+}
+CONF
+exec hyprpaper

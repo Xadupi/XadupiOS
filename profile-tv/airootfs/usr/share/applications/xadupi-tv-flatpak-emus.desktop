@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Plus d'émulateurs (Flathub)
+Comment=PS2, PS3, PS4, Xbox, Wii U, Switch, 3DS, DS, Dreamcast… (Flathub)
+Exec=/usr/local/bin/xadupi-tv-flatpak-emus
+Icon=xadupios-tv
+Categories=Game;Emulator;

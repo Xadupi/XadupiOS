@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Retour à XadupiOS TV
+Name[en]=Back to XadupiOS TV
+Comment=Quitter le bureau KDE et revenir aux jeux (ES-DE)
+Exec=/usr/local/bin/xadupi-tv-kde tv
+Icon=xadupios-tv
+Categories=Game;

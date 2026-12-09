@@ -1,0 +1,71 @@
+#!/bin/bash
+# XadupiOS //TV : scraping automatique des nouveaux jeux (ou renommés) de ~/Jeux pour ES-DE.
+# Surveille ~/Jeux (inotify), récupère les infos/images avec Skyscraper (seulement les jeux manquants ;
+# le cache de Skyscraper retrouve instantanément un fichier renommé), puis, dès qu'aucun jeu ne tourne,
+# ferme ES-DE proprement, écrit la liste de jeux (frontend esde) et relance ES-DE.
+# Désactiver : AUTO_SCRAPE=0 dans /etc/xadupi/tv.conf. Journal : ~/.cache/xadupi-tv/autoscrape.log
+set -u
+. /etc/xadupi/tv.conf 2>/dev/null
+[ "${AUTO_SCRAPE:-1}" = 1 ] || exit 0
+HAVE_SKY=1; command -v Skyscraper >/dev/null || { echo "Skyscraper absent : images libretro seulement"; HAVE_SKY=0; }
+COVERS=$(command -v xadupi-tv-covers || echo "$HOME/.local/bin/xadupi-tv-covers")
+ROMS="$HOME/Jeux"; ESDE="$HOME/ES-DE"
+LOG="$HOME/.cache/xadupi-tv/autoscrape.log"; mkdir -p "${LOG%/*}"
+STATE="$HOME/.cache/xadupi-tv/autoscrape.state"; touch "$STATE"
+SKIP='^(desktop|steam|_.*)$'          # catégories générées par xadupi-tv-es-sync, dossiers techniques
+
+log() { echo "$(date '+%F %T') $*" >>"$LOG"; }
+
+# empreinte de la liste des fichiers d'une console
+listing() { find "$ROMS/$1" -maxdepth 2 -type f ! -name '.*' -printf '%P\n' 2>/dev/null | sort | md5sum | cut -d' ' -f1; }
+
+game_running() {                      # un émulateur lancé par ES-DE ou un émulateur Flatpak
+    local p
+    for p in $(pgrep -x es-de); do pgrep -P "$p" >/dev/null && return 0; done
+    grep -qs '/app-flatpak-' /proc/[0-9]*/cgroup 2>/dev/null && \
+        grep -ls '/app-flatpak-' /proc/[0-9]*/cgroup 2>/dev/null | while read -r f; do
+            id=$(grep -o 'app-flatpak-[^/]*' "$f" | sed 's/^app-flatpak-//; s/-[0-9]*\.scope$//')
+            grep -q "^$id|" /usr/share/xadupi/tv-flatpak-emus.list && echo x
+        done | grep -q x
+}
+
+scrape_changed() {
+    local changed=() d sys old new
+    for d in "$ROMS"/*/; do
+        sys=$(basename "$d")
+        [[ "$sys" =~ $SKIP ]] && continue
+        new=$(listing "$sys")
+        old=$(grep "^$sys " "$STATE" | cut -d' ' -f2)
+        [ "$new" = "$old" ] && continue
+        [ -n "$(find "$d" -maxdepth 2 -type f ! -name '.*' -print -quit)" ] || { sed -i "/^$sys /d" "$STATE"; echo "$sys $new" >>"$STATE"; continue; }
+        log "$sys : changement détecté, recherche des jeux manquants"
+        [ $HAVE_SKY = 1 ] && { Skyscraper -p "$sys" -s screenscraper -i "$d" --flags unattend,onlymissing,nosubdirs >>"$LOG" 2>&1 \
+            || log "$sys : échec de la recherche (plateforme inconnue de Skyscraper ?)"; }
+        changed+=("$sys")
+        sed -i "/^$sys /d" "$STATE"; echo "$sys $new" >>"$STATE"
+    done
+    [ ${#changed[@]} -gt 0 ] || return 0
+    while game_running; do sleep 10; done   # ne jamais couper un jeu
+    local was_svc=0 was_run=0
+    systemctl --user is-active -q xadupi-tv-launcher.service && was_svc=1
+    pgrep -x es-de >/dev/null && was_run=1
+    [ $was_svc = 1 ] && systemctl --user stop xadupi-tv-launcher.service
+    pkill -TERM -x es-de; for _ in $(seq 50); do pgrep -x es-de >/dev/null || break; sleep 0.2; done
+    for sys in "${changed[@]}"; do
+        [ $HAVE_SKY = 1 ] && Skyscraper -p "$sys" -f esde -i "$ROMS/$sys" -g "$ESDE/gamelists/$sys" -o "$ESDE/downloaded_media/$sys" \
+            --flags unattend,nosubdirs >>"$LOG" 2>&1 && log "$sys : liste ES-DE mise à jour"
+    done
+    # secours : images libretro-thumbnails (nom approché) pour les jeux encore sans jaquette
+    [ -x "$COVERS" ] && "$COVERS" "${changed[@]}" >>"$LOG" 2>&1 && log "images de secours : ${changed[*]}"
+    if [ $was_svc = 1 ]; then systemctl --user start xadupi-tv-launcher.service
+    elif [ $was_run = 1 ]; then systemd-run --user --collect /usr/local/bin/xadupi-tv-games >/dev/null 2>&1
+    fi
+}
+
+sleep 20                              # laisse la session démarrer
+scrape_changed
+# attend un changement dans ~/Jeux, puis 30 s de calme (copie SMB en cours) avant de scraper
+while inotifywait -qq -r -e close_write,moved_to,moved_from,delete,create --exclude '/(desktop|steam)/' "$ROMS"; do
+    while inotifywait -qq -r -t 30 -e close_write,moved_to,moved_from,delete,create --exclude '/(desktop|steam)/' "$ROMS"; do :; done
+    scrape_changed
+done

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Twitch
+Comment=Streaming — Twitch
+Exec=/usr/local/bin/xadupi-tv-web tv https://www.twitch.tv "Twitch"
+Icon=xadupi-tv-twitch
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

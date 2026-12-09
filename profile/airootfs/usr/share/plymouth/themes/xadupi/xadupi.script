@@ -1,0 +1,58 @@
+# XadupiOS — écran de démarrage
+Window.SetBackgroundTopColor(0.024, 0.024, 0.024);
+Window.SetBackgroundBottomColor(0.024, 0.024, 0.024);
+
+W = Window.GetWidth(); H = Window.GetHeight();
+N = 20; SEGW = 18;
+
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2);
+logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 60);
+
+bar_x = W / 2 - (N * SEGW) / 2;
+bar_y = H / 2 + logo_img.GetHeight() / 2;
+off_img = Image("segoff.png");
+for (i = 0; i < N; i++) {
+    if (i < 10) name = "seg0" + i + ".png"; else name = "seg" + i + ".png";
+    on_img[i] = Image(name);
+    seg[i] = Sprite(off_img);
+    seg[i].SetX(bar_x + i * SEGW);
+    seg[i].SetY(bar_y);
+}
+
+progress = 0; ticks = 0; lit = -1;
+fun refresh() {
+    ticks++;
+    # au cas où le démarrage ne signale pas sa progression : avance lente
+    p = progress;
+    t = ticks / 900;            # ~18 s à 50 images/s
+    if (t > p) p = t;
+    if (p > 1) p = 1;
+    n = Math.Int(p * N);
+    if (n != lit) {
+        for (i = 0; i < N; i++) {
+            if (i < n) seg[i].SetImage(on_img[i]); else seg[i].SetImage(off_img);
+        }
+        lit = n;
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, p) { progress = p; }
+Plymouth.SetBootProgressFunction(on_progress);
+
+# Mot de passe (disque chiffré) : simple invite texte
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "*";
+    prompt.SetImage(Image.Text(s, 1.0, 0.69, 0.0));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(bar_y + 60);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);
+fun on_quit() { for (i = 0; i < N; i++) seg[i].SetImage(on_img[i]); }
+Plymouth.SetQuitFunction(on_quit);

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Connexion automatique de l'utilisateur sur l'interface TV (Plasma Bigscreen), via SDDM.
+# Lancé par xadupi-tv-finish (installation) et à chaque démarrage (xadupi-tv-boot.service).
+# Désactivable : /etc/xadupi/tv.conf → AUTOLOGIN=0
+[ -f /etc/xadupi/tv.conf ] && . /etc/xadupi/tv.conf
+[ "${AUTOLOGIN:-1}" = 1 ] || { rm -f /etc/sddm.conf.d/10-xadupi-tv.conf; exit 0; }
+user=$(getent passwd | awk -F: '$3>=1000 && $3<60000 && $1!="liveuser" {print $1; exit}')
+[ -n "$user" ] || exit 0
+sess=$(/usr/local/bin/xadupi-tv-session)
+mkdir -p /etc/sddm.conf.d /var/lib/sddm
+printf '[Autologin]\nUser=%s\nSession=%s\nRelogin=true\n' "$user" "$sess" > /etc/sddm.conf.d/10-xadupi-tv.conf
+# /etc/sddm.conf (écrit par Calamares) est lu en dernier et l'emporte : on y retire
+# toute section [Autologin] et on y met la nôtre.
+if [ -f /etc/sddm.conf ]; then
+    awk '/^\[/{skip=($0=="[Autologin]")} !skip' /etc/sddm.conf > /etc/sddm.conf.tmp && mv /etc/sddm.conf.tmp /etc/sddm.conf
+    printf '\n[Autologin]\nUser=%s\nSession=%s\nRelogin=true\n' "$user" "$sess" >> /etc/sddm.conf
+fi
+printf '[Last]\nUser=%s\nSession=/usr/share/wayland-sessions/%s.desktop\n' "$user" "$sess" > /var/lib/sddm/state.conf
+chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
+# SDDM seul gestionnaire de connexion (Plasma 6.8 installe aussi plasma-login-manager)
+for u in plasmalogin.service plasma-login-manager.service; do
+    systemctl is-enabled "$u" >/dev/null 2>&1 && systemctl disable "$u" 2>/dev/null
+done
+ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
+exit 0

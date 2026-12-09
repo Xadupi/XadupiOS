@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "XadupiOS" }],
+        "Description": "Écran de démarrage XadupiOS : roue crantée animée",
+        "Id": "org.xadupi.splash",
+        "License": "GPL-2.0-or-later",
+        "Name": "XadupiOS",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

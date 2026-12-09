@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "XadupiOS (flou fort)" } ],
+        "Description": "Breeze sombre avec flou adaptatif (sombre sur fond clair, clair sur fond sombre)",
+        "EnabledByDefault": true,
+        "Id": "XadupiOS-Fort",
+        "License": "LGPL",
+        "Name": "XadupiOS (flou fort)",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

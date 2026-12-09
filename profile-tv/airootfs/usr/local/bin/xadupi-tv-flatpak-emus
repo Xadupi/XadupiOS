@@ -1,0 +1,31 @@
+#!/bin/sh
+# Émulateurs récents absents des dépôts Arch, installés depuis Flathub (réseau requis).
+#   xadupi-tv-flatpak-emus            cases à cocher (kdialog), installation pour l'utilisateur
+#   xadupi-tv-flatpak-emus --system   tout installer pour tout le système (installateur / 1er démarrage)
+# Liste : /usr/share/xadupi/tv-flatpak-emus.list (id|nom|console)
+LIST=/usr/share/xadupi/tv-flatpak-emus.list
+APPS=$(grep -vE '^\s*(#|$)' "$LIST" | cut -d'|' -f1)
+command -v flatpak >/dev/null || { echo "flatpak n'est pas installé" >&2; exit 1; }
+
+if [ "$1" = --system ]; then
+    flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
+    ok=0
+    for a in $APPS; do          # un par un : un échec n'empêche pas les autres
+        flatpak install --system -y --noninteractive flathub "$a" && ok=$((ok + 1))
+    done
+    echo "$ok/$(echo $APPS | wc -w) émulateurs Flathub installés"
+    [ "$ok" -gt 0 ]; exit $?
+fi
+
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+if command -v kdialog >/dev/null && [ -n "$WAYLAND_DISPLAY$DISPLAY" ]; then
+    args=$(grep -vE '^\s*(#|$)' "$LIST" | while IFS='|' read -r id nom cons; do
+        st=on; flatpak info "$id" >/dev/null 2>&1 && st=off
+        printf '%s\n%s (%s)\n%s\n' "$id" "$nom" "$cons" "$st"; done)
+    IFS='
+'
+    APPS=$(kdialog --title "XadupiOS //TV" --separate-output \
+        --checklist "Émulateurs à installer depuis Flathub :" $args) || exit 0
+    unset IFS
+fi
+[ -n "$APPS" ] && flatpak install --user -y --noninteractive flathub $APPS

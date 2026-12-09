@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube
+Comment=Streaming — YouTube
+Exec=/usr/local/bin/xadupi-tv-web tv https://www.youtube.com/tv "YouTube"
+Icon=xadupi-tv-youtube
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

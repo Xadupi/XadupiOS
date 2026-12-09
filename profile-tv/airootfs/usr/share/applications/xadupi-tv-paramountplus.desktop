@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Paramount+
+Comment=Streaming — Paramount+
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.paramountplus.com "Paramount+"
+Icon=xadupi-tv-paramountplus
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

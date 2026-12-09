@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ARTE
+Comment=Streaming — ARTE
+Exec=/usr/local/bin/xadupi-tv-web tv https://www.arte.tv/fr/ "ARTE"
+Icon=xadupi-tv-arte
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

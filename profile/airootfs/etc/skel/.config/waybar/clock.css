@@ -1,0 +1,11 @@
+/* Horloge de bureau XadupiOS */
+* { font-family: "JetBrains Mono", monospace; border: none; min-height: 0; }
+window#waybar.xadupi-clock { background: transparent; }
+#clock {
+    color: #ffb000;
+    background: rgba(13, 13, 11, 0.72);
+    border: 1.5px solid #ffb000;
+    border-radius: 0 0 0 0;
+    padding: 10px 22px 12px 22px;
+    text-shadow: 0 0 6px rgba(255, 176, 0, 0.35);
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Jeux
+GenericName=Bibliothèque de jeux (ES-DE, thème XMB)
+Comment=Tous vos jeux et émulateurs. Ajoutez des jeux dans ~/Jeux/<console>
+Exec=xadupi-tv-games
+Icon=xadupi-tv-games
+Categories=Game;

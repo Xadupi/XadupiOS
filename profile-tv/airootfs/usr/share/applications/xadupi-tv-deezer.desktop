@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Deezer
+Comment=Streaming — Deezer
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.deezer.com/fr/ "Deezer"
+Icon=xadupi-tv-deezer
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""XadupiOS //TV : jaquettes / captures / écrans titres automatiques pour ES-DE.
+
+Pour chaque jeu de ~/Jeux/<système>/ qui n'a pas encore de jaquette, cherche l'image dans
+libretro-thumbnails (GitHub) en comparant les noms de façon souple (accents, ponctuation,
+« The », régions, numéros…), puis l'enregistre sous le NOM DU FICHIER du jeu dans
+~/ES-DE/downloaded_media/<système>/{covers,screenshots,titlescreens}/.
+Les fichiers de jeux ne sont jamais renommés (les sauvegardes de certains émulateurs en dépendent).
+
+  xadupi-tv-covers            tous les systèmes
+  xadupi-tv-covers n3ds wii   seulement ceux-là
+  xadupi-tv-covers -n         simulation (n'écrit rien)
+"""
+import difflib, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request
+
+H = os.path.expanduser("~")
+ROMS = f"{H}/Jeux"
+MEDIA = f"{H}/ES-DE/downloaded_media"
+CACHE = f"{H}/.cache/xadupi-tv-covers"
+RAW = "https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{kind}/{name}.png"
+API = "https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master?recursive=1"
+KINDS = {"Named_Boxarts": "covers", "Named_Snaps": "screenshots", "Named_Titles": "titlescreens"}
+REPOS = {
+    "nes": "Nintendo_-_Nintendo_Entertainment_System", "snes": "Nintendo_-_Super_Nintendo_Entertainment_System",
+    "n64": "Nintendo_-_Nintendo_64", "gb": "Nintendo_-_Game_Boy", "gbc": "Nintendo_-_Game_Boy_Color",
+    "gba": "Nintendo_-_Game_Boy_Advance", "nds": "Nintendo_-_Nintendo_DS", "n3ds": "Nintendo_-_Nintendo_3DS",
+    "gc": "Nintendo_-_GameCube", "wii": "Nintendo_-_Wii", "wiiu": "Nintendo_-_Wii_U",
+    "psx": "Sony_-_PlayStation", "ps2": "Sony_-_PlayStation_2", "ps3": "Sony_-_PlayStation_3",
+    "ps4": "Sony_-_PlayStation_4", "psp": "Sony_-_PlayStation_Portable",
+    "mastersystem": "Sega_-_Master_System_-_Mark_III", "megadrive": "Sega_-_Mega_Drive_-_Genesis",
+    "saturn": "Sega_-_Saturn", "dreamcast": "Sega_-_Dreamcast", "xbox": "Microsoft_-_Xbox",
+    "amiga": "Commodore_-_Amiga", "c64": "Commodore_-_64", "atarist": "Atari_-_ST", "msx": "Microsoft_-_MSX",
+    "dos": "DOS", "scummvm": "ScummVM", "arcade": "MAME", "mame": "MAME",
+}
+SKIP_EXT = {".txt", ".xml", ".sav", ".srm", ".state", ".png", ".jpg", ".cue.bak", ".m3u.bak"}
+DRY = "-n" in sys.argv
+
+
+def norm(s):
+    """Nom « nu » pour comparer : sans tags (…)/[…], accents, ponctuation, articles, numéro d'ordre."""
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\(.*?\)|\[.*?\]", " ", s)
+    s = re.sub(r"^\d{3,4}\s*-\s*", " ", s)                 # « 0201 - Mario Kart DS »
+    s = s.replace("&", " and ").replace("pokemon", "pokemon")
+    s = re.sub(r"\b(the|a|an|version|edition)\b", " ", s)
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    return " ".join(s.split())
+
+
+def region_score(name):
+    n = name.lower()
+    for i, r in enumerate(("(france)", "(europe)", "(world)", "(usa, europe)", "(usa)")):
+        if r in n:
+            return 5 - i
+    return 0
+
+
+def index(repo):
+    """Liste des noms d'images du dépôt (mise en cache 7 jours)."""
+    os.makedirs(CACHE, exist_ok=True)
+    p = f"{CACHE}/{repo}.json"
+    if os.path.isfile(p) and time.time() - os.path.getmtime(p) < 7 * 86400:
+        return json.load(open(p))
+    req = urllib.request.Request(API.format(repo=repo), headers={"User-Agent": "xadupi-tv-covers"})
+    tree = json.load(urllib.request.urlopen(req, timeout=60))["tree"]
+    idx = {}
+    for t in tree:
+        kind, _, file = t["path"].partition("/")
+        if kind in KINDS and file.endswith(".png"):
+            idx.setdefault(file[:-4], []).append(kind)
+    json.dump(idx, open(p, "w"))
+    return idx
+
+
+def best(game, idx, keys):
+    g = norm(game)
+    if not g:
+        return None
+    cand = difflib.get_close_matches(g, keys, n=8, cutoff=0.82)
+    if not cand:
+        # nom très court ou sous-titre en plus : on accepte « commence par »
+        cand = [k for k in keys if k.startswith(g + " ") or g.startswith(k + " ")][:8]
+    if not cand:
+        return None
+    names = [n for k in cand for n in KEYMAP[k]]
+    return max(names, key=lambda n: (difflib.SequenceMatcher(None, g, norm(n)).ratio(), region_score(n), "Boxarts" in str(idx[n])))
+
+
+def fetch(repo, kind, name, dest):
+    url = RAW.format(repo=repo, kind=kind, name=urllib.parse.quote(name))
+    req = urllib.request.Request(url, headers={"User-Agent": "xadupi-tv-covers"})
+    data = urllib.request.urlopen(req, timeout=60).read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return False
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    open(dest, "wb").write(data)
+    return True
+
+
+def pretty(stem):
+    """Nom lisible : « 0201 - Legend of Zelda, The - Ocarina (Europe) (En,Fr) » -> « The Legend of Zelda : Ocarina »."""
+    s = re.sub(r"\s*(\(.*?\)|\[.*?\])", "", stem)
+    s = re.sub(r"^\d{3,4}\s*-\s*", "", s).replace("_", " ")
+    parts = [p.strip() for p in s.split(" - ")]
+    for i, p in enumerate(parts):                      # « Zelda, The » -> « The Zelda »
+        m = re.match(r"^(.*), (The|A|An|Le|La|Les|L')$", p)
+        if m:
+            parts[i] = f"{m.group(2)} {m.group(1)}".replace("L' ", "L'")
+    return " : ".join(p for p in parts if p) or stem
+
+
+def es_running():
+    import subprocess
+    return subprocess.run(["pgrep", "-x", "es-de"], capture_output=True).returncode == 0
+
+
+def write_names(sysname, files):
+    """Ajoute <name> aux jeux sans nom dans ~/ES-DE/gamelists/<système>/gamelist.xml.
+    Ne touche pas aux noms existants (scraper ou modifiés à la main). ES-DE doit être fermé."""
+    import html
+    p = f"{H}/ES-DE/gamelists/{sysname}/gamelist.xml"
+    xml = open(p, encoding="utf-8").read() if os.path.isfile(p) else '<?xml version="1.0"?>\n<gameList>\n</gameList>\n'
+    if "<gameList>" not in xml:
+        xml = xml.rstrip() + "\n<gameList>\n</gameList>\n"
+    if "</gameList>" not in xml:
+        xml = xml.replace("<gameList/>", "<gameList>\n</gameList>")
+    changed = 0
+    def blocks_for(rel):
+        """Entrées <game> de ce fichier, que le chemin soit relatif (./x) ou absolu (Skyscraper)."""
+        paths = {"./" + rel, f"{ROMS}/{sysname}/{rel}"}
+        out = []
+        for m in re.finditer(r"[ \t]*<game>(?:(?!</game>).)*?</game>\n?", xml, re.S):
+            pm = re.search(r"<path>(.*?)</path>", m.group(0), re.S)
+            if pm and html.unescape(pm.group(1)).strip() in paths:
+                out.append(m.group(0))
+        return out
+    for rel in files:
+        stem = os.path.splitext(os.path.basename(rel))[0]
+        path = "./" + rel
+        name = pretty(stem)
+        epath = html.escape(path, quote=False)
+        found = blocks_for(rel)
+        if len(found) > 1:                               # doublon : on garde la 1re entrée (la plus complète)
+            for extra in found[1:]:
+                xml = xml.replace(extra, "", 1)
+            changed += 1
+            print(f"[{sysname}] doublon retiré : {stem}")
+        if found:
+            block = found[0]
+            n = re.search(r"<name>(.*?)</name>", block, re.S)
+            old = html.unescape(n.group(1)).strip() if n else ""
+            if old and old != stem and "(" not in old:
+                continue                                 # déjà un vrai nom (scraper ou à la main)
+            if name == stem:
+                continue
+            new = re.sub(r"<name>.*?</name>", lambda _: f"<name>{html.escape(name, quote=False)}</name>", block, count=1, flags=re.S) if n else \
+                block.replace("</path>", f"</path>\n\t\t<name>{html.escape(name, quote=False)}</name>", 1)
+            xml = xml.replace(block, new, 1)
+        else:
+            if name == stem:
+                continue
+            entry = f"\t<game>\n\t\t<path>{epath}</path>\n\t\t<name>{html.escape(name, quote=False)}</name>\n\t</game>\n"
+            xml = xml.replace("</gameList>", entry + "</gameList>", 1)
+        changed += 1
+        print(f"[{sysname}] nom : {stem}  →  {name}")
+    if changed and not DRY:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "w", encoding="utf-8").write(xml)
+
+
+systems = [a for a in sys.argv[1:] if not a.startswith("-")] or sorted(os.listdir(ROMS))
+if not DRY and es_running():
+    print("ES-DE est ouvert : noms non écrits (il réécrirait ses listes en quittant). Images seulement.")
+    NAMES = False
+else:
+    NAMES = True
+for sysname in systems:
+    folder = f"{ROMS}/{sysname}"
+    if not NAMES or sysname in ("desktop", "steam") or sysname.startswith("_") or not os.path.isdir(folder):
+        continue
+    files = []
+    for root, dirs, fs in os.walk(folder):
+        if "noload.txt" in fs:
+            dirs[:] = []
+            continue
+        for f in fs:
+            if not f.startswith(".") and os.path.splitext(f)[1].lower() not in SKIP_EXT:
+                files.append(os.path.relpath(os.path.join(root, f), folder))
+    if files:
+        write_names(sysname, sorted(files))
+
+found = missing = 0
+for sysname in systems:
+    repo = REPOS.get(sysname)
+    folder = f"{ROMS}/{sysname}"
+    if not repo or not os.path.isdir(folder):
+        continue
+    games = []
+    for root, dirs, files in os.walk(folder):
+        if "noload.txt" in files:
+            dirs[:] = []
+            continue
+        for f in files:
+            base, ext = os.path.splitext(f)
+            if ext.lower() in SKIP_EXT or f.startswith("."):
+                continue
+            if not os.path.exists(f"{MEDIA}/{sysname}/covers/{base}.png") and \
+               not os.path.exists(f"{MEDIA}/{sysname}/covers/{base}.jpg"):
+                games.append(base)
+    if not games:
+        continue
+    try:
+        idx = index(repo)
+    except Exception as e:
+        print(f"[{sysname}] index indisponible : {e}")
+        continue
+    KEYMAP = {}
+    for n in idx:
+        KEYMAP.setdefault(norm(n), []).append(n)
+    keys = list(KEYMAP)
+    for game in sorted(set(games)):
+        name = best(game, idx, keys)
+        if not name:
+            print(f"[{sysname}] ✗ {game}")
+            missing += 1
+            continue
+        print(f"[{sysname}] ✓ {game}  ←  {name}")
+        found += 1
+        if DRY:
+            continue
+        for kind in idx[name]:
+            try:
+                fetch(repo, kind, name, f"{MEDIA}/{sysname}/{KINDS[kind]}/{game}.png")
+            except Exception as e:
+                print(f"    {kind} : {e}")
+print(f"{found} jeu(x) trouvé(s), {missing} sans image.")

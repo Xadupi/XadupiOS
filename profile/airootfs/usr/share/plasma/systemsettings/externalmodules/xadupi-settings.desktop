@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Paramètres XadupiOS
+Comment=Tous les réglages XadupiOS : thème, flou, icônes, fond, WireGuard, veille, snapshots, 4G…
+Icon=xadupi-settings
+Exec=/usr/local/bin/xadupi-settings
+X-KDE-System-Settings-Parent-Category=themes
+X-KDE-Weight=1
+Keywords=xadupi;xadupios;paramètres;réglages;

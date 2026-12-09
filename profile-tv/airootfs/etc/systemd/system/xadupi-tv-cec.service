@@ -1,0 +1,12 @@
+[Unit]
+Description=XadupiOS //TV — HDMI-CEC (télécommande TV, veille synchronisée)
+After=systemd-udevd.service
+ConditionPathExists=/etc/xadupi/tv.conf
+
+[Service]
+ExecStart=/usr/local/bin/xadupi-tv-cec
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

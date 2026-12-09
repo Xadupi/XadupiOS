@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><filter id="g" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<g fill="#1ed760" opacity="0.7" filter="url(#g)"><circle cx="32" cy="32" r="26"/></g>
+<g fill="#1ed760"><circle cx="32" cy="32" r="26"/></g>
+<g transform="translate(20,20) scale(1.0)"><circle fill="#1a1006" cx="12" cy="12" r="9.5"/><path stroke="#1ed760" stroke-width="2" stroke-linecap="round" fill="none" d="M6.5,9 Q12,7 17.5,9.6 M7.2,12.4 Q12,10.9 16.6,13 M7.9,15.6 Q11.8,14.6 15.4,16.2"/></g>
+</svg>

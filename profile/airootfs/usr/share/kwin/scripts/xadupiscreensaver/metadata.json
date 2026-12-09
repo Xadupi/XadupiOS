@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "xadupiscreensaver",
+        "Name": "Écran de veille XadupiOS multi-écrans",
+        "Description": "Place chaque fenêtre de l'écran de veille XadupiOS en plein écran sur son écran",
+        "Authors": [{ "Name": "XadupiOS" }],
+        "License": "GPL-3.0",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

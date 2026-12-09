@@ -1,0 +1,33 @@
+#!/bin/sh
+# XadupiOS //TV : bascule entre ES-DE (lanceur par défaut) et le bureau KDE classique.
+#   xadupi-tv-kde kde  -> ferme ES-DE, ouvre le bureau Plasma (taille normale)
+#   xadupi-tv-kde tv   -> revient à l'interface TV et relance ES-DE
+# La session TV exporte les variables « mediacenter » de Plasma Bigscreen (plasma-bigscreen-common-env) :
+# on les retire pour le bureau, sinon Plasma s'ouvre en mode grand écran.
+FLAG="${XDG_RUNTIME_DIR:-/tmp}/xadupi-tv-kde"
+clean_config_dirs() {   # XDG_CONFIG_DIRS sans ~/.config/plasma-bigscreen
+    printf '%s' "${XDG_CONFIG_DIRS:-/etc/xdg}" | tr ':' '\n' | grep -v 'plasma-bigscreen' | paste -sd: -
+}
+case "${1:-kde}" in
+  kde)
+    touch "$FLAG"
+    systemctl --user stop xadupi-tv-launcher.service 2>/dev/null
+    pkill -f ES-DE 2>/dev/null
+    pkill -f plasma-bigscreen-inputhandler 2>/dev/null
+    CD=$(clean_config_dirs)
+    # le reste de la session (lanceur d'applis, dbus) reprend aussi l'environnement normal
+    dbus-update-activation-environment --systemd PLASMA_PLATFORM= QT_FILE_SELECTORS= \
+        PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop KWIN_IM_SHOW_ALWAYS= XDG_CONFIG_DIRS="$CD" 2>/dev/null
+    env -u PLASMA_PLATFORM -u QT_FILE_SELECTORS -u KWIN_IM_SHOW_ALWAYS \
+        PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop XDG_CONFIG_DIRS="$CD" \
+        setsid -f plasmashell --replace -p org.kde.plasma.desktop >/dev/null 2>&1 ;;
+  tv)
+    rm -f "$FLAG"
+    . plasma-bigscreen-common-env
+    dbus-update-activation-environment --systemd PLASMA_PLATFORM QT_FILE_SELECTORS \
+        PLASMA_DEFAULT_SHELL KWIN_IM_SHOW_ALWAYS XDG_CONFIG_DIRS 2>/dev/null
+    QT_QPA_PLATFORM=offscreen setsid -f plasma-bigscreen-inputhandler >/dev/null 2>&1
+    setsid -f plasmashell --replace -p org.kde.plasma.bigscreen >/dev/null 2>&1
+    sleep 3
+    systemctl --user start xadupi-tv-launcher.service ;;
+esac

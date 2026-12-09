@@ -1,0 +1,25 @@
+#!/bin/sh
+# Lancé par getty@tty1 (drop-in xadupi-console.conf) : affiche le tableau de bord
+# (l'écran de veille XadupiOS) sur la console, puis l'invite de connexion.
+TTY="${1:-tty1}"
+# getty ne charge pas la langue : date en français
+[ -f /etc/locale.conf ] && . /etc/locale.conf && export LANG
+CONSOLE_DASHBOARD=1; COLOR=amber
+[ -f /etc/xadupi/console.conf ] && . /etc/xadupi/console.conf
+# Console en UTF-8 + police (au démarrage, la configuration de la console peut
+# passer après nous : on ne compte pas dessus)
+# attendre la fin de l'initialisation des périphériques (carte graphique → console)
+udevadm settle --timeout=15 2>/dev/null; sleep 1
+FONT=ter-v16n; [ -f /etc/vconsole.conf ] && . /etc/vconsole.conf
+setfont "$FONT" -C "/dev/$TTY" 2>/dev/null
+printf '\033%%G' > "/dev/$TTY"
+if [ "$CONSOLE_DASHBOARD" = 1 ] && [ -x /usr/local/bin/xadupi-screensaver ]; then
+    TERM=linux /usr/local/bin/xadupi-vt-palette
+    TERM=linux XADUPI_SS_COLOR="$COLOR" /usr/local/bin/xadupi-screensaver 2>/dev/null
+    printf '\033[0m\033[2J\033[H'
+fi
+# Session live : connexion automatique en root (comme l'ISO Arch)
+if [ -d /run/archiso ]; then
+    exec /sbin/agetty -o '-p -f -- \u' --noissue --autologin root "$TTY" linux
+fi
+exec /sbin/agetty -o '-p -- \u' "$TTY" linux

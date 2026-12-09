@@ -1,0 +1,39 @@
+# XadupiOS — invite en capsule : ● utilisateur   dossier            date
+add_newline = true
+format = """
+[](#1c1c1c)[ ●](bg:#1c1c1c fg:#8cdc5a)$username[   ](bg:#1c1c1c)$directory$git_branch$git_status[](#1c1c1c)$fill[](#1c1c1c)$time[](#1c1c1c)
+$character"""
+
+[fill]
+symbol = " "
+
+[username]
+show_always = true
+style_user = "bg:#1c1c1c fg:#ffb000"
+style_root = "bg:#1c1c1c fg:#ff553c bold"
+format = "[ $user]($style)"
+
+[directory]
+style = "bg:#1c1c1c fg:#8a7a5a"
+format = "[$path]($style)"
+truncation_length = 4
+truncation_symbol = "…/"
+home_symbol = "~"
+
+[git_branch]
+style = "bg:#1c1c1c fg:#e8901a"
+format = "[   $branch]($style)"
+
+[git_status]
+style = "bg:#1c1c1c fg:#ff553c"
+format = "[ $all_status$ahead_behind]($style)"
+
+[time]
+disabled = false
+style = "bg:#1c1c1c fg:#ffb000 italic"
+format = "[ $time ]($style)"
+time_format = "%b %d, %I:%M %P"
+
+[character]
+success_symbol = "[❯](#ffb000)"
+error_symbol = "[❯](#ff553c)"

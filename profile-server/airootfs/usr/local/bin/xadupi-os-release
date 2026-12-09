@@ -1,0 +1,17 @@
+#!/bin/sh
+# Identité de l'OS (édition serveur). Relancé par un hook pacman à chaque mise à
+# jour de "filesystem" (qui réécrit os-release) et de "pacman".
+cat > /usr/lib/os-release <<'REL'
+NAME="XadupiOS"
+PRETTY_NAME="XadupiOS Server"
+ID=xadupios
+ID_LIKE=arch
+VARIANT="Server"
+VARIANT_ID=server
+BUILD_ID=rolling
+ANSI_COLOR="38;2;255;176;0"
+HOME_URL="https://archlinux.org/"
+LOGO=xadupios-server
+REL
+[ -f /etc/pacman.conf ] && sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+exit 0

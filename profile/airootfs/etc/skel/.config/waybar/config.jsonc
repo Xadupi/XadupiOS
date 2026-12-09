@@ -1,0 +1,39 @@
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 34,
+    "margin": "0 10 8 10",
+    "modules-left": ["image#logo", "hyprland/workspaces", "hyprland/window"],
+    "modules-right": ["tray", "pulseaudio", "network", "battery", "clock"],
+
+    "image#logo": {
+        "path": "/usr/share/xadupi/logo-ambre-64.png",
+        "size": 22,
+        "on-click": "wofi --show drun"
+    },
+    "hyprland/workspaces": {
+        "format": "{id}",
+        "persistent-workspaces": { "*": 5 }
+    },
+    "hyprland/window": { "max-length": 60 },
+    "tray": { "spacing": 8 },
+    "pulseaudio": {
+        "format": "VOL {volume}%",
+        "format-muted": "VOL --",
+        "on-click": "pavucontrol"
+    },
+    "network": {
+        "format-wifi": "WIFI {signalStrength}%",
+        "format-ethernet": "NET OK",
+        "format-disconnected": "NET --",
+        "on-click": "kitty nmtui"
+    },
+    "battery": {
+        "format": "BAT {capacity}%",
+        "states": { "warning": 25, "critical": 10 }
+    },
+    "clock": {
+        "format": "{:%H:%M  %d/%m/%Y}",
+        "tooltip-format": "{:%A %d %B %Y}"
+    }
+}

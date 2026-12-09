@@ -1,0 +1,33 @@
+#!/bin/sh
+# Ouvre l'écran de veille en plein écran dans Konsole, une fenêtre par écran
+# (appelé par xadupi-idle après l'inactivité). Le placement est fait par le script
+# KWin « xadupiscreensaver » (titre de fenêtre XADUPI-SS-<n>).
+#   1 écran   : comme l'écran 1 (horloge, processus, cœurs, réseau + logo 3D)
+#   2 écrans+ : écran 1 = horloge, processus, cœurs, réseau + logo 3D ;
+#               écran 2 = journaux + ressources ; écrans suivants = comme l'écran 1 sans logo
+# Ne se lance pas tant qu'une application bloque la mise en veille de l'écran
+# (vidéo, jeu, présentation…) : on attend, la reprise d'activité annule l'attente.
+PIDF="${XDG_RUNTIME_DIR:-/tmp}/xadupi-screensaver.pid"
+[ -f "$HOME/.config/xadupi/screensaver.conf" ] && . "$HOME/.config/xadupi/screensaver.conf"
+[ -f "$PIDF" ] && kill -0 $(head -1 "$PIDF") 2>/dev/null && exit 0
+
+bloque() {   # vrai si une appli empêche l'écran de se mettre en veille (KDE/PowerDevil)
+    [ "$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/PolicyAgent \
+         org.kde.Solid.PowerManagement.PolicyAgent.HasInhibition 4 2>/dev/null)" = true ]
+}
+echo $$ > "$PIDF"            # la reprise d'activité (xadupi-idle) tue ce processus
+while bloque; do sleep 20; done
+
+n=$(kscreen-doctor -j 2>/dev/null | python3 -c 'import json,sys
+try: print(sum(1 for o in json.load(sys.stdin)["outputs"] if o.get("enabled")))
+except Exception: print(1)' 2>/dev/null)
+[ "${n:-0}" -ge 1 ] 2>/dev/null || n=1
+: > "$PIDF"
+i=1
+while [ "$i" -le "$n" ]; do
+    konsole --fullscreen --hide-menubar --hide-toolbars --hide-tabbar --separate \
+            --profile XadupiScreensaver -e env XADUPI_SS_COLOR="${XADUPI_SS_COLOR:-amber}" \
+            /usr/local/bin/xadupi-screensaver --panel "$i" --screens "$n" &
+    echo $! >> "$PIDF"
+    i=$((i + 1))
+done

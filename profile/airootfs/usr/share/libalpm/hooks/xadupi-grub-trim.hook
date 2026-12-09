@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = grub
+Target = memtest86+
+Target = memtest86+-efi
+
+[Action]
+Description = XadupiOS : allègement du menu GRUB
+When = PostTransaction
+Exec = /usr/local/bin/xadupi-grub-trim --update

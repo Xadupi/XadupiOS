@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS
+Description=Logo XadupiOS et barre de progression segmentée
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi
+ScriptFile=/usr/share/plymouth/themes/xadupi/xadupi.script

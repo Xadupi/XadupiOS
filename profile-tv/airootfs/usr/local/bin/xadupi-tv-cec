@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""XadupiOS //TV — HDMI-CEC (Anynet+, Bravia Sync, SimpLink…) via libcec (cec-client).
+ - télécommande de la TV -> touches clavier (flèches, OK, retour, lecture…)
+ - TV éteinte  -> mise en veille du PC          (CEC_SLEEP=1 dans /etc/xadupi/tv.conf)
+ - PC en veille -> TV éteinte ; PC réveillé / démarré -> TV allumée et sur la bonne entrée
+ - TV allumée -> réveil du PC : seulement si l'adaptateur sait réveiller l'USB (Pulse-Eight)
+Nécessite un port HDMI avec CEC : adaptateur USB Pulse-Eight, ou carte graphique / dock
+qui expose /dev/cec* (DisplayPort -> HDMI compatible CEC, certains NUC…)."""
+import os, re, subprocess, sys, time
+
+CONF = {"CEC": "1", "CEC_SLEEP": "1", "CEC_NAME": "XadupiOS TV"}
+try:
+    for l in open("/etc/xadupi/tv.conf"):
+        m = re.match(r"\s*(\w+)=([^#\s]*)", l)
+        if m: CONF[m.group(1)] = m.group(2)
+except OSError:
+    pass
+if CONF["CEC"] != "1":
+    sys.exit(0)
+
+KEYS = {"select": "KEY_ENTER", "up": "KEY_UP", "down": "KEY_DOWN", "left": "KEY_LEFT", "right": "KEY_RIGHT",
+        "exit": "KEY_ESC", "back": "KEY_ESC", "return": "KEY_ESC", "setup menu": "KEY_MENU", "root menu": "KEY_HOMEPAGE",
+        "contents menu": "KEY_MENU", "play": "KEY_PLAYPAUSE", "pause": "KEY_PLAYPAUSE", "stop": "KEY_STOPCD",
+        "rewind": "KEY_REWIND", "fast forward": "KEY_FASTFORWARD", "forward": "KEY_NEXTSONG", "backward": "KEY_PREVIOUSSONG",
+        "channel up": "KEY_PAGEUP", "channel down": "KEY_PAGEDOWN", "F1 (blue)": "KEY_F1", "F2 (red)": "KEY_F2",
+        "F3 (green)": "KEY_F3", "F4 (yellow)": "KEY_F4", "clear": "KEY_BACKSPACE", "display information": "KEY_INFO",
+        **{str(i): f"KEY_{i}" for i in range(10)}}
+
+
+def ui():
+    try:
+        from evdev import UInput, ecodes as e
+        return UInput({e.EV_KEY: [getattr(e, k) for k in set(KEYS.values())]}, name="XadupiOS CEC remote"), e
+    except Exception as x:
+        print("uinput indisponible :", x, flush=True)
+        return None, None
+
+
+def main():
+    dev, e = ui()
+    cmd = ["cec-client", "-t", "p", "-o", CONF["CEC_NAME"][:14], "-d", "31"]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    ready = False
+    last_standby = 0
+    for line in p.stdout:
+        line = line.rstrip()
+        if not ready and ("waiting for input" in line or "CEC client registered" in line):
+            ready = True
+            print("CEC prêt — allumage de la TV et sélection de l'entrée", flush=True)
+            p.stdin.write("on 0\nas\n"); p.stdin.flush()
+            continue
+        if "could not open a connection" in line or "autodetect FAILED" in line:
+            print("aucun adaptateur CEC détecté (voir xadupi-tv-cec --help)", flush=True)
+            p.terminate(); time.sleep(60); return 1
+        m = re.search(r"key pressed: (.+?) \(", line)
+        if m and dev:
+            k = KEYS.get(m.group(1).strip())
+            if k:
+                c = getattr(e, k); dev.write(e.EV_KEY, c, 1); dev.write(e.EV_KEY, c, 0); dev.syn()
+            continue
+        # TV -> standby : diffusion <Standby> (opcode 0x36) venant de la TV (adresse 0),
+        # ou changement d'état d'alimentation signalé par libcec
+        if (re.search(r">> 0[0-9a-f]:36\b", line) or
+                re.search(r"TV \(0\): power status changed from '(on|in transition from standby to on)' to 'standby'", line)):
+            if CONF["CEC_SLEEP"] == "1" and time.time() - last_standby > 30:
+                last_standby = time.time()
+                print("TV éteinte -> mise en veille", flush=True)
+                subprocess.run(["systemctl", "suspend"])
+    return p.wait()
+
+
+if __name__ == "__main__":
+    if "--help" in sys.argv:
+        print(__doc__); sys.exit(0)
+    sys.exit(main())

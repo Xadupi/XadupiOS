@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CANAL+
+Comment=Streaming — CANAL+
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.canalplus.com "CANAL+"
+Icon=xadupi-tv-canalplus
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

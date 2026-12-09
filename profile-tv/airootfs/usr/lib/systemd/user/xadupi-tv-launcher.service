@@ -1,0 +1,18 @@
+[Unit]
+Description=XadupiOS //TV — ES-DE, lanceur par défaut (relancé s'il se ferme)
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
+
+[Service]
+Type=simple
+ExecCondition=/bin/sh -c '. /etc/xadupi/tv.conf; [ "$${GAMES_AT_LOGIN:-1}" = 1 ] && [ "$${TV_MODE:-1}" = 1 ] && [ ! -e "$${XDG_RUNTIME_DIR}/xadupi-tv-kde" ]'
+ExecStartPre=/bin/sleep 4
+ExecStart=/usr/local/bin/xadupi-tv-games
+# ES-DE fermé (Quitter, plantage) -> relancé ; seul « Bureau KDE » l'arrête
+Restart=always
+RestartSec=2
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Ajoute une connexion WireGuard à NetworkManager depuis une config wg-quick (.conf).
+#   xadupi-wireguard               → fenêtre : coller la config ou choisir un fichier
+#   xadupi-wireguard fichier.conf  → importe directement ce fichier (menu de Dolphin)
+set -euo pipefail
+T="WireGuard"
+say() { kdialog --title "$T" "$@" 2>/dev/null || true; }
+
+# Mode sans fenêtre (appli Paramètres) : xadupi-wireguard --import FICHIER NOM [--up] [--auto]
+if [ "${1:-}" = --import ]; then
+    f="$2"; nom=$(printf '%s' "$3" | tr -c 'A-Za-z0-9_-' '_' | cut -c1-15); shift 3
+    grep -q '^\s*\[Interface\]' "$f" && grep -q '^\s*PrivateKey' "$f" \
+        || { echo "Ce n'est pas une configuration WireGuard ([Interface] / PrivateKey manquant)."; exit 1; }
+    [ -n "$nom" ] || { echo "Nom vide."; exit 1; }
+    nmcli -t -f NAME connection show | grep -qx "$nom" && { echo "Une connexion « $nom » existe déjà."; exit 1; }
+    d=$(mktemp -d); install -m600 "$f" "$d/$nom.conf"
+    out=$(nmcli connection import type wireguard file "$d/$nom.conf" 2>&1) || { rm -rf "$d"; echo "$out"; exit 1; }
+    rm -rf "$d"
+    nmcli connection modify "$nom" connection.autoconnect no
+    for o in "$@"; do case "$o" in
+        --auto) nmcli connection modify "$nom" connection.autoconnect yes ;;
+        --up) nmcli connection up "$nom" >/dev/null 2>&1 || { echo "« $nom » ajouté, mais la connexion a échoué."; exit 2; } ;;
+    esac; done
+    echo "Tunnel « $nom » ajouté."; exit 0
+fi
+
+TMPD=$(mktemp -d); trap 'rm -rf "$TMPD"' EXIT
+src="${1:-}"
+if [ -z "$src" ]; then
+    choix=$(kdialog --title "$T" --menu "Ajouter un tunnel WireGuard :" \
+        coller "Coller la configuration" fichier "Choisir un fichier .conf…") || exit 0
+    if [ "$choix" = fichier ]; then
+        src=$(kdialog --title "$T" --getopenfilename "$HOME" "Config WireGuard (*.conf)") || exit 0
+    else
+        conf=$(kdialog --title "$T" --textinputbox \
+            "Colle ici la configuration WireGuard ([Interface] … [Peer] …) :" "" 640 400) || exit 0
+        printf '%s\n' "$conf" > "$TMPD/c.conf"; src="$TMPD/c.conf"
+    fi
+fi
+[ -r "$src" ] || { say --error "Fichier illisible : $src"; exit 1; }
+grep -q '^\s*\[Interface\]' "$src" && grep -q '^\s*PrivateKey' "$src" \
+    || { say --error "Ce n'est pas une configuration WireGuard (il manque [Interface] / PrivateKey)."; exit 1; }
+
+# Nom = nom d'interface (15 caractères max, lettres/chiffres/_-)
+def=$(basename "$src" .conf); [ "$def" = c ] && def=wg0
+def=$(printf '%s' "$def" | tr -c 'A-Za-z0-9_-' '_' | cut -c1-15)
+nom=$(kdialog --title "$T" --inputbox "Nom de la connexion (15 caractères max) :" "$def" 2>/dev/null) || exit 0
+nom=$(printf '%s' "${nom:-$def}" | tr -c 'A-Za-z0-9_-' '_' | cut -c1-15)
+nmcli -t -f NAME connection show | grep -qx "$nom" && { say --error "Une connexion « $nom » existe déjà."; exit 1; }
+
+install -m600 "$src" "$TMPD/$nom.conf"
+if ! out=$(nmcli connection import type wireguard file "$TMPD/$nom.conf" 2>&1); then
+    say --error "Import refusé par NetworkManager :\n$out"; exit 1
+fi
+nmcli connection modify "$nom" connection.autoconnect no
+if kdialog --title "$T" --yesno "Tunnel « $nom » ajouté.\n\nL'activer maintenant ?" 2>/dev/null; then
+    nmcli connection up "$nom" >/dev/null 2>&1 && say --msgbox "« $nom » est connecté." \
+        || say --sorry "« $nom » ajouté mais la connexion a échoué. Vérifie la config dans Réseau."
+fi
+if kdialog --title "$T" --yesno "Activer « $nom » automatiquement au démarrage ?" 2>/dev/null; then
+    nmcli connection modify "$nom" connection.autoconnect yes
+fi

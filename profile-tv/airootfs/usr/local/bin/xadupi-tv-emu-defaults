@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""XadupiOS //TV : réglages « console » des émulateurs autonomes (lancé avant ES-DE par xadupi-tv-games).
+Plein écran au lancement, pas de confirmation pour quitter (le bouton Partage ferme la fenêtre),
+pas de console. Ne touche qu'aux fichiers de config existants, et jamais pendant que l'émulateur tourne
+(il réécrirait sa config en quittant). Idempotent."""
+import configparser, json, os, re, subprocess
+
+H = os.path.expanduser("~")
+
+
+def running(pattern):
+    """pattern = regex sur le NOM du processus (pas la ligne de commande)."""
+    return subprocess.run(["pgrep", "-i", pattern], capture_output=True).returncode == 0
+
+
+def ini_set(path, values, pattern, sep=" = "):
+    """values = {section: {clé: valeur}} ; édition texte (garde l'ordre et les commentaires)."""
+    if not os.path.isfile(path) or running(pattern):
+        return
+    lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    for sec, kv in values.items():
+        try:
+            start = lines.index(f"[{sec}]")
+        except ValueError:
+            lines += ["", f"[{sec}]"]
+            start = len(lines) - 1
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+        for k, v in kv.items():
+            rx = re.compile(rf"^{re.escape(k)}\s*=")
+            idx = next((i for i in range(start + 1, end) if rx.match(lines[i])), None)
+            if idx is None:
+                lines.insert(start + 1, f"{k}{sep}{v}")
+                end += 1
+            else:
+                lines[idx] = f"{k}{sep}{v}"
+    open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
+
+# Ryujinx (Flatpak)
+p = f"{H}/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/Config.json"
+if os.path.isfile(p) and not running("^ryujinx$"):
+    try:
+        c = json.load(open(p))
+        c.update(start_fullscreen=True, show_confirm_exit=False, show_console=False, update_checker_type="Off", game_dirs=[f"{H}/Jeux/switch"], autoload_dirs=[f"{H}/Jeux/switch/MAJ et DLC"])
+        json.dump(c, open(p, "w"), indent=2)
+    except (OSError, ValueError):
+        pass
+
+# Eden (Flatpak) : confirmStop 2 = ne jamais demander
+ini_set(f"{H}/.var/app/dev.eden_emu.eden/config/eden/qt-config.ini",
+        {"UI": {"fullscreen": "true", "fullscreen\\default": "false",
+                "confirmStop": "2", "confirmStop\\default": "false",
+                "confirmClose": "false", "confirmClose\\default": "false",
+                "showConsole": "false", "showConsole\\default": "false"}}, "^eden", sep="=")
+
+# Dolphin (standalone, paquet Arch)
+ini_set(f"{H}/.config/dolphin-emu/Dolphin.ini",
+        {"Display": {"Fullscreen": "True"},
+         "Core": {"WiimoteContinuousScanning": "True"},   # vraie Wiimote : reconnexion pendant le jeu
+         "Interface": {"ConfirmStop": "False", "CursorVisibility": "1"}}, "^dolphin-emu")
+
+
+
+def sdl_gamepad():
+    """Nom SDL de la 1re manette branchée (celui qu'affiche Dolphin), ou None."""
+    try:
+        import ctypes
+        s = ctypes.CDLL("libSDL3.so.0")
+        s.SDL_Init.argtypes = [ctypes.c_uint32]
+        if not s.SDL_Init(0x2000 | 0x200):          # GAMEPAD | JOYSTICK
+            return None
+        n = ctypes.c_int()
+        s.SDL_GetGamepads.restype = ctypes.POINTER(ctypes.c_uint32)
+        s.SDL_GetGamepadNameForID.restype = ctypes.c_char_p
+        ids = s.SDL_GetGamepads(ctypes.byref(n))
+        name = s.SDL_GetGamepadNameForID(ids[0]).decode() if n.value else None
+        s.SDL_Quit()
+        return name
+    except Exception:
+        return None
+
+
+def stick(prefix, side):
+    # Dolphin (SDL) : « Y+ » = stick poussé vers le haut (testé sur la TV, Y- donnait un axe inversé)
+    return {f"{prefix}/Up": f"`{side} Y+`", f"{prefix}/Down": f"`{side} Y-`",
+            f"{prefix}/Left": f"`{side} X-`", f"{prefix}/Right": f"`{side} X+`"}
+
+
+def dpad(prefix):
+    return {f"{prefix}/Up": "`Pad N`", f"{prefix}/Down": "`Pad S`",
+            f"{prefix}/Left": "`Pad W`", f"{prefix}/Right": "`Pad E`"}
+
+
+# Dolphin : manette au lieu du clavier/souris par défaut (seulement si la config est encore celle d'origine)
+DCFG = f"{H}/.config/dolphin-emu"
+if os.path.isdir(DCFG) and not running("^dolphin-emu"):
+    pad = None
+    for f in ("GCPadNew.ini", "WiimoteNew.ini"):
+        p = f"{DCFG}/{f}"
+        first = open(p).read() if os.path.isfile(p) else ""
+        if first and "Device = XInput2/" not in first.split("\n[", 1)[0]:
+            continue                                # déjà réglé (par l'utilisateur ou par nous)
+        pad = pad or sdl_gamepad()
+        if not pad:
+            break
+        dev = f"SDL/0/{pad}"
+        if f == "GCPadNew.ini":
+            m = {"Device": dev, "Buttons/A": "`Button S`", "Buttons/B": "`Button E`", "Buttons/X": "`Button W`",
+                 "Buttons/Y": "`Button N`", "Buttons/Z": "`Shoulder R`", "Buttons/Start": "Start",
+                 "Triggers/L": "`Trigger L`", "Triggers/R": "`Trigger R`",
+                 "Triggers/L-Analog": "`Trigger L`", "Triggers/R-Analog": "`Trigger R`",
+                 **stick("Main Stick", "Left"), **stick("C-Stick", "Right"), **dpad("D-Pad")}
+            sec = "GCPad1"
+        else:                                       # Wiimote + Nunchuk (Mario Kart Wii, la plupart des jeux)
+            m = {"Device": dev, "Source": "1", "Buttons/A": "`Button S`", "Buttons/B": "`Trigger R`",
+                 "Buttons/1": "`Button W`", "Buttons/2": "`Button N`", "Buttons/-": "Back",
+                 "Buttons/+": "Start", "Buttons/Home": "`Thumb R`",
+                 "Shake/X": "`Button E`", "Shake/Y": "`Button E`", "Shake/Z": "`Button E`",
+                 "IR/Up": "`Right Y+`", "IR/Down": "`Right Y-`",      # pointeur : axe Y inversé
+                 "IR/Left": "`Right X-`", "IR/Right": "`Right X+`", **dpad("D-Pad"), "Extension": "Nunchuk",
+                 "Nunchuk/Buttons/C": "`Shoulder L`", "Nunchuk/Buttons/Z": "`Trigger L`",
+                 "Nunchuk/Stick/Up": "`Left Y+`", "Nunchuk/Stick/Down": "`Left Y-`",   # axe Y inversé
+                 "Nunchuk/Stick/Left": "`Left X-`", "Nunchuk/Stick/Right": "`Left X+`"}
+            sec = "Wiimote1"
+        body = "\n".join(f"{k} = {v}" for k, v in m.items())
+        rest = first.split("\n[", 1)[1] if "\n[" in first else ""
+        open(p, "w").write(f"[{sec}]\n{body}\n" + (f"[{rest}" if rest else ""))
+
+# ES-DE : émulateur par défaut d'un système (s'il n'a pas déjà été choisi dans ES-DE)
+# (lancé avant ES-DE, qui réécrit ses gamelists ; Skyscraper conserve cette balise)
+ES_DEFAULTS = {"gc": "Dolphin (Standalone)", "wii": "Dolphin (Standalone)",
+               "nds": "melonDS", "n3ds": "Azahar (Standalone)"}   # cœurs « melonDS DS » et azahar_libretro absents
+if not running("^es-de$"):
+    for sys, label in ES_DEFAULTS.items():
+        p = f"{H}/ES-DE/gamelists/{sys}/gamelist.xml"
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        xml = open(p).read() if os.path.isfile(p) else '<?xml version="1.0"?>\n<gameList>\n</gameList>\n'
+        if "<alternativeEmulator>" in xml:
+            continue
+        tag = f"<alternativeEmulator>\n  <label>{label}</label>\n</alternativeEmulator>\n"
+        xml = xml.replace("<gameList>", tag + "<gameList>", 1) if "<gameList>" in xml else xml + tag
+        open(p, "w").write(xml)
+
+# PPSSPP
+ini_set(f"{H}/.config/ppsspp/PSP/SYSTEM/ppsspp.ini",
+        {"Graphics": {"FullScreen": "True"}, "General": {"ConfirmOnQuit": "False"}}, "^ppsspp")
+
+
+# ---------- Français + plein écran (langue de l'interface ET de la console émulée) ----------
+# Ryujinx : interface en français, Switch en français/Europe
+p = f"{H}/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/Config.json"
+if os.path.isfile(p) and not running("^ryujinx$"):
+    try:
+        c = json.load(open(p))
+        c.update(language_code="fr_FR", system_language="French", system_region="Europe")
+        json.dump(c, open(p, "w"), indent=2)
+    except (OSError, ValueError):
+        pass
+# Eden : interface fr, Switch en français (language_index 2 = Français), région Europe (2)
+ini_set(f"{H}/.var/app/dev.eden_emu.eden/config/eden/qt-config.ini",
+        {"UI": {"language": "fr"},
+         "System": {"language_index": "2", "language_index\\default": "false",
+                    "region_index": "2", "region_index\\default": "false"}}, "^eden", sep="=")
+# Azahar (3DS) : interface fr, plein écran
+ini_set(f"{H}/.var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini",
+        {"UI": {"language": "fr", "fullscreen": "true", "fullscreen\\default": "false",
+                "confirmClose": "false", "confirmClose\\default": "false"}}, "^azahar", sep="=")
+def azahar_lang_fr():
+    """Langue de la 3DS émulée = français (bloc 0x000A0002 de la sauvegarde de config système)."""
+    import glob, struct
+    for p in glob.glob(f"{H}/.var/app/org.azahar_emu.Azahar/data/azahar-emu/nand/data/*/sysdata/00010017/00000000/config"):
+        b = bytearray(open(p, "rb").read())
+        n = struct.unpack_from("<H", b, 0)[0]
+        for i in range(n):
+            bid, _, size, _ = struct.unpack_from("<IIHH", b, 4 + i * 12)
+            if bid == 0x000A0002 and size == 1 and b[4 + i * 12 + 4] != 2:
+                b[4 + i * 12 + 4] = 2               # 2 = français
+                open(p, "wb").write(b)
+if not running("^azahar"):
+    try: azahar_lang_fr()
+    except (OSError, ValueError, IndexError): pass
+# Dolphin : interface fr, GameCube en français (2)
+ini_set(f"{H}/.config/dolphin-emu/Dolphin.ini",
+        {"Interface": {"LanguageCode": "fr"}, "Core": {"SelectedLanguage": "2"}}, "^dolphin-emu")
+# Dolphin : Wii en français (octet IPL.LNG du SYSCONF, 3 = français)
+def wii_lang_fr():
+    p = f"{H}/.local/share/dolphin-emu/Wii/shared2/sys/SYSCONF"
+    b = bytearray(open(p, "rb").read())
+    i = b.find(b"IPL.LNG")
+    if i >= 0 and b[i + 7] != 3:
+        b[i + 7] = 3
+        open(p, "wb").write(b)
+if not running("^dolphin-emu"):
+    try: wii_lang_fr()
+    except OSError: pass
+# PPSSPP : interface + PSP en français
+ini_set(f"{H}/.config/ppsspp/PSP/SYSTEM/ppsspp.ini",
+        {"General": {"Language": "fr_FR"}, "SystemParam": {"Language": "2"}}, "^ppsspp")
+# PCSX2 : interface fr, plein écran
+ini_set(f"{H}/.var/app/net.pcsx2.PCSX2/config/PCSX2/inis/PCSX2.ini",
+        {"UI": {"Language": "fr-FR", "StartFullscreen": "true", "ConfirmShutdown": "false"}}, "^pcsx2")
+# DuckStation : interface fr, plein écran
+ini_set(f"{H}/.var/app/org.duckstation.DuckStation/config/duckstation/settings.ini",
+        {"Main": {"Language": "fr", "StartFullscreen": "true", "ConfirmPowerOff": "false"}}, "^duckstation")
+# RPCS3 : PS3 en français, jeu en plein écran
+p = f"{H}/.var/app/net.rpcs3.RPCS3/config/rpcs3/config.yml"
+if os.path.isfile(p) and not running("^rpcs3"):
+    t = open(p).read()
+    t2 = re.sub(r"(?m)^(\s+Language:).*$", r"\1 French", t)
+    if t2 != t: open(p, "w").write(t2)
+ini_set(f"{H}/.var/app/net.rpcs3.RPCS3/config/rpcs3/GuiConfigs/CurrentSettings.ini",
+        {"Meta": {"startGameFullscreen": "true", "confirmationBoxExitGame": "false"}}, "^rpcs3", sep="=")
+# Cemu : Wii U en français (console_language 2), plein écran
+p = f"{H}/.var/app/info.cemu.Cemu/config/Cemu/settings.xml"
+if os.path.isfile(p) and not running("^cemu"):
+    t = open(p).read()
+    t2 = re.sub(r"<console_language>\d+</console_language>", "<console_language>2</console_language>", t)
+    t2 = re.sub(r"<fullscreen>\w+</fullscreen>", "<fullscreen>true</fullscreen>", t2)
+    if t2 != t: open(p, "w").write(t2)
+# Les autres (PCSX2, DuckStation, Cemu, mGBA, Mupen64Plus…) reçoivent déjà le plein écran
+# par la commande de lancement d'ES-DE ; RetroArch est préréglé dans etc/skel.

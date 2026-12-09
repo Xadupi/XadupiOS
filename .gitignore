@@ -1,0 +1,7 @@
+out/
+cache/
+diag/
+*.log
+__pycache__/
+# Notes de travail internes (IP du réseau local, etc.)
+CLAUDE.md

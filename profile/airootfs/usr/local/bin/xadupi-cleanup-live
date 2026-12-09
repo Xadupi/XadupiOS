@@ -1,0 +1,60 @@
+#!/bin/sh
+/usr/local/bin/xadupi-wwan
+# pacman en couleur
+sed -i -e "s/^#Color/Color/" -e "/^Color/{n;/ILoveCandy/!s/^/ILoveCandy\n/}" /etc/pacman.conf
+# Lancé par Calamares DANS le système installé : retire tout ce qui ne sert qu'au live.
+set -u
+S=/etc/systemd/system
+rm -f /etc/sddm.conf.d/autologin.conf \
+      $S/getty@tty1.service.d/autologin.conf \
+      $S/multi-user.target.wants/xadupi-live-setup.service \
+      $S/multi-user.target.wants/pacman-init.service \
+      $S/multi-user.target.wants/choose-mirror.service \
+      $S/multi-user.target.wants/livecd-*.service \
+      $S/pacman-init.service $S/choose-mirror.service $S/livecd-*.service \
+      /etc/systemd/journald.conf.d/volatile-storage.conf \
+      /etc/systemd/logind.conf.d/do-not-suspend.conf \
+      /etc/ssh/sshd_config.d/10-archiso.conf \
+      /etc/mkinitcpio.conf.d/archiso.conf \
+      /etc/mkinitcpio.d/linux.preset \
+      /root/.automated_script.sh /root/.zlogin \
+      /usr/share/applications/xadupi-install.desktop \
+      $S/xadupi-live-setup.service
+# Unités propres au live d'archiso : le tmpfs sur /etc/pacman.d/gnupg cacherait
+# le trousseau de clés du disque (=> mises à jour impossibles), cloud-init, etc.
+rm -f $S/etc-pacman.d-gnupg.mount $S/*.wants/etc-pacman.d-gnupg.mount
+rm -rf $S/cloud-init.target.wants $S/systemd-networkd-wait-online.service.d
+rmdir $S/getty@tty1.service.d 2>/dev/null || true
+
+# initramfs "normal" (sans les hooks archiso) + noyau dans /boot
+install -Dm644 /etc/xadupi/linux-lts.preset /etc/mkinitcpio.d/linux-lts.preset
+for k in /usr/lib/modules/*/vmlinuz; do
+    [ "$(cat "$(dirname "$k")/pkgbase" 2>/dev/null)" = linux-lts ] && install -Dm644 "$k" /boot/vmlinuz-linux-lts
+done
+
+# GRUB à nos couleurs
+sed -i -e 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="XadupiOS"/' \
+       -e 's/^#\?GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' /etc/default/grub
+/usr/local/bin/xadupi-os-release
+/usr/local/bin/xadupi-grub-trim   # menu GRUB allégé
+# empreinte pour sudo et les dialogues admin (pas sur un serveur sans fprintd)
+[ -e /usr/lib/security/pam_fprintd.so ] && { /usr/local/bin/xadupi-auth-pam || true; }
+
+# Mises à jour : le trousseau de clés du live n'existe qu'en mémoire (créé au
+# démarrage), il n'est pas copié sur le disque. Sans lui, pacman refuserait
+# toutes les mises à jour (signatures invérifiables). On le recrée ici.
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init
+pacman-key --populate archlinux
+# Choix automatique des miroirs les plus rapides (une fois par semaine)
+mkdir -p /etc/xdg/reflector
+cat > /etc/xdg/reflector/reflector.conf <<'CONF'
+--save /etc/pacman.d/mirrorlist
+--protocol https
+--latest 20
+--sort rate
+CONF
+# Flathub (applis Flatpak, visibles dans Discover)
+command -v flatpak >/dev/null && flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+systemctl enable reflector.timer archlinux-keyring-wkd-sync.timer 2>/dev/null || true
+exit 0

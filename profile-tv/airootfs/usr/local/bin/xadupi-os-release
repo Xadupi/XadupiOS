@@ -1,0 +1,17 @@
+#!/bin/sh
+# Identité de l'OS (édition TV). Relancé par un hook pacman à chaque mise à
+# jour de "filesystem" (qui réécrit os-release) et de "pacman".
+cat > /usr/lib/os-release <<'REL'
+NAME="XadupiOS"
+PRETTY_NAME="XadupiOS //TV"
+ID=xadupios
+ID_LIKE=arch
+VARIANT="TV"
+VARIANT_ID=tv
+BUILD_ID=rolling
+ANSI_COLOR="38;2;255;176;0"
+HOME_URL="https://archlinux.org/"
+LOGO=xadupios-tv
+REL
+[ -f /etc/pacman.conf ] && sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+exit 0

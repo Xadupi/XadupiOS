@@ -1,0 +1,5 @@
+{
+  "logo": { "source": "/usr/share/xadupi/logo.txt", "color": { "1": "38;2;255;176;0" } },
+  "display": { "color": { "keys": "38;2;255;176;0" } },
+  "modules": [ "title", "separator", "os", "kernel", "uptime", "packages", "de", "cpu", "gpu", "memory", "disk", "gamepad", "break", "colors" ]
+}

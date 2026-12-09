@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=france.tv
+Comment=Streaming — france.tv
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.france.tv "france.tv"
+Icon=xadupi-tv-francetv
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

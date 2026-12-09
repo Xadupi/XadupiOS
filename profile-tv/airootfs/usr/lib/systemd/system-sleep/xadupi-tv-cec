@@ -1,0 +1,10 @@
+#!/bin/sh
+# PC en veille -> TV en veille ; réveil -> TV allumée sur la bonne entrée (via le service, relancé)
+. /etc/xadupi/tv.conf 2>/dev/null
+[ "${CEC:-1}" = 1 ] || exit 0
+case "$1" in
+  pre)  systemctl stop xadupi-tv-cec.service
+        echo "standby 0" | timeout 8 cec-client -s -d 1 >/dev/null 2>&1 ;;
+  post) systemctl restart xadupi-tv-cec.service ;;   # au démarrage, le service envoie « on 0 » + « as »
+esac
+exit 0

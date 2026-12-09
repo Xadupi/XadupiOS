@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=XadupiOS - premier démarrage
+Exec=/usr/local/bin/xadupi-firstlogin
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

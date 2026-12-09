@@ -1,0 +1,8 @@
+/* XadupiOS : sélection ambre dans les listes de Calamares */
+QListView::item:selected, QTreeView::item:selected, QListWidget::item:selected {
+    background-color: #ffb000;
+    color: #0a0a0a;
+}
+QListView::item:hover, QListWidget::item:hover {
+    background-color: #3a2a00;
+}

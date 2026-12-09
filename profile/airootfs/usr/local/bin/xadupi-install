@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lance Calamares en root depuis la session live (Wayland ou X11).
+# Image du système : sur la clé, ou en RAM si le live a démarré avec « copytoram ».
+for src in /run/archiso/copytoram/airootfs.sfs /run/archiso/bootmnt/arch/x86_64/airootfs.sfs; do
+    if [ -f "$src" ]; then
+        sudo sed -i "s|^\(\s*- source:\).*|\1 \"$src\"|" /etc/calamares/modules/unpackfs.conf
+        break
+    fi
+done
+exec sudo -E env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+    DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" calamares -D6 "$@"

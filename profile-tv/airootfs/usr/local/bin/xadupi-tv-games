@@ -1,0 +1,44 @@
+#!/bin/sh
+# XadupiOS //TV : interface Jeux = ES-DE, thème XMB Menu (style PSP).
+# Jeux : ~/Jeux/<console>/ ; catégories « Bureau » (applis) et « Steam » générées par xadupi-tv-es-sync.
+# Journal : ~/.cache/xadupi-tv/es-de.log
+LOG="$HOME/.cache/xadupi-tv/es-de.log"; mkdir -p "${LOG%/*}"
+APP=/opt/es-de/ES-DE.AppImage
+if [ ! -x "$APP" ]; then
+    APP="$HOME/.local/share/xadupi-tv/ES-DE.AppImage"
+    if [ ! -x "$APP" ]; then
+        mkdir -p "${APP%/*}"
+        curl -fL -o "$APP.part" https://packages.es-de.org/release/3.5.0/ES-DE_x64.AppImage \
+            && mv "$APP.part" "$APP" && chmod +x "$APP" || { echo "téléchargement ES-DE impossible" >>"$LOG"; exit 1; }
+    fi
+fi
+
+CFG="$HOME/ES-DE"
+mkdir -p "$HOME/Jeux" "$CFG/settings" "$CFG/custom_systems" "$CFG/themes"
+# thème XMB fourni par le système
+for t in /usr/share/xadupi/es-de/themes/*/; do
+    [ -d "$t" ] && [ ! -e "$CFG/themes/$(basename "$t")" ] && ln -s "${t%/}" "$CFG/themes/$(basename "$t")"
+done
+if [ ! -f "$CFG/settings/es_settings.xml" ]; then
+    cat > "$CFG/settings/es_settings.xml" <<X
+<?xml version="1.0"?>
+<string name="ROMDirectory" value="$HOME/Jeux" />
+<string name="Theme" value="xmb-menu-es-de" />
+<string name="ApplicationLanguage" value="automatic" />
+<bool name="ShowQuitMenu" value="true" />
+<bool name="PopulateCollections" value="true" />
+<bool name="ScraperRegionFallback" value="true" />
+X
+fi
+xadupi-tv-emu-defaults >>"$LOG" 2>&1   # plein écran, pas de confirmation pour quitter
+cp -f /usr/share/xadupi/es-de/es_find_rules.xml "$CFG/custom_systems/es_find_rules.xml"
+# raccourcis Bureau (applis, streaming) et Steam
+xadupi-tv-es-sync >>"$LOG" 2>&1
+# dossiers des principales consoles (ES-DE crée le reste via « Créer les dossiers ROM »)
+for d in desktop steam switch wiiu wii gc n64 snes nes n3ds nds gba gbc gb ps4 ps3 ps2 psx psp \
+         xbox dreamcast saturn megadrive mastersystem arcade mame amiga c64 atarist msx dos scummvm; do
+    mkdir -p "$HOME/Jeux/$d"
+done
+export APPIMAGE_EXTRACT_AND_RUN=${APPIMAGE_EXTRACT_AND_RUN:-0}
+[ -e /dev/fuse ] || export APPIMAGE_EXTRACT_AND_RUN=1
+exec "$APP" "$@" >>"$LOG" 2>&1

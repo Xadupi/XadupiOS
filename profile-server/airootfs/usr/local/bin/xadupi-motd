@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Panneau STATUS affiché à l'ouverture du shell (style écran de veille XadupiOS)."""
+import locale, os, shutil, socket, subprocess, time
+try: locale.setlocale(locale.LC_ALL, "")
+except locale.Error: pass
+VT = os.environ.get("TERM") == "linux" or bool(os.environ.get("XADUPI_VT"))
+A, D, H, W, R, X = ("\033[38;2;255;176;0m", "\033[38;2;150;100;0m", "\033[38;2;255;220;140m",
+                    "\033[38;2;236;226;208m", "\033[38;2;255;80;60m", "\033[0m")
+if VT: A, D, H, W, R = "\033[0;32m", "\033[0;34m", "\033[0;33m", "\033[0;37m", "\033[0;31m"
+# cadre : trait double, simple sur la console (tmux y remplace le double par +-|)
+TL, TR, BL, BR, HZ, VL = ("┌", "┐", "└", "┘", "─", "│") if VT else ("╔", "╗", "╚", "╝", "═", "║")
+cols = min(shutil.get_terminal_size((80, 24)).columns, 78)
+
+def bar(p, n=24):
+    f = int(n * p / 100)
+    return (R if p >= 90 else A) + "█" * f + D + "░" * (n - f) + X
+
+def sh(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=3).stdout.strip()
+    except Exception: return ""
+
+mem = dict(l.split(":", 1) for l in open("/proc/meminfo"))
+kb = lambda k: int(mem[k].split()[0])
+ram = 100 * (kb("MemTotal") - kb("MemAvailable")) / kb("MemTotal")
+du = shutil.disk_usage("/"); disk = 100 * du.used / du.total
+up = int(float(open("/proc/uptime").read().split()[0]))
+ips = [l.split()[3].split("/")[0] for l in sh("ip", "-4", "-o", "addr", "show", "scope", "global").splitlines()][:3]
+failed = [l.split()[0] for l in sh("systemctl", "--failed", "--plain", "--no-legend").splitlines() if l]
+load = open("/proc/loadavg").read().split()[:3]
+
+def strip(t):
+    for c in (A, D, H, W, R, X): t = t.replace(c, "")
+    return t
+
+# mini-logo XadupiOS Server : baie de 3 unités, voyants allumés selon l'état
+SLOT, ON, OFF = ("::::", "■", "·") if VT else ("▪▪▪▪", "●", "○")   # police console limitée
+RACK = [f"{D}[{A}{SLOT}{X}  {H}{ON} {ON}{D}]{X}", f"{D}[{A}{SLOT}{X}  {H}{ON} {ON}{D}]{X}",
+        f"{D}[{A}{SLOT}{X}  {(R if failed else H)}{ON} {(R if failed else D)}{ON if failed else OFF}{D}]{X}"]
+rack_i = [0]
+
+def line(txt="", rack=False):
+    right = RACK[rack_i[0]] if rack and rack_i[0] < len(RACK) and cols >= 70 else ""
+    if right: rack_i[0] += 1
+    pad = cols - 4 - len(strip(txt)) - len(strip(right))
+    print(f"{D}{VL}{X} {txt}{' ' * max(0, pad)}{right} {D}{VL}{X}")
+
+title = " XADUPIOS//SERVER ── STATUS "
+print(f"{D}{TL}{HZ}{A}{title}{D}{HZ * (cols - 3 - len(title))}{TR}{X}")
+line(f"{H}{socket.gethostname()}{X}  {W}{time.strftime('%A %d %B %Y  %H:%M')}{X}")
+line()
+line(f"{A}RAM    {X}{bar(ram)} {W}{ram:5.1f} %{X}", rack=True)
+line(f"{A}DISQUE {X}{bar(disk)} {W}{disk:5.1f} %  ({du.free // 2**30} Gio libres){X}", rack=True)
+line(f"{A}CHARGE {X}{W}{' '.join(load)}{X}    {A}UPTIME {X}{W}{up // 86400} j {up % 86400 // 3600} h {up % 3600 // 60} min{X}", rack=True)
+line(f"{A}IP     {X}{W}{'  '.join(ips) or 'aucune'}{X}")
+if failed:
+    line(f"{R}ERREUR {X}{W}{len(failed)} service(s) en échec : {' '.join(failed)[:cols - 30]}{X}")
+else:
+    line(f"{A}ÉTAT   {X}{H}NOMINAL{X} {W}— tous les services fonctionnent{X}")
+print(f"{D}{BL}{HZ * (cols - 2)}{BR}{X}")
+print(f"{D}  veille{X} {W}tableau de bord{X}   {D}xadupi-tools{X} {W}ajouter des outils{X}   {D}nmtui{X} {W}réseau{X}")

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spotify
+Comment=Streaming — Spotify
+Exec=/usr/local/bin/xadupi-tv-web drm https://open.spotify.com "Spotify"
+Icon=xadupi-tv-spotify
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

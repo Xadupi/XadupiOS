@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Plex
+Comment=Streaming — Plex
+Exec=/usr/local/bin/xadupi-tv-web tv https://app.plex.tv "Plex"
+Icon=xadupi-tv-plex
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

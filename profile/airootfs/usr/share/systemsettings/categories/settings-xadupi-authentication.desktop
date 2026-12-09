@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=xadupi-authentication
+X-KDE-System-Settings-Parent-Category=security-privacy
+X-KDE-Weight=5
+Icon=preferences-desktop-user-password
+Name=Authentification
+Name[fr]=Authentification
+Comment=Visage, empreinte

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reconnaissance faciale
+Comment=Activer ou retirer le déverrouillage par le visage (caméra IR)
+Icon=preferences-desktop-user-password
+Exec=/usr/local/bin/xadupi-face-gui
+Categories=Settings;Security;Qt;KDE;
+Keywords=visage;howdy;caméra;infrarouge;déverrouillage;

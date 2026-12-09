@@ -1,0 +1,4 @@
+# Adaptateur USB-CEC Pulse-Eight : accès et réveil du PC quand la TV s'allume
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2548", ATTRS{idProduct}=="100[12]", MODE="0660", GROUP="uucp", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="2548", ATTR{idProduct}=="100[12]", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
+KERNEL=="cec[0-9]*", MODE="0660", TAG+="uaccess"

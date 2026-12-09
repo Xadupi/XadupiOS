@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disney+
+Comment=Streaming — Disney+
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.disneyplus.com/fr-fr/home "Disney+"
+Icon=xadupi-tv-disneyplus
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

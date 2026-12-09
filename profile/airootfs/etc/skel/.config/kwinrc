@@ -1,0 +1,5 @@
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__XadupiTerminal
+ButtonsOnLeft=
+ButtonsOnRight=IAX

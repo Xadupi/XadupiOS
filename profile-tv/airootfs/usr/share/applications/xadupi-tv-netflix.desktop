@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Netflix
+Comment=Streaming — Netflix
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.netflix.com/browse "Netflix"
+Icon=xadupi-tv-netflix
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

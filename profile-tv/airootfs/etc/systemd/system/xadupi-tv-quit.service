@@ -1,0 +1,10 @@
+[Unit]
+Description=XadupiOS //TV : bouton Partage de la manette Xbox = quitter le jeu (retour à ES-DE)
+
+[Service]
+ExecStart=/usr/local/bin/xadupi-tv-quit
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

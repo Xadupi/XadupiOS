@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Thème XadupiOS complet : couleurs, décoration, widgets Kvantum, terminaux.
+#   xadupi-theme [Ambre|Phosphore|Glace|Cobalt|Neon|Alerte|Mono]   (sans argument : fenêtre de choix)
+#   xadupi-theme --sync     aligne Kvantum/terminaux sur le jeu de couleurs KDE actuel
+#                           (lancé automatiquement quand on choisit un thème global XadupiOS)
+#   xadupi-theme --watch    surveille les changements (service de session)
+#   xadupi-theme --icons    choix du pack d'icônes
+T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono)
+
+apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
+    local n="$1" s=XadupiTerminal
+    [ "$n" = Ambre ] || s="XadupiTerminal$n"
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
+    local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
+    kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
+    local k="$HOME/.config/kitty"
+    if [ -f "/usr/share/xadupi/terminal/kitty-$n.conf" ] && [ -d "$k" ]; then
+        cp "/usr/share/xadupi/terminal/kitty-$n.conf" "$k/xadupi-theme.conf"
+        grep -q '^include xadupi-theme.conf' "$k/kitty.conf" 2>/dev/null || \
+            printf "\n# Couleurs d'accent du thème choisi (xadupi-theme)\ninclude xadupi-theme.conf\n" >> "$k/kitty.conf"
+        pkill -USR1 -x kitty 2>/dev/null || true
+    fi
+    local ks=XadupiAmber; [ "$n" = Ambre ] || ks="XadupiAmber$n"
+    for p in "$HOME/.local/share/konsole/Xadupi.profile" "$HOME/.local/share/konsole/XadupiScreensaver.profile"; do
+        [ -f "$p" ] && kwriteconfig6 --file "$p" --group Appearance --key ColorScheme "$ks"
+    done
+    qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+    # Les menus du bureau et de la barre (plasmashell) ne relisent Kvantum qu'au redémarrage
+    if [ "$old" != "$s" ] && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
+        systemctl --user restart plasma-plasmashell 2>/dev/null || true
+    fi
+}
+
+current() {   # variante du jeu de couleurs KDE actif (vide si ce n'est pas un thème Xadupi)
+    local c; c=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)
+    case "$c" in XadupiTerminal) echo Ambre ;; XadupiTerminal*) echo "${c#XadupiTerminal}" ;; esac
+}
+
+case "${1:-}" in
+  --icons)
+    i="${2:-}"
+    [ -n "$i" ] || i=$(kdialog --title "Icônes XadupiOS" --radiolist "Pack d'icônes :" \
+        Xadupi "Xadupi (néon, une icône par appli)" on \
+        Xadupi-Slot "Slot Dark + logo et alertes Xadupi" off) || exit 0
+    /usr/lib/plasma-changeicons "$i"
+    systemctl --user restart plasma-plasmashell 2>/dev/null || true
+    exit 0 ;;
+  --sync)
+    n=$(current); [ -n "$n" ] || exit 0
+    kv=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
+    want=XadupiTerminal; [ "$n" = Ambre ] || want="XadupiTerminal$n"
+    ks=XadupiAmber; [ "$n" = Ambre ] || ks="XadupiAmber$n"
+    kc=$(kreadconfig6 --file "$HOME/.local/share/konsole/Xadupi.profile" --group Appearance --key ColorScheme 2>/dev/null)
+    [ "$kv" = "$want" ] && { [ "$kc" = "$ks" ] || [ ! -f "$HOME/.local/share/konsole/Xadupi.profile" ]; } \
+        && [ "${2:-}" != --force ] && exit 0
+    apply_extras "$n"; exit 0 ;;
+  --watch)
+    command -v inotifywait >/dev/null || exit 0
+    "$0" --sync
+    while inotifywait -qq -e close_write,moved_to --include 'kdeglobals$' "$HOME/.config"; do
+        sleep 1; "$0" --sync
+    done ;;
+esac
+
+n="${1:-}"
+if [ -z "$n" ]; then
+  n=$(kdialog --title "Thème XadupiOS" --radiolist "Couleur du thème :" \
+      Ambre "Ambre (origine)" on Phosphore "Vert phosphore" off Glace "Cyan glacé" off \
+      Cobalt "Bleu cobalt" off Neon "Magenta néon" off Alerte "Rouge alerte" off \
+      Mono "Gris monochrome" off) || exit 0
+fi
+[[ " ${T[*]} " == *" $n "* ]] || { echo "Thèmes : ${T[*]}"; exit 1; }
+s=XadupiTerminal; [ "$n" = Ambre ] || s="XadupiTerminal$n"
+plasma-apply-colorscheme "$s"
+apply_extras "$n"
+echo "Thème $n appliqué (les applis déjà ouvertes changeront de widgets au redémarrage)."

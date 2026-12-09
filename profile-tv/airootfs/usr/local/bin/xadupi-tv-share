@@ -1,0 +1,76 @@
+#!/bin/sh
+# XadupiOS //TV : partage réseau « Jeux » (SMB) = ~/Jeux de l'utilisateur principal.
+# Depuis Windows : \\xadupios-tv\Jeux   ·  Linux/Mac : smb://xadupios-tv.local/Jeux
+# Compte : SHARE_USER / SHARE_PASSWORD de /etc/xadupi/tv.conf (jeux / jeux par défaut).
+# Les fichiers copiés appartiennent à l'utilisateur de la TV (force user).
+set -u
+. /etc/xadupi/tv.conf 2>/dev/null
+[ "${SHARE:-1}" = 1 ] || exit 0
+SU=${SHARE_USER:-jeux}; SP=${SHARE_PASSWORD:-jeux}
+# utilisateur principal = premier compte humain (uid >= 1000)
+OWNER=$(awk -F: '$3>=1000 && $3<60000 && $7!~/nologin|false/ {print $1; exit}' /etc/passwd)
+[ -n "$OWNER" ] || exit 0
+HOMEDIR=$(getent passwd "$OWNER" | cut -d: -f6)
+install -d -o "$OWNER" -g "$OWNER" "$HOMEDIR/Jeux" "$HOMEDIR/Documents"
+# dossiers des consoles visibles dans le partage dès le démarrage (même liste que xadupi-tv-games)
+for d in desktop steam switch wiiu wii gc n64 snes nes n3ds nds gba gbc gb ps4 ps3 ps2 psx psp \
+         xbox dreamcast saturn megadrive mastersystem arcade mame amiga c64 atarist msx dos scummvm; do
+    install -d -o "$OWNER" -g "$OWNER" "$HOMEDIR/Jeux/$d"
+done
+# clés Switch de Ryujinx (Flatpak) : prod.keys / title.keys / firmware -> \\xadupios-tv\Ryujinx
+RYU="$HOMEDIR/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx"
+for p in "$HOMEDIR/.var" "$HOMEDIR/.var/app" "${RYU%/config/Ryujinx}" "${RYU%/Ryujinx}" "$RYU" "$RYU/system"; do
+    install -d -o "$OWNER" -g "$OWNER" "$p"
+done
+id "$SU" >/dev/null 2>&1 || useradd -r -M -s /usr/bin/nologin "$SU"
+mkdir -p /etc/samba /var/lib/samba/private
+cat > /etc/samba/smb.conf <<CONF
+# Généré par xadupi-tv-share (modifier /etc/xadupi/tv.conf, pas ce fichier)
+[global]
+   workgroup = WORKGROUP
+   server string = XadupiOS TV
+   netbios name = XADUPIOS-TV
+   server role = standalone server
+   map to guest = never
+   server min protocol = SMB2_10
+   disable netbios = no
+   load printers = no
+   printcap name = /dev/null
+   vfs objects = fruit streams_xattr
+   fruit:metadata = stream
+
+[Jeux]
+   comment = Jeux et ROMs XadupiOS TV (un dossier par console)
+   path = $HOMEDIR/Jeux
+   valid users = $SU $OWNER
+   force user = $OWNER
+   force group = $OWNER
+   read only = no
+   browseable = yes
+   create mask = 0664
+   directory mask = 0775
+
+[Ryujinx]
+   comment = Clés Switch pour Ryujinx (prod.keys, title.keys)
+   path = $RYU/system
+   valid users = $SU $OWNER
+   force user = $OWNER
+   force group = $OWNER
+   read only = no
+   browseable = yes
+   create mask = 0644
+   directory mask = 0755
+[Documents]
+   comment = Documents de XadupiOS TV
+   path = $HOMEDIR/Documents
+   valid users = $SU $OWNER
+   force user = $OWNER
+   force group = $OWNER
+   read only = no
+   browseable = yes
+   create mask = 0664
+   directory mask = 0775
+CONF
+printf '%s\n%s\n' "$SP" "$SP" | smbpasswd -s -a "$SU" >/dev/null
+smbpasswd -e "$SU" >/dev/null 2>&1
+exit 0

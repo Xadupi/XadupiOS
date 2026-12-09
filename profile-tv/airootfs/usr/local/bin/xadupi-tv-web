@@ -1,0 +1,31 @@
+#!/bin/sh
+# Lance un service de streaming en plein écran, façon appli TV.
+#   xadupi-tv-web drm URL   Firefox en mode kiosque (DRM Widevine : Netflix, Disney+, Prime…)
+#   xadupi-tv-web tv  URL   navigateur Bigscreen avec agent TV (YouTube TV, Twitch…)
+# Quitter : Alt+F4 (ou bouton Accueil/Retour de la télécommande).
+mode=$1; url=$2
+TVUA="Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36"
+if [ "$mode" = tv ] && command -v plasma-bigscreen-webapp >/dev/null; then
+    plasma-bigscreen-webapp --name "$3" --agent "$TVUA" "$url" && exit 0
+    echo "plasma-bigscreen-webapp a échoué, repli sur Firefox" >&2
+fi
+P="$HOME/.local/share/xadupi-tv/firefox-$mode"   # profil séparé : l'agent TV ne gêne pas les DRM
+if [ ! -f "$P/user.js" ]; then
+    mkdir -p "$P"
+    cat > "$P/user.js" <<'JS'
+user_pref("media.eme.enabled", true);
+user_pref("media.gmp-widevinecdm.enabled", true);
+user_pref("media.gmp-widevinecdm.visible", true);
+user_pref("media.gmp-manager.updateEnabled", true);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.firstRunURL", "");
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("full-screen-api.warning.timeout", 0);
+user_pref("media.autoplay.default", 0);
+user_pref("intl.accept_languages", "fr-FR, fr, en");
+user_pref("layout.css.devPixelsPerPx", "1.5");
+JS
+fi
+[ "$mode" = tv ] && ! grep -q useragent "$P/user.js" && echo "user_pref(\"general.useragent.override\", \"$TVUA\");" >> "$P/user.js"
+exec firefox --kiosk --no-remote --profile "$P" "$url"

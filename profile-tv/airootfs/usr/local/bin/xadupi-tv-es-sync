@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Génère les raccourcis ES-DE de XadupiOS //TV :
+  ~/Jeux/desktop/  applis de bureau (streaming, Kodi, navigateur, réglages, Steam, installer des émulateurs…)
+  ~/Jeux/steam/    jeux Steam installés (steam://rungameid/ID)
+Les fichiers générés portent X-Xadupi-Generated=true et sont recréés à chaque lancement."""
+import configparser, glob, os, re, shutil, subprocess
+from pathlib import Path
+
+H = Path.home()
+DESK, STEAM = H / "Jeux/desktop", H / "Jeux/steam"
+TAG = "X-Xadupi-Generated=true"
+KEEP = re.compile(r"^xadupi-tv-|^xadupi-install\.desktop$|kodi|vlc|plex|jellyfin|spotify|firefox|systemsettings|"
+                  r"org\.kde\.(dolphin|konsole|discover|plasma-bigscreen)|kitty|retroarch|freetube", re.I)
+
+
+def clean(d):
+    d.mkdir(parents=True, exist_ok=True)
+    for f in d.glob("*.desktop"):
+        try:
+            if TAG in f.read_text(errors="ignore"):
+                f.unlink()
+        except OSError:
+            pass
+
+
+MEDIA = H / "ES-DE/downloaded_media"
+ICON_THEMES = ["Xadupi-Slot", "Slot-Dark-Icons", "breeze-dark", "breeze", "hicolor"]
+ICON_ROOTS = [H / ".local/share/icons", Path("/usr/share/icons"), Path("/var/lib/flatpak/exports/share/icons"),
+              H / ".local/share/flatpak/exports/share/icons"]
+
+
+def find_icon(icon):
+    """Chemin du fichier d'une icône (.desktop Icon=), en préférant le SVG puis le plus grand PNG."""
+    if not icon:
+        return None
+    if icon.startswith("/"):
+        return Path(icon) if Path(icon).exists() else None
+    best = None
+    for theme in ICON_THEMES:
+        for root in ICON_ROOTS:
+            base = root / theme
+            if not base.is_dir():
+                continue
+            for ext in ("svg", "png"):
+                hits = sorted(base.glob(f"**/apps/{icon}.{ext}")) or sorted(base.glob(f"**/{icon}.{ext}"))
+                if ext == "svg" and hits:
+                    return hits[0]
+                for h in hits:
+                    m = re.search(r"/(\d+)x\d+", str(h)); size = int(m.group(1)) if m else 0
+                    if best is None or size > best[0]:
+                        best = (size, h)
+        if best:
+            return best[1]
+    for f in (Path("/usr/share/pixmaps") / f"{icon}.svg", Path("/usr/share/pixmaps") / f"{icon}.png"):
+        if f.exists():
+            return f
+    return None
+
+
+def write_media(d, safe, icon):
+    """ES-DE n'affiche pas l'icône des .desktop : on la copie en image (couverture, miniature…)."""
+    src = find_icon(icon)
+    if not src:
+        return
+    system = d.name
+    out = MEDIA / system / "covers" / f"{safe}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if src.suffix == ".svg":
+            if subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", "--keep-aspect-ratio",
+                               "-o", str(out), str(src)], capture_output=True).returncode != 0:
+                return
+        else:
+            shutil.copyfile(src, out)
+    except OSError:
+        return
+    for kind in ("miximages", "screenshots", "marquees", "titlescreens", "physicalmedia", "3dboxes"):
+        link = MEDIA / system / kind / f"{safe}.png"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if link.is_symlink() or link.exists():
+                link.unlink()
+            link.symlink_to(out)
+        except OSError:
+            pass
+
+
+def write(d, name, exec_, icon):
+    safe = re.sub(r'[/\\:*?"<>|]', "-", name).strip()
+    (d / f"{safe}.desktop").write_text(
+        f"[Desktop Entry]\nType=Application\nName={name}\nExec={exec_}\nIcon={icon}\n{TAG}\n")
+    write_media(d, safe, icon)
+
+
+def desktop_apps():
+    dirs = (os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+            + ["/var/lib/flatpak/exports/share", str(H / ".local/share/flatpak/exports/share"), str(H / ".local/share")])
+    files = {}
+    for d in dirs:
+        for f in glob.glob(os.path.join(d, "applications", "*.desktop")):
+            files[os.path.basename(f)] = f          # le dernier (utilisateur) l'emporte
+    for did, f in sorted(files.items()):
+        if not KEEP.search(did) or "xadupi-tv-games" in did or "xadupi-tv-return" in did:
+            continue
+        cp = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            cp.read(f, encoding="utf-8"); e = cp["Desktop Entry"]
+        except Exception:
+            continue
+        if e.get("NoDisplay") == "true" or e.get("Hidden") == "true":
+            continue
+        name = e.get("Name[fr]", e.get("Name", did[:-8]))
+        write(DESK, name, f"gtk-launch {did[:-8]}", e.get("Icon", ""))
+    # un seul bouton pour quitter ES-DE : le bureau KDE (retour par l'icône « XadupiOS TV » du bureau)
+    write(DESK, "Bureau KDE", "/usr/local/bin/xadupi-tv-kde kde", "plasma")
+
+
+def steam_games():
+    write(STEAM, "Steam Big Picture", "steam -gamepadui", "steam")
+    roots = [H / ".local/share/Steam", H / ".steam/steam", H / ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
+    libs = []
+    for r in roots:
+        v = r / "steamapps/libraryfolders.vdf"
+        if v.exists():
+            libs += [Path(p) for p in re.findall(r'"path"\s+"([^"]+)"', v.read_text(errors="ignore"))]
+        libs.append(r)
+    skip = re.compile(r"proton|steam linux runtime|steamworks|redistributable", re.I)
+    seen = set()
+    for lib in libs:
+        for acf in glob.glob(str(lib / "steamapps/appmanifest_*.acf")):
+            t = Path(acf).read_text(errors="ignore")
+            a = re.search(r'"appid"\s+"(\d+)"', t); n = re.search(r'"name"\s+"([^"]+)"', t)
+            if a and n and a.group(1) not in seen and not skip.search(n.group(1)):
+                seen.add(a.group(1))
+                write(STEAM, n.group(1), f"steam steam://rungameid/{a.group(1)}", f"steam_icon_{a.group(1)}")
+
+
+clean(DESK); clean(STEAM)
+desktop_apps(); steam_games()
+print("raccourcis ES-DE :", len(list(DESK.glob('*.desktop'))), "applis,", len(list(STEAM.glob('*.desktop'))), "jeux Steam")

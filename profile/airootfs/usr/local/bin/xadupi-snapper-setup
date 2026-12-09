@@ -1,0 +1,17 @@
+#!/bin/sh
+# Premier démarrage du système installé : si / est en btrfs, active les
+# snapshots automatiques (avant/après chaque mise à jour pacman, via snap-pac)
+# et les rend démarrables depuis GRUB (grub-btrfs). C'est le filet de sécurité
+# "stabilité" de XadupiOS : une mise à jour casse ? on redémarre sur le snapshot.
+set -e
+[ "$(findmnt -no FSTYPE /)" = btrfs ] || exit 0
+[ -f /etc/snapper/configs/root ] && exit 0
+if [ -d /.snapshots ]; then umount /.snapshots 2>/dev/null || true; rmdir /.snapshots 2>/dev/null || true; fi
+snapper -c root create-config /
+sed -i -e 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' \
+       -e 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="10"/' \
+       -e 's/^NUMBER_LIMIT_IMPORTANT=.*/NUMBER_LIMIT_IMPORTANT="5"/' /etc/snapper/configs/root
+snapper -c root create -d "XadupiOS : installation d'origine"
+systemctl enable --now snapper-cleanup.timer grub-btrfsd.service
+grub-mkconfig -o /boot/grub/grub.cfg
+sync -f /boot/grub/grub.cfg   # /boot est en FAT : écrire tout de suite sur le disque

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reconnaissance faciale
+Comment=Déverrouiller la session et sudo avec le visage (caméra infrarouge)
+Icon=preferences-desktop-user-password
+Exec=/usr/local/bin/xadupi-settings authentification
+X-KDE-System-Settings-Parent-Category=xadupi-authentication
+X-KDE-Weight=60
+Keywords=visage;howdy;caméra;infrarouge;déverrouillage;face;

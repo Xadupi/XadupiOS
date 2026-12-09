@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Flou
+Comment=Intensité du flou derrière les fenêtres et les menus (fort ou faible)
+Icon=preferences-desktop-effects
+Exec=/usr/local/bin/xadupi-settings flou
+X-KDE-System-Settings-Parent-Category=themes
+X-KDE-Weight=90
+Keywords=flou;blur;transparence;transparent;effet;

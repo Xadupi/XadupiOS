@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plasma-bigscreen
+
+[Action]
+Description = XadupiOS //TV : catégories de l'accueil Bigscreen
+When = PostTransaction
+Exec = /usr/local/bin/xadupi-tv-patch-home

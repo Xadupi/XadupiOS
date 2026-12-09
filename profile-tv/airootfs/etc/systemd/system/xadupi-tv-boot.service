@@ -1,0 +1,11 @@
+[Unit]
+Description=XadupiOS //TV : connexion automatique sur l'interface TV
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/local/bin/xadupi-tv-patch-home
+ExecStart=/usr/local/bin/xadupi-tv-autologin
+
+[Install]
+WantedBy=multi-user.target

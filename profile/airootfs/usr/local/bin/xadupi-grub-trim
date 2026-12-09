@@ -1,0 +1,11 @@
+#!/bin/sh
+# XadupiOS : allège le menu GRUB (retire Xen, OSTree, BLI, entrées « EFI BootNext », memtest).
+# Relancé par un hook pacman après chaque mise à jour de grub/memtest.
+for f in 15_ostree 20_linux_xen 25_bli 31_efi_bootnext 60_memtest86+ 60_memtest86+-efi; do
+    [ -f "/etc/grub.d/$f" ] && chmod -x "/etc/grub.d/$f"
+done
+# entrée « XadupiOS » plutôt que « XadupiOS Linux »
+[ -f /etc/grub.d/10_linux ] && sed -i 's/OS="${GRUB_DISTRIBUTOR} Linux"/OS="${GRUB_DISTRIBUTOR}"/' /etc/grub.d/10_linux
+rm -f /boot/initramfs-linux-lts-fallback.img
+[ "${1:-}" = --update ] && [ -f /boot/grub/grub.cfg ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+exit 0

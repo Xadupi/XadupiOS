@@ -1,0 +1,11 @@
+[Unit]
+Description=XadupiOS - préparation de la session live
+Before=display-manager.service
+After=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/xadupi-live-setup
+
+[Install]
+WantedBy=multi-user.target

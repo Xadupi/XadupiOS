@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Écran de veille XadupiOS
+Comment=Terminal de labo plein écran après quelques minutes d'inactivité
+Exec=/usr/local/bin/xadupi-idle
+Icon=/usr/share/xadupi/logo.svg
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# Mise à jour de XadupiOS depuis GitHub (https://github.com/Xadupi/XadupiOS).
+#   xadupi-update             met à jour (root) : snapshot, fichiers XadupiOS, paquets
+#   xadupi-update --check     dit s'il y a une nouvelle version (sans root ; code 0 = oui)
+#   xadupi-update --notify    vérifie et affiche une notification (timer utilisateur)
+#   xadupi-update --files     fichiers XadupiOS seulement, pas de pacman -Syu
+#   xadupi-update --force     réapplique même si la version est déjà à jour
+# Fichiers appliqués : profile/ (base) puis profile-<édition>/ (server, tv), seulement
+# les dossiers de LISTE_BLANCHE : jamais etc/skel, root/, Calamares ni services du live.
+set -euo pipefail
+
+REPO="${XADUPI_UPDATE_REPO:-Xadupi/XadupiOS}"
+BRANCH="${XADUPI_UPDATE_BRANCH:-main}"
+VERSION_FILE=/etc/xadupi/version
+WORK=/var/cache/xadupi-update
+LISTE_BLANCHE=(
+    usr/local/bin usr/lib/xadupi usr/lib/systemd usr/share
+    etc/xadupi etc/xdg etc/fonts etc/modprobe.d etc/udev/rules.d etc/profile.d
+    etc/avahi/services etc/NetworkManager/conf.d etc/pacman.d/hooks etc/systemd/sleep.conf.d
+)
+# Fichiers d'etc/xadupi propres à la machine ou au live : jamais écrasés
+GARDER=(etc/xadupi/version etc/xadupi/edition etc/xadupi/tv.conf etc/xadupi/console.conf)
+
+say() { printf '\e[1;36m>>\e[0m %s\n' "$*"; }
+die() { printf '\e[1;31m!!\e[0m %s\n' "$*" >&2; exit 1; }
+
+edition() {
+    if [ -s /etc/xadupi/edition ]; then cat /etc/xadupi/edition
+    elif [ -e /etc/xadupi/tv.conf ]; then echo tv
+    elif [ -e /etc/xadupi/console.conf ]; then echo server
+    else echo desktop; fi
+}
+local_version() { cat "$VERSION_FILE" 2>/dev/null || echo inconnue; }
+remote_version() {
+    curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.sha' \
+        "https://api.github.com/repos/$REPO/commits/$BRANCH"
+}
+
+check() {
+    local r l; r=$(remote_version) || { echo "GitHub injoignable."; return 2; }
+    l=$(local_version)
+    if [ "$r" = "$l" ]; then echo "XadupiOS est à jour (${l:0:7})."; return 1; fi
+    echo "Nouvelle version de XadupiOS : ${r:0:7} (installée : ${l:0:7})."
+    return 0
+}
+
+notify() {
+    check >/dev/null || return 0
+    local r; r=$(remote_version)
+    # Une seule notification par version
+    local seen="${XDG_STATE_HOME:-$HOME/.local/state}/xadupi-update-notified"
+    [ "$(cat "$seen" 2>/dev/null)" = "$r" ] && return 0
+    mkdir -p "$(dirname "$seen")"; echo "$r" > "$seen"
+    command -v notify-send >/dev/null || return 0
+    local a; a=$(notify-send -a "XadupiOS" -i system-software-update -A maj="Mettre à jour" \
+        "Mise à jour XadupiOS disponible" "Version ${r:0:7} sur GitHub." 2>/dev/null || true)
+    [ "$a" = maj ] || return 0
+    local cmd="sudo /usr/local/bin/xadupi-update; echo; read -rp 'Entrée pour fermer…'"
+    if command -v kitty >/dev/null; then kitty --title "Mise à jour XadupiOS" bash -c "$cmd" &
+    elif command -v konsole >/dev/null; then konsole -e bash -c "$cmd" &
+    fi
+}
+
+apply_files() {
+    local src="$1" e="$2" p d
+    for p in profile $( [ "$e" != desktop ] && echo "profile-$e" ); do
+        [ -d "$src/$p/airootfs" ] || continue
+        say "Fichiers de $p"
+        for d in "${LISTE_BLANCHE[@]}"; do
+            [ -d "$src/$p/airootfs/$d" ] || continue
+            mkdir -p "/$d"
+            # cp -a garde les liens symboliques et les droits du dépôt
+            (cd "$src/$p/airootfs/$d" && find . -name __pycache__ -prune -o \( -type f -o -type l \) -print0) |
+            while IFS= read -r -d '' f; do
+                local rel="$d/${f#./}" skip=0 g
+                for g in "${GARDER[@]}"; do [ "$rel" = "$g" ] && skip=1; done
+                [ $skip = 1 ] && [ -e "/$rel" ] && continue
+                mkdir -p "/$(dirname "$rel")"
+                cp -a --remove-destination "$src/$p/airootfs/$rel" "/$rel"
+            done
+        done
+    done
+    chown -R root:root /usr/local/bin /usr/share/xadupi 2>/dev/null || true
+}
+
+build_settings() {
+    local src="$1"
+    [ -d "$src/src/xadupi-settings" ] && command -v cmake >/dev/null || return 0
+    say "Compilation de Paramètres XadupiOS"
+    if cmake -S "$src/src/xadupi-settings" -B "$WORK/xs-build" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr >/dev/null && cmake --build "$WORK/xs-build" -j"$(nproc)" >/dev/null; then
+        install -Dm755 "$WORK/xs-build/xadupi-settings-ui" /usr/lib/xadupi/xadupi-settings-ui
+    else
+        echo "   (compilation impossible, l'ancienne version est gardée)"
+    fi
+}
+
+packages() {
+    local src="$1" e="$2" list="$src/profile/packages.extra" missing=() p
+    [ "$e" = server ] && list="$src/profile-server/packages.extra"
+    [ "$e" = tv ] && list="$src/profile-tv/packages.extra"
+    say "Paquets Arch (pacman -Syu)"
+    pacman -Syu --noconfirm
+    # Paquets ajoutés au profil depuis l'installation (dépôts officiels seulement)
+    while read -r p; do
+        pacman -Qq "$p" >/dev/null 2>&1 || { pacman -Si "$p" >/dev/null 2>&1 && missing+=("$p"); }
+    done < <(grep -vE '^\s*(#|$)' "$list" | awk '{print $1}')
+    # TV : les émulateurs retirés à l'installation ne reviennent pas
+    if [ "$e" = tv ] && [ ${#missing[@]} -gt 0 ]; then
+        local emu; emu=$(sed -n '/^## ÉMULATEURS (début)/,/^## ÉMULATEURS (fin)/p' "$list")
+        local keep=(); for p in "${missing[@]}"; do grep -qx "$p" <<<"$emu" || keep+=("$p"); done
+        missing=("${keep[@]}")
+    fi
+    if [ ${#missing[@]} -gt 0 ]; then
+        say "Nouveaux paquets XadupiOS : ${missing[*]}"
+        pacman -S --needed --noconfirm "${missing[@]}"
+    fi
+}
+
+post() {
+    say "Finalisation"
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl --global enable xadupi-update-check.timer >/dev/null 2>&1 || true
+    for t in /usr/share/icons/*/; do [ -f "$t/index.theme" ] && gtk-update-icon-cache -qf "$t" 2>/dev/null || true; done
+    command -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true
+    command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true
+    command -v fc-cache >/dev/null && fc-cache -f >/dev/null || true
+    udevadm control --reload 2>/dev/null || true
+}
+
+update() {
+    local files_only="$1" force="$2" e r l pre=""
+    [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@" ${files_only:+--files} ${force:+--force}
+    e=$(edition); l=$(local_version)
+    say "Édition : $e — version installée : ${l:0:7}"
+    r=$(remote_version) || die "Impossible de joindre GitHub ($REPO)."
+    if [ "$r" = "$l" ] && [ -z "$force" ]; then
+        say "XadupiOS est déjà à jour."; [ -n "$files_only" ] && return 0
+    fi
+
+    if command -v snapper >/dev/null && snapper list-configs 2>/dev/null | grep -q '^root'; then
+        pre=$(snapper -c root create -t pre -p -c number -d "xadupi-update ${r:0:7}") && \
+            say "Snapshot snapper n°$pre (restaurable depuis GRUB)"
+    fi
+
+    if [ "$r" != "$l" ] || [ -n "$force" ]; then
+        say "Téléchargement de XadupiOS ${r:0:7}"
+        rm -rf "$WORK/src"; mkdir -p "$WORK/src"
+        curl -fsSL --retry 3 "https://codeload.github.com/$REPO/tar.gz/$r" \
+            | tar -xz -C "$WORK/src" --strip-components=1 || die "Téléchargement raté."
+        apply_files "$WORK/src" "$e"
+        [ "$e" != server ] && build_settings "$WORK/src"
+    fi
+    if [ -z "$files_only" ]; then packages "${WORK}/src" "$e"; fi
+    post
+    mkdir -p /etc/xadupi; echo "$r" > "$VERSION_FILE"
+    [ -n "$pre" ] && snapper -c root create -t post --pre-number "$pre" -c number -d "xadupi-update ${r:0:7}" >/dev/null || true
+    say "XadupiOS est à jour (${r:0:7}). Ferme et rouvre les applications ; redémarre si le noyau a changé."
+    [ "$e" = desktop ] && echo "   Côté utilisateur, lance « xadupi-theme --sync » pour réappliquer le thème."
+    return 0
+}
+
+files=""; force=""
+case "${1:-}" in
+    --check) check; exit $? ;;
+    --notify) notify; exit 0 ;;
+    --files) files=1 ;;
+    --force) force=1 ;;
+    ""|--yes|-y) ;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \?//'; exit 0 ;;
+    *) die "option inconnue : $1 (voir --help)" ;;
+esac
+[ "${2:-}" = --force ] && force=1
+[ "${2:-}" = --files ] && files=1
+update "$files" "$force"

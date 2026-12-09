@@ -1,0 +1,21 @@
+# Outils proposés à l'installation de XadupiOS Server (cases à cocher).
+# Les paquets sont DANS l'ISO (installation sans réseau).
+# id|libellé|paquets|services à activer|ports ufw|groupe à donner à l'utilisateur
+docker|Docker + Compose (conteneurs)|docker docker-compose docker-buildx|docker|-|docker
+podman|Podman (conteneurs sans démon)|podman podman-compose|-|-|-
+nginx|Nginx (serveur web / proxy)|nginx|nginx|80/tcp,443/tcp|-
+caddy|Caddy (web, HTTPS automatique)|caddy|caddy|80/tcp,443/tcp|-
+certbot|Certbot (certificats Let's Encrypt)|certbot certbot-nginx|-|-|-
+mariadb|MariaDB (base MySQL)|mariadb|-|-|-
+postgresql|PostgreSQL|postgresql|-|-|-
+redis|Valkey (Redis)|valkey|valkey|-|-
+fail2ban|Fail2ban (anti-bruteforce SSH)|fail2ban|fail2ban|-|-
+cockpit|Cockpit (admin web, port 9090)|cockpit cockpit-storaged cockpit-packagekit|cockpit.socket|9090/tcp|-
+samba|Samba (partage Windows)|samba|smb nmb|139/tcp,445/tcp|-
+nfs|Serveur NFS|nfs-utils|nfs-server|2049/tcp|-
+wireguard|WireGuard (VPN)|wireguard-tools|-|51820/udp|-
+tailscale|Tailscale (VPN maillé)|tailscale|tailscaled|-|-
+libvirt|KVM / libvirt (machines virtuelles)|qemu-base libvirt dnsmasq virt-install|libvirtd|-|libvirt
+backup|Sauvegardes (restic, borg)|restic borg|-|-|-
+monitor|Supervision (node-exporter, smartmontools)|prometheus-node-exporter smartmontools lm_sensors|prometheus-node-exporter smartd|9100/tcp|-
+dev|Développement (python, node, go, base-devel)|python-pip nodejs npm go base-devel|-|-|-

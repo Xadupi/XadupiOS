@@ -1,0 +1,15 @@
+#!/bin/sh
+/usr/local/bin/xadupi-wwan
+# pacman en couleur
+sed -i -e "s/^#Color/Color/" -e "/^Color/{n;/ILoveCandy/!s/^/ILoveCandy\n/}" /etc/pacman.conf
+# Session live uniquement : crée l'utilisateur "liveuser" (sans mot de passe)
+# et pose l'icône "Installer XadupiOS" sur son bureau.
+id liveuser >/dev/null 2>&1 && exit 0
+useradd -m -G wheel,audio,video -s /bin/bash -c "XadupiOS Live" liveuser
+passwd -d liveuser
+echo 'liveuser ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/10-liveuser
+chmod 440 /etc/sudoers.d/10-liveuser
+install -Dm755 /usr/share/applications/xadupi-install.desktop /home/liveuser/Desktop/xadupi-install.desktop
+chown -R liveuser:liveuser /home/liveuser/Desktop
+localectl set-keymap fr 2>/dev/null || true
+localectl set-x11-keymap fr 2>/dev/null || true

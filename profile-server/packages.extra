@@ -1,0 +1,70 @@
+# XadupiOS Server — paquets ajoutés au profil "releng" d'archiso (pas de bureau).
+# Le bureau (KDE ou Hyprland) est installé par le réseau si on le choisit
+# dans xadupi-server-install.
+
+## Noyau stable (LTS)
+linux-lts
+linux-lts-headers
+
+## Système
+btrfs-progs
+snapper
+snap-pac
+grub
+grub-btrfs
+inotify-tools
+efibootmgr
+networkmanager
+sudo
+reflector
+openssh
+ufw
+python
+terminus-font
+kitty-terminfo
+
+## Démarrage (logo XadupiOS Server)
+plymouth
+
+## Installateur texte
+dialog
+squashfs-tools
+arch-install-scripts
+gptfdisk
+dosfstools
+
+## Outils
+git
+neovim
+fastfetch
+starship
+ttf-jetbrains-mono
+tree
+traceroute
+bind
+whois
+inetutils
+net-tools
+wget
+unzip
+zip
+7zip
+htop
+btop
+lsof
+usbutils
+pciutils
+dmidecode
+mtr
+iperf3
+rsync
+man-db
+man-pages
+bash-completion
+fzf
+ripgrep
+fd
+bat
+jq
+ncdu
+tmux

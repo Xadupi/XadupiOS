@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# XadupiOS Server — choix des outils serveur (cases à cocher).
+#   xadupi-tools                          sur le système installé (paquets par Internet)
+#   xadupi-tools --root /mnt --user nom --choix "docker nginx"   utilisé par l'installateur (paquets de l'ISO)
+# Liste : /usr/share/xadupi/tools.list (id|libellé|paquets|services|ports|groupe)
+set -uo pipefail
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+export DIALOGRC=/etc/xadupi/dialogrc
+/usr/local/bin/xadupi-vt-palette
+CHOIX=""; ROOT=/; USERNAME=${SUDO_USER:-}; LIST=/usr/share/xadupi/tools.list
+while [ $# -gt 0 ]; do case "$1" in
+    --root) ROOT=$2; shift ;; --user) USERNAME=$2; shift ;; --list) LIST=$2; shift ;; --choix) CHOIX=$(tr ' ' '\n' <<<"$2"); shift ;; esac; shift; done
+REPO=/opt/xadupi-tools
+ch() { if [ "$ROOT" = / ]; then "$@"; else arch-chroot "$ROOT" "$@"; fi; }
+
+if [ -z "$CHOIX" ]; then
+items=()
+while IFS='|' read -r id label pk sv po gr; do
+    [[ -z "$id" || "$id" == \#* ]] && continue
+    on=off; ch pacman -Q ${pk%% *} >/dev/null 2>&1 && on=on
+    items+=("$id" "$label" "$on")
+done < "$LIST"
+CHOIX=$(dialog --backtitle "XADUPIOS//SERVER" --stdout --separate-output --title "Outils serveur" \
+    --checklist "Espace = cocher, Entrée = valider.\nLes outils déjà installés sont cochés." 22 76 15 "${items[@]}") || exit 0
+fi
+[ -n "$CHOIX" ] || exit 0
+
+PKGS=(); SVCS=(); PORTS=(); GRPS=()
+while IFS='|' read -r id label pk sv po gr; do
+    grep -qx "$id" <<<"$CHOIX" || continue
+    PKGS+=($pk); [ "$sv" != - ] && SVCS+=($sv)
+    [ "$po" != - ] && PORTS+=(${po//,/ }); [ "$gr" != - ] && GRPS+=("$gr")
+done < "$LIST"
+
+if [ -f "$ROOT$REPO/xadupi-tools.db" ] || [ -f "$ROOT$REPO/xadupi-tools.db.tar.gz" ]; then
+    # dépôt de l'ISO : aucune connexion nécessaire
+    printf '[options]\nArchitecture = auto\nSigLevel = Never\n[xadupi-tools]\nServer = file://%s\n' "$REPO" > "$ROOT/etc/xadupi-tools.conf"
+    ch pacman --config /etc/xadupi-tools.conf -Sy --noconfirm --needed "${PKGS[@]}" || exit 1
+    rm -f "$ROOT/etc/xadupi-tools.conf"
+else
+    ch pacman -Syu --noconfirm --needed "${PKGS[@]}" || exit 1
+fi
+[ ${#SVCS[@]} -gt 0 ] && ch systemctl enable "${SVCS[@]}"
+if ch sh -c 'command -v ufw' >/dev/null; then
+    for p in "${PORTS[@]}"; do ch ufw allow "$p" >/dev/null; done
+fi
+if [ -n "$USERNAME" ]; then for g in "${GRPS[@]}"; do ch gpasswd -a "$USERNAME" "$g" >/dev/null; done; fi
+# Bases de données : initialisation du répertoire de données
+if printf '%s\n' "${PKGS[@]}" | grep -qx mariadb && [ ! -d "$ROOT/var/lib/mysql/mysql" ]; then
+    ch mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql >/dev/null && ch systemctl enable mariadb
+fi
+if printf '%s\n' "${PKGS[@]}" | grep -qx postgresql && [ ! -f "$ROOT/var/lib/postgres/data/PG_VERSION" ]; then
+    ch su postgres -c "initdb -D /var/lib/postgres/data --locale=C.UTF-8 -E UTF8" >/dev/null && ch systemctl enable postgresql
+fi
+[ "$ROOT" = / ] && echo "Outils installés : $(tr '\n' ' ' <<<"$CHOIX")"
+exit 0

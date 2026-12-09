@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><filter id="g" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<g fill="#62b47a" opacity="0.7" filter="url(#g)"><rect x="7" y="7" width="50" height="50" rx="11"/></g>
+<g fill="#62b47a"><rect x="7" y="7" width="50" height="50" rx="11"/></g>
+<g transform="translate(20,20) scale(1.0)"><path fill="#1a1006" d="M12,2.5 L21,7 V17 L12,21.5 L3,17 V7Z"/><path fill="#62b47a" d="M3.8,7.5 L12,11.6 L20.2,7.5 V9.6 L12,13.7 L3.8,9.6Z"/><path stroke="#62b47a" stroke-width="1.4" d="M12,13.7 V21"/></g>
+</svg>

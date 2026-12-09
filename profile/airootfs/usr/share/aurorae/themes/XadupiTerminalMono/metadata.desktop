@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Xadupi Terminal Mono
+Comment=Décoration de fenêtres XadupiOS, style console de labo (gris monochrome)
+X-KDE-PluginInfo-Name=XadupiTerminalMono
+X-KDE-PluginInfo-Author=XadupiOS
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL
+X-Plasma-API=javascript
+X-KDE-ServiceTypes=KWin/Decoration

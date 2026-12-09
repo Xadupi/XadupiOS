@@ -1,0 +1,26 @@
+#!/bin/sh
+# XadupiOS //TV : lance Dolphin (standalone) en choisissant les Wiimotes :
+#   N vraies Wiimotes connectées en Bluetooth (pilote hid-wiimote) -> joueurs 1..N = « Real Wii Remote »
+#   (Source = 2), les autres places vides ;
+#   fichier ~/.config/dolphin-emu/xadupi-wiimote-real -> joueurs 1..4 réels (Dolphin s'y connecte seul)
+#   aucune -> joueur 1 = Wiimote émulée sur la manette (Source = 1, réglée par xadupi-tv-emu-defaults).
+# ES-DE l'appelle à la place de dolphin-emu (es_find_rules.xml, émulateur DOLPHIN).
+INI="$HOME/.config/dolphin-emu/WiimoteNew.ini"
+if [ -f "$INI" ]; then
+    N=$(ls /sys/bus/hid/devices/ 2>/dev/null | grep -icE ":057E:(0306|0330)\.")
+    [ "$N" -gt 4 ] && N=4
+    # Mode « Dolphin se connecte lui-même » (Wiimote non appairée au système : 1+2 une fois le jeu lancé)
+    [ -e "$HOME/.config/dolphin-emu/xadupi-wiimote-real" ] && N=4
+    for i in 1 2 3 4; do
+        if [ "$N" -ge "$i" ]; then SRC=2
+        elif [ "$N" = 0 ] && [ "$i" = 1 ]; then SRC=1
+        else SRC=0; fi
+        grep -q "^\[Wiimote$i\]" "$INI" || printf '[Wiimote%s]\n' "$i" >>"$INI"
+        if sed -n "/^\[Wiimote$i\]/,/^\[/p" "$INI" | grep -q '^Source = '; then
+            sed -i "/^\[Wiimote$i\]/,/^\[/{s/^Source = .*/Source = $SRC/}" "$INI"
+        else
+            sed -i "/^\[Wiimote$i\]/a Source = $SRC" "$INI"
+        fi
+    done
+fi
+exec /usr/bin/dolphin-emu "$@"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Synchronisation du thème XadupiOS
+Comment=Applique Kvantum et les couleurs des terminaux quand on change de thème global XadupiOS
+Exec=/usr/local/bin/xadupi-theme --watch
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

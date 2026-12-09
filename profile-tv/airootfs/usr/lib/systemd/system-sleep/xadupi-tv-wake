@@ -1,0 +1,4 @@
+#!/bin/sh
+# Juste avant la veille : sources de réveil (manettes, Bluetooth, réseau) à jour
+[ "$1" = pre ] && /usr/local/bin/xadupi-tv-wake-setup
+exit 0

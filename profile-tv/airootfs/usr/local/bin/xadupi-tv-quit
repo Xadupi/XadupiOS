@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""XadupiOS //TV : bouton « Partage » (upload) de la manette Xbox = quitter le jeu et revenir à ES-DE.
+Le pilote (xpad / hid-microsoft / xpadneo) envoie KEY_RECORD pour ce bouton.
+On ferme tout ce qu'ES-DE a lancé (émulateur, Flatpak compris) : SIGTERM, puis SIGKILL après 3 s.
+Confirmation : 1er appui = message à l'écran, 2e appui dans les CONFIRM s = fermeture ;
+un autre bouton annule.
+Wiimote : le bouton Power l'éteint (aucune touche envoyée) -> déconnexion pendant un jeu =
+fermeture dans 5 s, annulée si la Wiimote se reconnecte ou si on appuie sur un bouton.
+Réglage : QUIT_BUTTON=0 dans /etc/xadupi/tv.conf pour désactiver."""
+import os, re, pwd, select, signal, subprocess, time
+import evdev
+from evdev import ecodes as E
+
+try:
+    for line in open("/etc/xadupi/tv.conf"):
+        if line.startswith("QUIT_BUTTON=") and line.split("=", 1)[1].split()[0] == "0":
+            raise SystemExit(0)
+except OSError:
+    pass
+
+BUTTONS = {E.KEY_RECORD}
+DEBUG = os.path.exists("/etc/xadupi/debug-quit")   # journalctl -u xadupi-tv-quit
+
+
+def procs():
+    """{pid: (ppid, comm)}"""
+    out = {}
+    for p in os.listdir("/proc"):
+        if p.isdigit():
+            try:
+                stat = open(f"/proc/{p}/stat").read()
+                comm = stat[stat.index("(") + 1:stat.rindex(")")]
+                ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+                out[int(p)] = (ppid, comm)
+            except (OSError, ValueError):
+                pass
+    return out
+
+
+def game_pids():
+    """Descendants des processus es-de (le binaire, pas l'AppImage qui l'enveloppe)."""
+    table = procs()
+    children = {}
+    for pid, (ppid, _) in table.items():
+        children.setdefault(ppid, []).append(pid)
+    found, todo = [], [pid for pid, (_, comm) in table.items() if comm == "es-de"]
+    while todo:
+        for c in children.get(todo.pop(), []):
+            found.append(c)
+            todo.append(c)
+    # émulateurs Flatpak : `flatpak run` les place dans leur propre scope systemd (plus enfants d'ES-DE)
+    try:
+        ids = [l.split("|")[0].strip() for l in open("/usr/share/xadupi/tv-flatpak-emus.list")
+               if l.strip() and not l.startswith("#")]
+    except OSError:
+        ids = []
+    for pid in table:
+        try:
+            cg = open(f"/proc/{pid}/cgroup").read()
+        except OSError:
+            continue
+        if any(f"/app-flatpak-{i}-" in cg for i in ids) and pid not in found:
+            found.append(pid)
+    return found
+
+
+CONFIRM = 4
+
+
+KWIN_CLOSE = """const w = workspace.activeWindow;
+if (w && !/es-de/i.test(w.resourceClass + " " + w.resourceName + " " + w.caption)) w.closeWindow();
+"""
+
+
+def sessions():
+    for name in os.listdir("/run/user"):
+        if name.isdigit() and int(name) >= 1000 and os.path.exists(f"/run/user/{name}/bus"):
+            try:
+                yield name, pwd.getpwuid(int(name)).pw_name
+            except KeyError:
+                pass
+
+
+def busctl(uid, user, *args):
+    return subprocess.run(["runuser", "-u", user, "--", "busctl", "--user", *args],
+                          env={"DBUS_SESSION_BUS_ADDRESS": f"unix:path=/run/user/{uid}/bus", "PATH": "/usr/bin"},
+                          capture_output=True, text=True, timeout=3)
+
+
+def close_window():
+    """Ferme la fenêtre active (le jeu) comme un clic sur la croix : sortie normale de l'émulateur."""
+    path = "/run/xadupi-tv-quit.js"
+    with open(path, "w") as fh:
+        fh.write(KWIN_CLOSE)
+    os.chmod(path, 0o644)
+    for uid, user in sessions():
+        try:
+            busctl(uid, user, "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting",
+                   "unloadScript", "s", "xadupi-tv-quit")
+            busctl(uid, user, "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting",
+                   "loadScript", "ss", path, "xadupi-tv-quit")
+            busctl(uid, user, "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "start")
+        except Exception:
+            pass
+
+
+def osd(text):
+    """Message à l'écran (OSD de Plasma, visible par-dessus un jeu plein écran)."""
+    for name in os.listdir("/run/user"):
+        if name.isdigit() and int(name) >= 1000 and os.path.exists(f"/run/user/{name}/bus"):
+            try:
+                user = pwd.getpwuid(int(name)).pw_name
+                subprocess.run(["runuser", "-u", user, "--", "busctl", "--user", "call", "org.kde.plasmashell",
+                                "/org/kde/osdService", "org.kde.osdService", "showText", "ss",
+                                "input-gamepad", text],
+                               env={"DBUS_SESSION_BUS_ADDRESS": f"unix:path=/run/user/{name}/bus",
+                                    "PATH": "/usr/bin"}, capture_output=True, timeout=3)
+            except Exception:
+                pass
+
+
+def quit_game():
+    pids = game_pids()
+    print(f"bouton Partage : {len(pids)} processus du jeu à fermer", flush=True)
+    if not pids:
+        return
+    # 1) SIGTERM au seul émulateur (pas à bwrap/flatpak : leur arrêt tue tout le bac à sable d'un coup),
+    #    10 s pour se fermer proprement ; 2) SIGTERM au reste, 3 s ; 3) SIGKILL en dernier recours.
+    def comm(p):
+        try:
+            return open(f"/proc/{p}/comm").read().strip()
+        except OSError:
+            return ""
+    wrappers = {"bwrap", "flatpak", "flatpak-spawn", "flatpak-portal", "sh", "bash"}
+    close_window()                                # 0) fermeture de la fenêtre, 10 s
+    for _ in range(100):
+        time.sleep(0.1)
+        pids = [p for p in pids if os.path.exists(f"/proc/{p}")]
+        if not pids:
+            print("jeu fermé proprement (fenêtre)", flush=True)
+            return
+    stages = [([p for p in pids if comm(p) not in wrappers and not comm(p).endswith("-wrapper")], signal.SIGTERM, 100),
+              (pids, signal.SIGTERM, 30), (pids, signal.SIGKILL, 0)]
+    stages[0] = (stages[0][0], signal.SIGTERM, 30)
+    for targets, sig, wait in stages:
+        for pid in targets:
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        for _ in range(wait):
+            time.sleep(0.1)
+            pids = [p for p in pids if os.path.exists(f"/proc/{p}")]
+            if not pids:
+                print("jeu fermé", "(SIGKILL)" if sig == signal.SIGKILL else "proprement", flush=True)
+                return
+    print("jeu fermé de force (SIGKILL)", flush=True)
+
+
+POWER_DELAY = 5
+
+
+def wiimotes():
+    """Wiimotes connectées (pilote hid-wiimote). Le bouton Power éteint la Wiimote sans envoyer de touche :
+    on ne voit qu'une déconnexion."""
+    try:
+        return {e for e in os.listdir("/sys/bus/hid/devices") if re.search(r":057E:(0306|0330)\.", e.upper())}
+    except OSError:
+        return set()
+
+
+devices, last_scan, last_quit, armed_until = {}, 0.0, 0.0, 0.0
+known_wii, power_deadline = wiimotes(), 0.0
+while True:
+    # Wiimote éteinte (Power) pendant un jeu -> fermeture dans POWER_DELAY s, sauf si elle se rallume
+    t = time.monotonic()
+    wii = wiimotes()
+    if known_wii - wii and not power_deadline and game_pids():
+        power_deadline = t + POWER_DELAY
+        osd(f"Wiimote éteinte : fermeture du jeu dans {POWER_DELAY} s (rallume-la pour annuler)")
+    elif power_deadline and wii - known_wii:
+        power_deadline = 0.0
+        osd("Retour au jeu")
+    elif power_deadline and t >= power_deadline:
+        power_deadline, last_quit = 0.0, t
+        osd("Fermeture du jeu…")
+        quit_game()
+    known_wii = wii
+    now = time.monotonic()
+    if now - last_scan > 5:                       # manettes branchées/débranchées (USB, Bluetooth)
+        last_scan = now
+        for path in evdev.list_devices():
+            if path in devices:
+                continue
+            try:
+                d = evdev.InputDevice(path)
+                keys = set(d.capabilities().get(E.EV_KEY, []))
+                if BUTTONS & keys or E.BTN_SOUTH in keys:     # manettes (+ appareils avec KEY_RECORD)
+                    devices[path] = d
+                    print(f"surveillé : {d.name} ({path})", flush=True)
+            except OSError:
+                pass
+    if not devices:
+        time.sleep(1)
+        continue
+    r, _, _ = select.select(list(devices.values()), [], [], 1)
+    for d in r:
+        try:
+            for ev in d.read():
+                if ev.type == E.EV_KEY and ev.value == 1 and DEBUG:
+                    print(f"{d.name} : touche {ev.code} {E.KEY.get(ev.code) or E.BTN.get(ev.code)}", flush=True)
+                if ev.type != E.EV_KEY or ev.value != 1:
+                    continue
+                t = time.monotonic()
+                if ev.code not in BUTTONS:
+                    if power_deadline:                 # bouton de la manette : on annule
+                        power_deadline = 0.0
+                        osd("Retour au jeu")
+                    if armed_until and t < armed_until:
+                        armed_until = 0.0
+                        osd("Retour au jeu")
+                    continue
+                if t - last_quit < 2:
+                    continue
+                if armed_until and t < armed_until:   # 2e appui : on ferme
+                    armed_until, last_quit = 0.0, t
+                    osd("Fermeture du jeu…")
+                    quit_game()
+                elif game_pids():                      # 1er appui pendant un jeu : on demande
+                    armed_until = t + CONFIRM
+                    osd("Appuie encore sur Partage pour quitter le jeu")
+        except OSError:                           # manette déconnectée
+            devices.pop(d.path, None)

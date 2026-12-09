@@ -1,0 +1,32 @@
+#!/bin/sh
+# Autorise le réveil du PC par : manettes/télécommandes USB et récepteurs 2,4 GHz (HID),
+# adaptateurs Bluetooth (manettes et télécommandes appairées), adaptateur CEC, carte réseau (Wake-on-LAN).
+. /etc/xadupi/tv.conf 2>/dev/null
+en() { [ -w "$1/power/wakeup" ] && echo enabled > "$1/power/wakeup" 2>/dev/null; }
+for intf in /sys/bus/usb/devices/*:*; do
+    [ -e "$intf/bInterfaceClass" ] || continue
+    c=$(cat "$intf/bInterfaceClass")
+    drv=$(basename "$(readlink "$intf/driver" 2>/dev/null)" 2>/dev/null)
+    case "$c:$drv" in
+        03:*|e0:*|*:xpad|*:btusb|*:usbhid) ;;
+        *) [ "${WAKE_USB_ALL:-0}" = 1 ] || continue ;;
+    esac
+    [ "$c" = e0 ] && [ "${WAKE_BLUETOOTH:-1}" != 1 ] && continue
+    [ "$c" != e0 ] && [ "${WAKE_USB:-1}" != 1 ] && continue
+    dev=$(dirname "$(readlink -f "$intf")")
+    # l'appareil et toute la chaîne de hubs jusqu'au contrôleur
+    while [ -e "$dev/power/wakeup" ] || [ -e "$dev/busnum" ]; do
+        en "$dev"; dev=$(dirname "$dev"); case "$dev" in /sys/devices) break;; esac
+    done
+done
+# contrôleurs USB (xHCI) : réveil autorisé côté PCI
+for p in /sys/bus/pci/devices/*; do
+    [ "$(cat "$p/class" 2>/dev/null)" = 0x0c0330 ] && en "$p"
+done
+# Wake-on-LAN sur les cartes Ethernet
+if [ "${WAKE_LAN:-1}" = 1 ] && command -v ethtool >/dev/null; then
+    for n in /sys/class/net/*; do
+        [ -e "$n/device" ] && [ ! -e "$n/wireless" ] && ethtool -s "$(basename "$n")" wol g 2>/dev/null
+    done
+fi
+exit 0

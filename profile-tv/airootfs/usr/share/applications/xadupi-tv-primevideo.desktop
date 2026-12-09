@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Prime Video
+Comment=Streaming — Prime Video
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.primevideo.com "Prime Video"
+Icon=xadupi-tv-primevideo
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

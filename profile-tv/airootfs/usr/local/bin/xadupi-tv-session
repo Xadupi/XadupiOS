@@ -1,0 +1,7 @@
+#!/bin/sh
+# Affiche le nom de la session Wayland de Plasma Bigscreen (sans .desktop).
+s=$(cat /etc/xadupi/tv-session 2>/dev/null)
+[ -n "$s" ] && [ -f "/usr/share/wayland-sessions/$s.desktop" ] && { echo "$s"; exit 0; }
+f=$(ls /usr/share/wayland-sessions/*bigscreen*.desktop 2>/dev/null | head -1)
+[ -n "$f" ] && { basename "$f" .desktop; exit 0; }
+echo plasma

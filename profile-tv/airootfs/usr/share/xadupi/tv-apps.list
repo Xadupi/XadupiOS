@@ -1,0 +1,16 @@
+netflix|Netflix|drm|https://www.netflix.com/browse|#e50914
+youtube|YouTube|tv|https://www.youtube.com/tv|#ff0033
+disneyplus|Disney+|drm|https://www.disneyplus.com/fr-fr/home|#113ccf
+primevideo|Prime Video|drm|https://www.primevideo.com|#00a8e1
+max|Max|drm|https://play.max.com|#002be7
+canalplus|CANAL+|drm|https://www.canalplus.com|#e8e8e8
+appletv|Apple TV+|drm|https://tv.apple.com/fr|#bbbbbb
+crunchyroll|Crunchyroll|drm|https://www.crunchyroll.com|#f47521
+paramountplus|Paramount+|drm|https://www.paramountplus.com|#0064ff
+francetv|france.tv|drm|https://www.france.tv|#2b5fff
+arte|ARTE|tv|https://www.arte.tv/fr/|#fa481c
+twitch|Twitch|tv|https://www.twitch.tv|#9146ff
+spotify|Spotify|drm|https://open.spotify.com|#1ed760
+deezer|Deezer|drm|https://www.deezer.com/fr/|#a238ff
+plex|Plex|tv|https://app.plex.tv|#e5a00d
+jellyfin|Jellyfin (serveur local)|tv|http://localhost:8096|#aa5cc3

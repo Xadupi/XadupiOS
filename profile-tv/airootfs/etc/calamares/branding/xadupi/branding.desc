@@ -1,0 +1,36 @@
+---
+componentName: xadupi
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         XadupiOS //TV
+    shortProductName:    XadupiOS
+    version:             rolling
+    shortVersion:        rolling
+    versionedName:       XadupiOS //TV
+    shortVersionedName:  XadupiOS //TV
+    bootloaderEntryName: XadupiOS-TV
+    productUrl:          https://archlinux.org/
+    supportUrl:          https://wiki.archlinux.org/
+    knownIssuesUrl:      https://wiki.archlinux.org/
+    releaseNotesUrl:     https://archlinux.org/news/
+
+images:
+    productLogo:         "logo.svg"
+    productIcon:         "logo.svg"
+    productWelcome:      "welcome.svg"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#0a0c0a"
+   SidebarText:              "#ffb000"
+   SidebarTextCurrent:       "#0a0c0a"
+   SidebarBackgroundCurrent: "#ffb000"

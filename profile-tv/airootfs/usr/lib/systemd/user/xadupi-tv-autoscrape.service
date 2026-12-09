@@ -1,0 +1,11 @@
+[Unit]
+Description=XadupiOS //TV : scraping automatique des nouveaux jeux pour ES-DE (Skyscraper)
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/local/bin/xadupi-tv-autoscrape
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=graphical-session.target

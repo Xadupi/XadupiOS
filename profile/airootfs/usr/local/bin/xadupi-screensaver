@@ -1,0 +1,859 @@
+#!/usr/bin/env python3
+"""XadupiOS — écran de veille terminal.
+
+Un faux terminal de laboratoire rétro : le panneau de gauche "tape" en continu
+des journaux aléatoires, le panneau de droite affiche une illustration ASCII qui
+change régulièrement et une jauge d'état. Aucune dépendance (Python standard).
+
+  xadupi-screensaver              couleur ambre (défaut)
+  xadupi-screensaver --green      phosphore vert
+  XADUPI_SS_COLOR=green ...       idem via variable d'environnement
+
+N'importe quelle touche quitte.
+"""
+import locale, math, os, random, select, shutil, signal, subprocess, sys, termios, time, tty
+try:
+    locale.setlocale(locale.LC_TIME, "")   # date en français
+except locale.Error:
+    pass
+
+PALETTES = {
+    "amber": ("\033[38;2;255;176;0m", "\033[38;2;150;100;0m", "\033[38;2;255;220;140m"),
+    "green": ("\033[38;2;80;255;120m", "\033[38;2;30;130;60m", "\033[38;2;190;255;200m"),
+}
+color = "green" if "--green" in sys.argv else os.environ.get("XADUPI_SS_COLOR", "amber")
+FG, DIM, HI = PALETTES.get(color, PALETTES["amber"])
+BG = "\033[48;2;8;9;8m"
+RESET = "\033[0m"
+
+# ------------------------------------------------------------------ contenu
+SUBJECTS = ["sujet", "unité", "opérateur", "module", "prototype", "noyau", "drone", "capteur"]
+THINGS = ["de la matrice de cohérence", "du flux d'ions", "du cache quantique", "des condensateurs",
+          "de la mémoire tampon", "du champ de confinement", "du réseau neuronal", "des gyroscopes",
+          "du compilateur", "de la tour de refroidissement", "des relais orbitaux", "du café du labo"]
+VERBS = ["Calibrage", "Analyse", "Synchronisation", "Vérification", "Purge",
+         "Réalignement", "Optimisation", "Indexation", "Compression", "Défragmentation"]
+RESULTS = ["OK", "OK", "OK", "SUCCÈS", "NOMINAL", "ATTENTION", "IGNORÉ", "TERMINÉ", "RELANCÉ"]
+QUIPS = [
+    "Le test numéro {n} s'est déroulé exactement comme prévu. Probablement.",
+    "Rappel : les cubes de test ne sont pas des collègues.",
+    "Ne paniquez pas. Le voyant rouge est purement décoratif.",
+    "Les résultats de la chambre {n} ont été archivés pour la science.",
+    "Aucun sujet n'a été blessé durant ce cycle. Les chiffres sont en cours de révision.",
+    "Le système s'auto-félicite pour son excellent travail.",
+    "Veuillez rester immobile pendant la calibration. Ou pas. C'est votre écran.",
+    "Fin du cycle {n}. Début du cycle {m}. Le progrès est inévitable.",
+    "Données reçues. Données comprises. Données légèrement jugées.",
+    "Taux de satisfaction des opérateurs : {p}%. Objectif : plus.",
+    "La pause est terminée quand le terminal le décide.",
+    "Votre inactivité a été notée et appréciée.",
+    "Mise à jour du moral de l'équipe... {p}% ... acceptable.",
+    "Hypothèse confirmée. Hypothèse suivante générée automatiquement.",
+]
+ARTS = [
+    [  # logo XadupiOS
+        "  ╔══════════════════════╗",
+        "  ║                      ║",
+        "  ║   ▶        ╲    ╱    ║",
+        "  ║     ▶       ╲  ╱     ║",
+        "  ║   ▶          ╲╱      ║",
+        "  ║              ╱╲      ║",
+        "  ║             ╱  ╲  ▄▄ ║",
+        "  ║                      ║",
+        "  ╚══════════════════════╝",
+        "        XADUPI//OS",
+    ],
+    [  # atome
+        "          .-~~~-.",
+        "     .- ~ ~-(   )-~ ~ -.",
+        "    (      `-._.-'      )",
+        "     `-._    (@)    _.-'",
+        "    .-~  `-..___..-'  ~-.",
+        "   (  .-~~~-.  .-~~~-.  )",
+        "    `(       )(       )'",
+        "      `-.___.'`-.___.'",
+        "",
+        "   RÉACTEUR : STABLE",
+    ],
+    [  # fiole
+        "         _______",
+        "        |__   __|",
+        "           | |",
+        "          /   \\",
+        "         /     \\",
+        "        /  ~~~  \\",
+        "       /  o  o   \\",
+        "      / o   ~  o  \\",
+        "     (_____________)",
+        "   ÉCHANTILLON #{n}",
+    ],
+    [  # robot
+        "        .-------.",
+        "       |  O   O  |",
+        "       |    ^    |",
+        "       |  '---'  |",
+        "        '-------'",
+        "       /|   |   |\\",
+        "      / |  [=]  | \\",
+        "        |_______|",
+        "         ||   ||",
+        "    ASSISTANT EN VEILLE",
+    ],
+    [  # globe
+        "         _____",
+        "      .-'.  ':'-.",
+        "    .''::: .:    '.",
+        "   /   :::::'      \\",
+        "  ;.    ':' `       ;",
+        "  |       '..       |",
+        "  ; '      ::::.    ;",
+        "   \\       '::::   /",
+        "    '.      :::  .'",
+        "      '-.___'_.-'",
+    ],
+    [  # gâteau
+        "           (",
+        "           )",
+        "        __(__",
+        "      _|_____|_",
+        "     |  ~~~~~  |",
+        "     |  ~   ~  |",
+        "   __|_________|__",
+        "  |               |",
+        "  |  RÉCOMPENSE   |",
+        "  |_______________|",
+    ],
+]
+
+
+def rnd_line():
+    n, m, p = random.randint(1, 99), random.randint(100, 999), random.randint(40, 100)
+    r = random.random()
+    if r < 0.30:
+        return f"{random.choice(VERBS)} {random.choice(THINGS)}... [{random.choice(RESULTS)}]"
+    if r < 0.48:
+        return random.choice(QUIPS).format(n=n, m=m, p=p)
+    if r < 0.60:
+        return f"0x{random.getrandbits(32):08X}  " + " ".join(f"{random.getrandbits(8):02X}" for _ in range(8))
+    if r < 0.72:
+        return f"{random.choice(SUBJECTS).capitalize()} #{m} : chambre {n:02d} — {random.choice(RESULTS)}"
+    if r < 0.82:
+        bar = int(p / 10)
+        return f"Progression [{'#' * bar}{'.' * (10 - bar)}] {p}%"
+    if r < 0.90:
+        return f"Chargement du module xadupi_{random.choice(['core','gfx','snd','net','lab'])}.ko ({m} Ko)"
+    return ""
+
+
+# ------------------------------------------------------------------ écran
+out = sys.stdout
+
+
+
+# --- Vrais logs du système (journald) -------------------------------------
+class RealLog:
+    """Lit le journal systemd en continu ; rejoue l'historique si rien de neuf."""
+    def __init__(self):
+        self.buf, self.hist, self.hi, self.proc, self.part = [], [], 0, None, b""
+        try:
+            out = subprocess.run(["journalctl", "-n", "300", "-o", "short", "--no-pager", "-q"],
+                                 capture_output=True, timeout=5).stdout.decode(errors="replace")
+            self.hist = [self._fmt(l) for l in out.splitlines() if l.strip()]
+            self.proc = subprocess.Popen(["journalctl", "-f", "-n", "0", "-o", "short", "-q"],
+                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            os.set_blocking(self.proc.stdout.fileno(), False)
+        except Exception:
+            pass
+
+    @staticmethod
+    def _fmt(l):
+        # "nov. 18 12:41:03 hote proc[123]: msg" -> "12:41:03 proc[123]: msg"
+        parts = l.split(None, 4)
+        l = f"{parts[2]} {parts[4]}" if len(parts) == 5 else l
+        return l[:180]
+
+    def next(self):
+        if self.proc:
+            try:
+                data = self.proc.stdout.read()
+                if data:
+                    self.part += data
+                    *lines, self.part = self.part.split(b"\n")
+                    self.buf += [self._fmt(x.decode(errors="replace")) for x in lines if x.strip()]
+            except Exception:
+                pass
+        if self.buf:
+            return self.buf.pop(0)
+        if self.hist:
+            self.hi = (self.hi + 1) % len(self.hist)
+            return self.hist[self.hi]
+        return rnd_line()
+
+    def close(self):
+        if self.proc:
+            self.proc.kill()
+
+
+REAL = None
+def next_line():
+    global REAL
+    if REAL is None:
+        REAL = RealLog()
+    return REAL.next()
+
+# Console Linux (TTY d'un serveur) : sa police n'a que 512 glyphes. On remplace
+# ceux qui manquent souvent par des équivalents sûrs.
+_VT = str.maketrans({"↻": "@", "⚠": "!", "╱": "/", "╲": "\\", "●": "o", "▶": ">", "═": "=", "║": "|",
+    # police console : seuls █ ░ ▒ ■ existent parmi les blocs
+    "▀": "▒", "▄": "▒", "▌": "█", "▐": "█", "▓": "█", "▁": "░", "▂": "░", "▃": "░", "▅": "▒", "▆": "▒", "▇": "█"}) \
+    if os.environ.get("TERM") == "linux" or os.environ.get("XADUPI_VT") else None
+
+
+def w(s):
+    out.write(s.translate(_VT) if _VT else s)
+
+
+def goto(y, x):
+    w(f"\033[{y};{x}H")
+
+
+def box(y, x, h, wd, title=""):
+    w(DIM)
+    goto(y, x); w("┌" + "─" * (wd - 2) + "┐")
+    for i in range(1, h - 1):
+        goto(y + i, x); w("│"); goto(y + i, x + wd - 1); w("│")
+    goto(y + h - 1, x); w("└" + "─" * (wd - 2) + "┘")
+    if title:
+        goto(y, x + 2); w(FG + f" {title} " + DIM)
+
+
+# ------------------------------------------------------------------ logo 3D (panneau STATUS)
+# carte 96x96 générée par scripts/make-ss-logo.py : '.' vide, lettre = zone du logo
+LOGO_MAP = [
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    ".....................eee.................................................EE.....................",
+    "...................eeeeeeee...........................................EEEEEEE...................",
+    "..................eeeeeeeeee............vvvvvvvvvvvvvvvv............EEEEEEEEEEE.................",
+    ".................eeeeeeeeeeee.......vvvvvvvvvvvvvvvvvvvvvvvv.......EEEEEEEEEEEE.................",
+    "................eeeeeeeeeeeeee...evvvvvvvvvvvvvvvvvvvvvvvvvvvvv...EEEEEEEEEEEEEE................",
+    "...............eeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvvvvvvvvvvvvvvvEEEEEEEEEEEEEEEEEE...............",
+    "...............eeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvvvvvvvvvvvvvvvEEEEEEEEEEEEEEEEEE...............",
+    "...............eeeeeeeeeeeeeeeeeeevvvvvv................vvvvvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevv........................vvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeev..........................vvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevv........................vvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvv.......................vvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvv......................vvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvvv.............vv.....vvvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvvvv...........vvv....vvvvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvvvvv........vvvv...vvvvvvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvvvvvv.....vvvvvv.vvvvvvvvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeevvvvvvvv...vvvvvvvvvvvvvvvvvvEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeexxxxxxxxxxxxxxxxxxxxxxxxxxxxxEEEEEEEEEEEEEEEEEEE..............",
+    "..............eeeeeeeeeeeeeeeeeeeexxxxxxxxxxxxxxxxxxxxxxxxxxxxxEEEEEEEEEEEEEEEEEEE..............",
+    ".............eeeeeeeeeeeeeeeeeeeeexxxxxxxxxxxxxxxxxxxxxxxxxxxxxEEEEEEEEEEEEEEEEEEEE.............",
+    "............eeeeeeeeeeeeeeeeeeeeeexxxxxxxxxxxxxxxxxxxxxxxxxxxxxEEEEEEEEEEEEEEEEEEEEE............",
+    "............rrrrrrrrrrrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrrrrrrrrrrr............",
+    "...........rrrrrrrrrrrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrrrrrrrrrrr...........",
+    "...........rrrrrrrrrrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrrrrrrrrrr...........",
+    "..........rrrrrrrrrrrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrrrrrrrrrrr..........",
+    "..........rrrrr.rrrrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrrrr.rrrrr..........",
+    ".........rrrrrr..rrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrrr.rrrrrr.........",
+    ".........rrrrr...rrrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxrr...rrrrr.........",
+    ".........rrrrr...rrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxr...rrrrrr........",
+    "........rrrrr.....rxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxr....rrrrr........",
+    "........rrrrr.....xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.....rrrrr........",
+    "........rrrrr.....xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.....rrrrr........",
+    ".......rrrrr.......xxxxxxxxooooooooooooooooxxxxxxxxxxxOOOOOOOOOOOOOOOOxxxxxxxx......rrrrr.......",
+    ".......rrrrr.......xxxxxxxooooooooooooooooooxxxxxxxxxOOOOOOOOOOOOOOOOOOxxxxxx.......rrrrr.......",
+    ".......rrrrr.......xxxxxxooooooooo......oooooxxxxxxxOOOO......OOOOOOOOOOxxxxx.......rrrrr.......",
+    ".......rrrrr........xxxxxooooooo..........oooxxxxxxxOOO.........OOOOOOOOxxxx........rrrrr.......",
+    ".......rrrr.........xxxxooooooo............oooxxxxxOOO...........OOOOOOOOxxx.........rrrrr......",
+    "......rrrrr..........xxxooooooo............oooxxxxxOO.............OOOOOOOxx..........rrrrr......",
+    "......wrrrr..........wwxoooooo..............ooxxxxxOO.............OOOOOOOxW..........rrrrr......",
+    "......wrrrr..........wwxoooooo..............ooxxxxxO..............OOOOOOOxW..........rrrrr......",
+    "......wrrrr..........wwooooooo..............oooxxxOO...............OOOOOOOW..........rrrrr......",
+    "......wrrrr..........wwxoooooo..............ooxxxxxO..............OOOOOOOxW..........rrrrr......",
+    "wwww..wrrrr..........wwxoooooo..............ooxxxxxO..............OOOOOOOxW..........rrrrr..WWWW",
+    "wwwwwwwrrrr..........wwxoooooo.............oooxxxxxOO.............OOOOOOOxWW.........rrrrrWWWWWW",
+    "...wwwwrrrr.........wwwxooooooo............oooxxxxxOO............OOOOOOOOxWW.........rrrrrWWW...",
+    "......wrrrrrrr......wwwxxooooooo..........oooxxxxxxxOO..........OOOOOOOOxxWW......Wrrrrrrr......",
+    "......wrrrrrrrwww...wwwxxoooooooo.......oooooxxxxxxxOOOO.......OOOOOOOOOxxWW...WWWWrrrrrrr......",
+    "......wrrrr...wwwwwwwwwxxxooooooooooooooooooxxxxxxxxxOOOOOOOOOOOOOOOOOOxxxWWWWWWWWW..rrrrr......",
+    ".......rrrr......wwwwwwxxxxooooooooooooooooxxxxxxxxxxxOOOOOOOOOOOOOOOOxxxxWWWWW......rrrrr......",
+    ".......rrrrr........wwwxxxxxooooooooooooooxxxxxxxxxxxxxOOOOOOOOOOOOOOxxxxxWW........rrrrr.......",
+    ".......wrrrr.........wwxxxxxxooooooooooooxxxxxxxxxxxxxxxOOOOOOOOOOOOxxxxxxWW........rrrrr.......",
+    ".......wrrrr.......wwwwwxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxWWWWW......rrrrr.......",
+    ".......wrrrr..rwwwwwwwwwxxxgggggggggggggggggggggggggggggggggggggggggggxxxWWWWWWWWW..rrrrr.......",
+    "......wwrrrrrrrwwww..wwwwxxgggggggggggggggggggggggggggggggggggggggggggxxWWW..WWWWWrrrrrrrW......",
+    "..wwwwwwrrrrrr.......wwwwxxgggggggggggggggggggggggggggggggggggggggggggxxWWW.......rrrrrrrWWWWW..",
+    "..wwww..wrrrr.........wwwxxgggggggggggggggggggggggggggggggggggggggggggxxWW.........rrrrr..WWWW..",
+    "........wrrrrr........wwwwxgggggggggggggggggggggggggggggggggggggggggggxWWW........rrrrrr........",
+    ".........rrrrr.......wwwwwwggggg.....ggggg.....gg.....ggggg......gggggWWWWWW......rrrrr.........",
+    ".........wrrrr.....wwwwwwwwggggg......ggg......gg......ggg......ggggggWWWWWWW.....rrrrr.........",
+    "..........rrrrr...www..wwwwggggg.......gg......gg.......gg......ggggggWWW..WWW...rrrrr..........",
+    "..........wrrrrr.rww....wwwgggggg......gg......gg.......gg.....gggggggWW....WWWr.rrrrr..........",
+    "...........rrrrrrrr.....wwwgggggg......gg......gg.......gg.....gggggggWW......rrrrrrr...........",
+    "...........wrrrrr........wwggggggg.....gg......gg.......gg....ggggggggW........rrrrrr...........",
+    "............rrrrr.........wgggggggg....gg......gg.......gg...ggggggggg.........rrrrr............",
+    "............wrrrrr........wggggggggg...gg......gg.......gg..gggggggggg........rrrrrrW...........",
+    "...........wwrrrrrr........wggggggggggggg......gg.......gg.gggggggggg........rrrrrrrWW..........",
+    ".........www..rrrrrr........wgggggggggggg......gg......ggggggggggggg........rrrrrr..WWW.........",
+    "........www...wrrrrr.........wxggggggggggggggg.ggg.gggggggggggggggx.........rrrrrr...WWW........",
+    ".......www.....rrrrrr.........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.........rrrrrr.....WWW.......",
+    ".......ww.......rrrrrr..........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..........rrrrrr.......WWW......",
+    ".................rrrrrrr.........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..........rrrrrr.................",
+    "..................rrrrrrr..........xxxxxxxxxxxxxxxxxxxxxxxxxx..........rrrrrrr..................",
+    "...................rrrrrrr...........xxxxxxxxxxxxxxxxxxxxxx...........rrrrrrr...................",
+    "....................rrrrrrr.............xxxxxxxxxxxxxxxx.............rrrrrrr....................",
+    ".....................rrrrrrrr...............xxxxxxxx...............rrrrrrrr.....................",
+    "......................rrrrrrrrr..................................rrrrrrrrr......................",
+    ".......................rrrrrrrrrr..............................rrrrrrrrrr.......................",
+    ".........................rrrrrrrrrr..........................rrrrrrrrrr.........................",
+    "..........................rrrrrrrrrrrrr...................rrrrrrrrrrrr..........................",
+    "............................rrrrrrrrrrrrrrrr........rrrrrrrrrrrrrrrr............................",
+    "..............................rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr..............................",
+    "................................rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr................................",
+    "...................................rrrrrrrrrrrrrrrrrrrrrrrrrr...................................",
+    ".......................................rrrrrrrrrrrrrrrrrrr......................................",
+    ".............................................rrrrrr.............................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+]
+LOGO_N = len(LOGO_MAP)
+LOGO_PTS = [(x, y, c) for y, r in enumerate(LOGO_MAP) for x, c in enumerate(r) if c != "."]
+def _vide(x, y):
+    return not (0 <= x < LOGO_N and 0 <= y < LOGO_N) or LOGO_MAP[y][x] == "."
+# parois verticales du contour (bords extérieurs et bords des trous) avec leur orientation :
+# -1 = paroi tournée vers la gauche du logo, +1 = vers la droite. En tournant autour de
+# l'axe vertical, seules ces parois peuvent faire face à l'écran.
+LOGO_WALL_L = [(x, y, c) for (x, y, c) in LOGO_PTS if _vide(x - 1, y)]
+LOGO_WALL_R = [(x, y, c) for (x, y, c) in LOGO_PTS if _vide(x + 1, y)]
+ACCENT = {"amber": (255, 176, 0), "green": (80, 255, 120)}.get(color, (255, 176, 0))
+RED = (255, 48, 36)
+ZONES = {"e": "OREILLE GAUCHE", "E": "OREILLE DROITE", "o": "CAPTEUR OPTIQUE G", "O": "CAPTEUR OPTIQUE D",
+         "g": "GRILLE VOCALE", "v": "ÉVENT CRÂNIEN", "w": "VIBRISSES G", "W": "VIBRISSES D", "r": "ANNEAU"}
+BRAILLE = ((0x01, 0x08), (0x02, 0x10), (0x04, 0x20), (0x40, 0x80))   # [ligne][colonne] d'un caractère 2x4
+
+
+class Logo3D:
+    """Logo chat extrudé, en rotation sur l'axe vertical, rendu en demi-blocs ▀."""
+
+    def __init__(self):
+        self.angle, self.last = 0.0, time.time()
+        self.state, self.zone, self.code = "NOMINAL", None, 0
+        self.next_event = time.time() + (2 if os.environ.get("XADUPI_SS_DEMO") else random.uniform(15, 30))
+        self.event_end = 0
+
+    def update_state(self, now, temp):
+        if temp is not None and temp >= 88:
+            self.state = "SURCHAUFFE"
+            return
+        if self.state == "SURCHAUFFE":
+            self.state = "NOMINAL"
+        if self.state != "NOMINAL" and now >= self.event_end:
+            self.state, self.zone = "NOMINAL", None
+            self.next_event = now + random.uniform(20, 45)
+        elif self.state == "NOMINAL" and now >= self.next_event:
+            self.state = random.choice(["ERREUR", "ERREUR", "RECALIBRAGE"])
+            if os.environ.get("XADUPI_SS_DEMO") == "erreur":
+                self.state = "ERREUR"
+            self.zone = random.choice(list(ZONES))     # lettre de zone
+            self.code = random.randint(0x100, 0xFFF)
+            self.event_end = now + random.uniform(6, 11)
+
+    def frame(self, now, cols, prow):
+        """Retourne prow lignes de pixels (couleur RGB ou None), largeur cols."""
+        dt, self.last = now - self.last, now
+        speed = 4.0 if self.state == "RECALIBRAGE" else 1.1
+        self.angle = (self.angle + dt * speed) % (2 * math.pi)
+        ca, sa = math.cos(self.angle), math.sin(self.angle)
+        size = min(cols, prow) * 0.94
+        cx, cy, f = cols / 2, prow / 2, 3.0
+        buf = [[None] * cols for _ in range(prow)]
+        zb = [[9.0] * cols for _ in range(prow)]
+        blink = int(now * 4) % 2 == 0
+        zone = self.zone if self.state == "ERREUR" else None
+        hot = self.state == "SURCHAUFFE"
+        D = 0.028                                           # demi-épaisseur du logo
+        k = 1 / (LOGO_N - 1)
+        zf = -D if ca > 0 else D                            # face tournée vers l'écran
+        face_l = 0.35 + 0.65 * abs(ca)
+        wall_l = 0.14 + 0.36 * abs(sa)
+        # tranche (bords extérieurs + parois des trous), puis face avant ; le z-buffer
+        # garde le plus proche. La face arrière n'est jamais dessinée.
+        # paroi visible si sa normale (±1, 0, 0) tournée a une composante vers la caméra
+        walls = LOGO_WALL_L if sa > 0 else LOGO_WALL_R
+        passes = [(walls, [zf + (-zf - zf) * i / 4 for i in range(1, 5)], wall_l),
+                  (LOGO_PTS, [zf], face_l)]
+        for pts, zs, lz in passes:
+            norm = tuple(int(c * lz) for c in ACCENT)
+            err = tuple(int(c * max(lz, 0.6)) for c in RED)
+            for z in zs:
+                for (x, y, c) in pts:
+                    u, v = x * k - 0.5, y * k - 0.5
+                    xx = u * ca - z * sa                    # rotation autour de l'axe vertical
+                    zz = u * sa + z * ca
+                    s = f / (f + zz)
+                    px, py = int(cx + xx * s * size), int(cy + v * s * size)
+                    if 0 <= px < cols and 0 <= py < prow and zz < zb[py][px]:
+                        zb[py][px] = zz
+                        buf[py][px] = err if hot or (c == zone and blink) else norm
+        return buf
+
+class Screen:
+    def __init__(self, logo=True):
+        self.with_logo = logo
+        self.lines = []
+        self.layout()          # lignes déjà tapées (panneau gauche)
+        self.cur, self.pos = next_line(), 0
+        self.art_i, self.art_t = 0, 0.0
+        self.cycle = random.randint(1, 50)
+
+    def layout(self):
+        self.W, self.H = shutil.get_terminal_size((100, 30))
+        self.W, self.H = max(self.W, 60), max(self.H, 20)
+        self.rw = min(46 if self.with_logo else 36, self.W // 3)   # largeur panneau droit
+        self.lw = self.W - self.rw               # largeur panneau gauche
+        self.art_h = max(14, min(30, self.H * 11 // 20)) if self.with_logo else 0  # STATUS (logo 3D)
+        self.logo = getattr(self, 'logo', None) or Logo3D()
+        w(BG + "\033[2J")
+        box(1, 1, self.H, self.lw, "OS_log")
+        if self.with_logo:
+            box(1, self.lw + 1, self.art_h, self.rw, "STATUS")
+        box(self.art_h + 1, self.lw + 1, self.H - self.art_h, self.rw, "RESSOURCES")
+        self.dirty_art = True
+        self.dirty_log = True
+
+    def draw_log(self, now):
+        inner, rows = self.lw - 4, self.H - 2
+        # ligne en cours : avance de 1 à 3 caractères par tick (effet machine à écrire)
+        self.pos += random.randint(2, 6)
+        if self.pos >= len(self.cur):
+            self.lines.append(self.cur)
+            if len(self.lines) >= rows - 1:   # panneau plein : on efface et on repart en haut
+                self.lines = []
+            self.cur, self.pos = next_line(), 0
+            redraw_all = True
+        else:
+            redraw_all = self.dirty_log
+        self.dirty_log = False
+        visible = self.lines[-(rows - 1):]
+        if redraw_all:
+            for i in range(rows - 1):
+                goto(2 + i, 3)
+                txt = visible[i] if i < len(visible) else ""
+                w(FG + txt[:inner].ljust(inner))
+        y = 2 + min(len(visible), rows - 1)
+        cursor = "█" if int(now * 3) % 2 else " "
+        goto(y, 3)
+        w(HI + (self.cur[: self.pos] + cursor)[:inner].ljust(inner))
+
+    def draw_art(self, now):
+        if not self.with_logo or now - getattr(self, "_art_t", 0) < 0.08:   # ~12 images/s
+            return
+        self._art_t = now
+        lg = self.logo
+        lg.update_state(now, getattr(self, "_res", (None,) * 7)[6] if hasattr(self, "_res") else None)
+        inner = self.rw - 4
+        rows = self.art_h - 5                             # 2 lignes pour le texte d'état
+        px = lg.frame(now, inner * 2, rows * 4)           # braille : 2x4 points par caractère
+        for r in range(rows):
+            goto(2 + r, self.lw + 3)
+            line, cur = [], None
+            for c in range(inner):
+                bits, col = 0, None
+                for dy in range(4):
+                    row = px[4 * r + dy]
+                    for dx in range(2):
+                        p = row[2 * c + dx]
+                        if p:
+                            bits |= BRAILLE[dy][dx]
+                            if col is None or p[0] > col[0] + 40 or sum(p) > sum(col):
+                                col = p                   # rouge prioritaire, sinon le plus clair
+                if not bits:
+                    line.append(" ")
+                    continue
+                if col != cur:
+                    line.append("\033[38;2;%d;%d;%dm" % col); cur = col
+                if _VT:   # console Linux : pas de braille, demi-blocs à la place
+                    hi, lo = bits & 0x1B, bits & 0xE4   # points des lignes 1-2 / 3-4
+                    line.append("█" if hi and lo else "▒")
+                else:
+                    line.append(chr(0x2800 + bits))
+            w(BG + "".join(line))
+        # état sur deux lignes : état, puis zone concernée
+        st, red = lg.state, "\033[38;2;255;69;69m"
+        if st == "ERREUR":
+            l1, l2, col = f"⚠ ERREUR 0x{lg.code:03X}", f"  {ZONES.get(lg.zone, '')}", red if int(now * 2) % 2 else FG
+        elif st == "RECALIBRAGE":
+            l1, l2, col = "↻ RECALIBRAGE", f"  {ZONES.get(lg.zone, '')}", HI
+        elif st == "SURCHAUFFE":
+            l1, l2, col = "▲ SURCHAUFFE", "  REFROIDISSEMENT...", red
+        else:
+            l1, l2, col = "● NOMINAL", "  UNITÉ XADUPI EN LIGNE", FG
+        goto(self.art_h - 2, self.lw + 3); w(col + l1[:inner].ljust(inner))
+        goto(self.art_h - 1, self.lw + 3); w(DIM + l2[:inner].ljust(inner))
+
+    # ------------------------------------------------ moniteur de ressources
+    def _cpu(self):
+        try:
+            with open("/proc/stat") as f:
+                v = [int(x) for x in f.readline().split()[1:]]
+        except OSError:
+            return 0.0
+        idle, total = v[3] + v[4], sum(v)
+        prev = getattr(self, "_cpu_prev", None)
+        self._cpu_prev = (idle, total)
+        if not prev or total == prev[1]:
+            return getattr(self, "_cpu_val", 0.0)
+        self._cpu_val = 100.0 * (1 - (idle - prev[0]) / (total - prev[1]))
+        return self._cpu_val
+
+    @staticmethod
+    def _mem():
+        m = {}
+        try:
+            with open("/proc/meminfo") as f:
+                for l in f:
+                    k, v = l.split(":")
+                    m[k] = int(v.split()[0])
+        except OSError:
+            return 0, 0, 0, 0
+        used = m.get("MemTotal", 0) - m.get("MemAvailable", 0)
+        sw = m.get("SwapTotal", 0) - m.get("SwapFree", 0)
+        return used, m.get("MemTotal", 1), sw, m.get("SwapTotal", 0)
+
+    @staticmethod
+    def _temp():
+        best = None
+        base = "/sys/class/thermal"
+        try:
+            for z in os.listdir(base):
+                try:
+                    with open(f"{base}/{z}/temp") as f:
+                        t = int(f.read()) / 1000
+                    best = t if best is None else max(best, t)
+                except (OSError, ValueError):
+                    pass
+        except OSError:
+            pass
+        return best
+
+    def _net(self, now):
+        rx = tx = 0
+        try:
+            with open("/proc/net/dev") as f:
+                for l in f.readlines()[2:]:
+                    name, data = l.split(":", 1)
+                    if name.strip() == "lo":
+                        continue
+                    d = data.split()
+                    rx += int(d[0]); tx += int(d[8])
+        except OSError:
+            return 0.0, 0.0
+        prev = getattr(self, "_net_prev", None)
+        self._net_prev = (now, rx, tx)
+        if not prev or now - prev[0] <= 0:
+            return getattr(self, "_net_val", (0.0, 0.0))
+        dt = now - prev[0]
+        self._net_val = ((rx - prev[1]) / dt, (tx - prev[2]) / dt)
+        return self._net_val
+
+    @staticmethod
+    def _size(b):
+        for u in ("o", "Ko", "Mo", "Go", "To"):
+            if b < 1024:
+                return f"{b:.0f}{u}" if u == "o" else f"{b:.1f}{u}"
+            b /= 1024
+        return f"{b:.1f}Po"
+
+    @staticmethod
+    def _bar(pct, width):
+        n = max(0, min(width, round(pct / 100 * width)))
+        return "[" + "■" * n + "·" * (width - n) + "]"
+
+    def draw_status(self, now):
+        x, inner = self.lw + 3, self.rw - 4
+        y0 = self.art_h + 2
+        # rafraîchi 2 fois par seconde (lecture de /proc)
+        if now - getattr(self, "_res_t", 0) >= 0.5 or not hasattr(self, "_res"):
+            self._res_t = now
+            cpu = self._cpu()
+            mu, mt, su, st = self._mem()
+            try:
+                du = shutil.disk_usage("/")
+                disk = (du.used, du.total)
+            except OSError:
+                disk = (0, 1)
+            self._res = (cpu, mu, mt, su, st, disk, self._temp(), self._net(now))
+        cpu, mu, mt, su, st, disk, temp, (rx, tx) = self._res
+        bw = inner - 2
+        mem_pct = 100 * mu / mt if mt else 0
+        dsk_pct = 100 * disk[0] / disk[1] if disk[1] else 0
+        up = int(float(open("/proc/uptime").read().split()[0])) if os.path.exists("/proc/uptime") else 0
+        rows = [
+            f"CPU   {cpu:5.1f}%   {os.cpu_count() or 1} cœurs",
+            self._bar(cpu, bw),
+            f"RAM   {self._size(mu * 1024)} / {self._size(mt * 1024)}",
+            self._bar(mem_pct, bw),
+            f"DISQUE {self._size(disk[0])} / {self._size(disk[1])}",
+            self._bar(dsk_pct, bw),
+        ]
+        if st:
+            rows += [f"SWAP  {self._size(su * 1024)} / {self._size(st * 1024)}",
+                     self._bar(100 * su / st, bw)]
+        rows += [
+            "",
+            f"TEMP  {temp:.0f}°C" if temp is not None else "TEMP  --",
+            f"CHARGE {' '.join(f'{l:.2f}' for l in os.getloadavg())}",
+            f"RÉSEAU ↓{self._size(rx)}/s ↑{self._size(tx)}/s",
+            f"UPTIME {up // 86400}j {up // 3600 % 24:02d}:{up // 60 % 60:02d}",
+            f"HEURE  {time.strftime('%H:%M:%S')}",
+            "",
+            "APPUYEZ SUR UNE TOUCHE",
+        ]
+        for i in range(self.H - 1 - y0):
+            goto(y0 + i, x)
+            r = rows[i] if i < len(rows) else ""
+            hot = (r.startswith("[") and r.count("■") > 0.85 * bw)
+            if i == len(rows) - 1:
+                col = HI if int(now) % 2 else FG
+            elif hot:
+                col = "\033[38;2;255;69;69m"
+            else:
+                col = FG
+            w(col + r[:inner].ljust(inner))
+
+# ------------------------------------------------------------------ 2e écran
+DIGITS = {  # chiffres 3x5 en blocs
+    "0": ["███", "█ █", "█ █", "█ █", "███"], "1": [" █ ", "██ ", " █ ", " █ ", "███"],
+    "2": ["███", "  █", "███", "█  ", "███"], "3": ["███", "  █", " ██", "  █", "███"],
+    "4": ["█ █", "█ █", "███", "  █", "  █"], "5": ["███", "█  ", "███", "  █", "███"],
+    "6": ["███", "█  ", "███", "█ █", "███"], "7": ["███", "  █", "  █", " █ ", " █ "],
+    "8": ["███", "█ █", "███", "█ █", "███"], "9": ["███", "█ █", "███", "  █", "███"],
+    ":": ["   ", " █ ", "   ", " █ ", "   "],
+}
+SPARK = " ▁▂▃▄▅▆▇█"
+
+
+class AuxScreen(Screen):
+    """Deuxième écran : horloge géante, processus, cœurs CPU, historique réseau."""
+
+    def __init__(self, logo=False):
+        self.hist_rx, self.hist_tx = [], []
+        self._procs, self._cores = [], []
+        super().__init__(logo)
+
+    def layout(self):
+        self.W, self.H = shutil.get_terminal_size((100, 30))
+        self.W, self.H = max(self.W, 60), max(self.H, 24)
+        self.clock_h = 9
+        self.net_h = max(7, self.H // 4)
+        self.mid_y = self.clock_h + 1
+        self.mid_h = self.H - self.clock_h - self.net_h
+        w(BG + "\033[2J")
+        if self.with_logo:   # colonne de droite : STATUS (logo 3D) puis cœurs CPU
+            self.rw = min(46, self.W // 3)
+            self.lw = self.W - self.rw
+            self.art_h = max(14, min(30, self.H * 11 // 20))
+            self.logo = getattr(self, 'logo', None) or Logo3D()
+            self.LW = self.pw = self.lw
+            self.cb = (self.art_h + 1, self.lw + 1, self.H - self.art_h, self.rw)
+            box(1, self.lw + 1, self.art_h, self.rw, "STATUS")
+        else:
+            self.LW, self.pw = self.W, self.W * 3 // 5
+            self.cb = (self.mid_y, self.pw + 1, self.mid_h, self.W - self.pw)
+        box(1, 1, self.clock_h, self.LW, "HORLOGE")
+        box(self.mid_y, 1, self.mid_h, self.pw, "PROCESSUS")
+        box(*self.cb, "CŒURS CPU")
+        box(self.mid_y + self.mid_h, 1, self.net_h, self.LW, "RÉSEAU")
+
+    # lectures /proc -------------------------------------------------------
+    def _read_cores(self):
+        cores = []
+        try:
+            with open("/proc/stat") as f:
+                for l in f:
+                    if l.startswith("cpu") and l[3].isdigit():
+                        v = [int(x) for x in l.split()[1:]]
+                        cores.append((v[3] + v[4], sum(v)))
+        except OSError:
+            pass
+        prev = getattr(self, "_cores_prev", None)
+        self._cores_prev = cores
+        if prev and len(prev) == len(cores):
+            self._cores = [100 * (1 - (c[0] - p[0]) / max(1, c[1] - p[1])) for c, p in zip(cores, prev)]
+        return self._cores
+
+    def _read_procs(self):
+        try:
+            with open("/proc/stat") as f:
+                total = sum(int(x) for x in f.readline().split()[1:])
+        except OSError:
+            return self._procs
+        cur = {}
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            try:
+                with open(f"/proc/{pid}/stat") as f:
+                    s = f.read()
+                name = s[s.index("(") + 1:s.rindex(")")]
+                fields = s[s.rindex(")") + 2:].split()
+                cur[pid] = (name, int(fields[11]) + int(fields[12]), int(fields[21]))
+            except (OSError, ValueError, IndexError):
+                pass
+        prev, ptotal = getattr(self, "_procs_prev", ({}, 0))
+        self._procs_prev = (cur, total)
+        if ptotal and total > ptotal:
+            ncpu = os.cpu_count() or 1
+            dt = (total - ptotal) / ncpu
+            rows = []
+            for pid, (name, t, rss) in cur.items():
+                if pid in prev:
+                    rows.append((100 * (t - prev[pid][1]) / dt, name, pid, rss * os.sysconf("SC_PAGE_SIZE")))
+            rows.sort(reverse=True)
+            self._procs = rows
+        return self._procs
+
+    # dessin ----------------------------------------------------------------
+    def draw_clock(self, now):
+        txt = time.strftime("%H:%M:%S")
+        lines = ["  ".join(DIGITS[c][r] for c in txt).replace("█", "██").replace(" ", "  ") for r in range(5)]
+        width = len(lines[0])
+        x = max(3, (self.LW - width) // 2)
+        for r, l in enumerate(lines):
+            goto(3 + r, 3); w(" " * (self.LW - 4))
+            goto(3 + r, x); w(HI + l[: self.LW - 4])
+        date = time.strftime("%A %d %B %Y").upper()
+        goto(self.clock_h - 1, 3); w(" " * (self.LW - 4))
+        goto(self.clock_h - 1, max(3, (self.LW - len(date)) // 2)); w(DIM + date)
+
+    def draw_procs(self):
+        inner, rows = self.pw - 4, self.mid_h - 2
+        goto(self.mid_y + 1, 3)
+        w(DIM + f"{'PID':>7}  {'CPU%':>6}  {'MÉMOIRE':>9}  PROGRAMME".ljust(inner)[:inner])
+        for i in range(rows - 1):
+            goto(self.mid_y + 2 + i, 3)
+            if i < len(self._procs):
+                cpu, name, pid, mem = self._procs[i]
+                col = "\033[38;2;255;69;69m" if cpu > 80 else (HI if i == 0 else FG)
+                w(col + f"{pid:>7}  {cpu:6.1f}  {self._size(mem):>9}  {name}".ljust(inner)[:inner])
+            else:
+                w(" " * inner)
+
+    def draw_cores(self):
+        y0, x0, bh, bw_ = self.cb
+        x, inner, rows = x0 + 2, bw_ - 4, bh - 2
+        cores = self._cores
+        cols = 1 if len(cores) <= rows else 2
+        cw = inner // cols
+        for i in range(rows):
+            goto(y0 + 1 + i, x); w(" " * inner)
+        for i, v in enumerate(cores):
+            r, c = i % rows if cols == 1 else i // cols, i % cols if cols == 2 else 0
+            if r >= rows:
+                break
+            bw = max(4, cw - 12)
+            n = round(v / 100 * bw)
+            col = "\033[38;2;255;69;69m" if v > 90 else FG
+            goto(y0 + 1 + r, x + c * cw)
+            w(DIM + f"{i:02d} " + col + "■" * n + DIM + "·" * (bw - n) + FG + f"{v:4.0f}%")
+
+    def draw_net(self, now):
+        rx, tx = self._net(now)
+        width = self.LW - 16
+        self.hist_rx = (self.hist_rx + [rx])[-width:]
+        self.hist_tx = (self.hist_tx + [tx])[-width:]
+        h = self.net_h - 3
+        top = self.mid_y + self.mid_h + 1
+        peak = max(self.hist_rx + self.hist_tx + [1024])
+        for r in range(h):
+            goto(top + r, 3); w(" " * (self.LW - 4))
+        # graphe descente (barres verticales, h lignes de haut)
+        for i, v in enumerate(self.hist_rx):
+            level = v / peak * h * 8
+            for r in range(h):
+                cell = max(0, min(8, int(level - (h - 1 - r) * 8)))
+                if cell:
+                    goto(top + r, 15 + i); w(FG + SPARK[cell])
+        goto(top, 3); w(HI + "↓ " + self._size(rx) + "/s")
+        goto(top + 1, 3); w(DIM + "↑ " + self._size(tx) + "/s")
+        goto(top + h, 3); w(DIM + f"crête {self._size(peak)}/s".ljust(self.LW - 4))
+
+    def draw_log(self, now):
+        self.draw_clock(now)
+
+    def draw_status(self, now):
+        if now - getattr(self, "_t", 0) >= 1.5:
+            self._t = now
+            self._read_cores(); self._read_procs()
+            self.draw_procs(); self.draw_cores()
+        if now - getattr(self, "_tn", 0) >= 1.0:
+            self._tn = now
+            self.draw_net(now)
+
+
+def main():
+    if not sys.stdin.isatty():
+        print("xadupi-screensaver doit tourner dans un terminal.", file=sys.stderr)
+        return 1
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    resized = [False]
+    signal.signal(signal.SIGWINCH, lambda *_: resized.__setitem__(0, True))
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        tty.setcbreak(fd)
+        w("\033[?1049h\033[?25l")          # écran alternatif, curseur caché
+        panel = int(sys.argv[sys.argv.index("--panel") + 1]) if "--panel" in sys.argv else 1
+        w(f"\033]0;XADUPI-SS-{panel}\007")     # titre de fenêtre : sert à placer chaque écran
+        screens = int(sys.argv[sys.argv.index("--screens") + 1]) if "--screens" in sys.argv else 1
+        if screens <= 1:
+            s = AuxScreen(logo=True)                # un seul écran : comme l'écran 1 (horloge, processus, logo, cœurs, réseau)
+        elif panel == 1:
+            s = AuxScreen(logo=True)                # écran 1 : horloge, processus, logo, cœurs, réseau
+        elif panel == 2:
+            s = Screen(logo=False)                  # écran 2 : journaux + ressources
+        else:
+            s = AuxScreen(logo=False)
+        vt_t = t0 = time.time()
+        while True:
+            # Console Linux : sa configuration (systemd-vconsole-setup, Plymouth) peut
+            # repasser après nous et couper l'UTF-8 : on le réaffirme et on redessine
+            # tout, souvent juste après le démarrage, puis toutes les 20 s.
+            if _VT and time.time() - vt_t > (2 if time.time() - t0 < 40 else 20):
+                vt_t = time.time()
+                w("\033%G\033[2J"); resized[0] = True
+            if resized[0]:
+                resized[0] = False
+                s.layout()
+                s.lines = []
+            now = time.time()
+            s.draw_log(now)
+            s.draw_art(now)
+            s.draw_status(now)
+            out.flush()
+            r, _, _ = select.select([fd], [], [], 0.035)
+            if r:
+                os.read(fd, 64)
+                break
+    except KeyboardInterrupt:
+        pass
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        w(RESET + "\033[?25h\033[?1049l")
+        out.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

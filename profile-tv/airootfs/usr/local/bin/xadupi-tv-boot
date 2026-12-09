@@ -1,0 +1,10 @@
+#!/bin/sh
+# Au démarrage (xadupi-tv-flatpak.service, en arrière-plan) : installe les émulateurs
+# Flathub en attente (choix « oui » à l'installation), dès que le réseau est là.
+P=/etc/xadupi/tv-flatpak-pending
+[ -f "$P" ] || exit 0
+for i in $(seq 60); do        # attend le réseau (2 min max)
+    getent hosts dl.flathub.org >/dev/null 2>&1 && break; sleep 2
+done
+/usr/local/bin/xadupi-tv-flatpak-emus --system && rm -f "$P"
+exit 0

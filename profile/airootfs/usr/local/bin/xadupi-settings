@@ -1,0 +1,26 @@
+#!/bin/sh
+# Paramètres XadupiOS (interface QML / Kirigami).
+#   xadupi-settings [page]     page = theme, flou, icones, fond, bureau, wireguard,
+#                                     ecran, snapshots, 4g, authentification, systeme
+# L'interface dépose ses commandes dans $D (N.cmd puis N.req) ; la boucle ci-dessous les exécute.
+case "${1:-}" in
+    theme) P="Thème";; flou|blur) P="Flou";; icones) P="Icônes";; fond) P="Fond";;
+    bureau) P="Bureau";; wireguard|vpn) P="WireGuard";; ecran|veille) P="Écran";;
+    snapshots) P="Snapshots";; 4g|wwan) P="4G";; auth*|visage) P="Authentification";;
+    systeme|kde) P="Tous";; *) P="";;
+esac
+D=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/xadupi-settings.XXXXXX") || exit 1
+(
+    while [ -d "$D" ]; do
+        for r in "$D"/*.req; do
+            [ -e "$r" ] || continue
+            n=${r%.req}; [ -s "$r" ] || continue; rm -f "$r"; mv "$n.cmd" "$n.run"
+            ( sh "$n.run" >"$n.out" 2>"$n.err" </dev/null; echo $? >"$n.rc.t"; mv "$n.rc.t" "$n.rc" ) &
+        done
+        sleep 0.1
+    done
+) &
+B=$!
+QML_XHR_ALLOW_FILE_READ=1 QML_XHR_ALLOW_FILE_WRITE=1 \
+    /usr/lib/xadupi/xadupi-settings-ui /usr/share/xadupi/settings/main.qml -- "$P" "$D"
+kill "$B" 2>/dev/null; rm -rf "$D"

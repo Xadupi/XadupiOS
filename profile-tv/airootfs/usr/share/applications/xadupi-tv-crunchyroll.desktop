@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Crunchyroll
+Comment=Streaming — Crunchyroll
+Exec=/usr/local/bin/xadupi-tv-web drm https://www.crunchyroll.com "Crunchyroll"
+Icon=xadupi-tv-crunchyroll
+Categories=AudioVideo;Video;TV;
+StartupNotify=true

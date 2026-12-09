@@ -1,0 +1,34 @@
+#!/bin/sh
+# XadupiOS //TV : quand plus aucun écran n'est connecté (TV éteinte ou câble HDMI débranché)
+# pendant SCREEN_SLEEP_DELAY secondes -> veille profonde (S3, « deep »).
+# Réveil : manette/télécommande USB ou Bluetooth, TV via CEC, Wake-on-LAN, bouton d'alimentation.
+# Si le PC est réveillé mais qu'aucun écran ne revient, il se rendort après SCREEN_WAKE_GRACE s.
+. /etc/xadupi/tv.conf 2>/dev/null
+[ "${SCREEN_SLEEP:-1}" = 1 ] || exit 0
+[ -d /run/archiso ] && exit 0            # jamais dans la session live
+DELAY=${SCREEN_SLEEP_DELAY:-30}
+GRACE=${SCREEN_WAKE_GRACE:-180}
+connected() {   # 0 si au moins une sortie (HDMI, DP…) a un écran branché
+    found=1
+    for s in /sys/class/drm/card*-*/status; do
+        [ -e "$s" ] || continue
+        found=0
+        [ "$(cat "$s" 2>/dev/null)" = connected ] && return 0
+    done
+    # aucune sortie connue (pilote sans connecteurs) : ne jamais mettre en veille
+    [ $found = 1 ] && return 0
+    return 1
+}
+off=0; grace=$GRACE
+while :; do
+    sleep 5
+    if [ $grace -gt 0 ]; then grace=$((grace - 5)); continue; fi
+    if connected; then off=0; continue; fi
+    off=$((off + 5))
+    if [ $off -ge "$DELAY" ]; then
+        logger -t xadupi-tv "aucun écran depuis ${off}s : veille profonde"
+        systemctl suspend
+        sleep 10                          # reprise
+        off=0; grace=$GRACE
+    fi
+done

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Paramètres XadupiOS
+Comment=Thème, flou, icônes, WireGuard, écran de veille, authentification
+Icon=xadupi-settings
+Exec=/usr/local/bin/xadupi-settings
+Categories=Settings;System;
+Keywords=xadupi;thème;flou;blur;wireguard;vpn;veille;icônes;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Xadupi Terminal Cobalt
+Comment=Décoration de fenêtres XadupiOS, style console de labo (bleu cobalt)
+X-KDE-PluginInfo-Name=XadupiTerminalCobalt
+X-KDE-PluginInfo-Author=XadupiOS
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL
+X-Plasma-API=javascript
+X-KDE-ServiceTypes=KWin/Decoration

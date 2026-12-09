@@ -1,0 +1,16 @@
+#!/bin/sh
+# Identité de l'OS. Relancé par un hook pacman à chaque mise à jour de
+# "filesystem" (qui réécrit os-release) et de "pacman" (multilib).
+cat > /usr/lib/os-release <<'REL'
+NAME="XadupiOS"
+PRETTY_NAME="XadupiOS"
+ID=xadupios
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;255;176;0"
+HOME_URL="https://archlinux.org/"
+LOGO=xadupios
+REL
+# multilib (Steam, jeux 32 bits) toujours activé
+[ -f /etc/pacman.conf ] && sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+exit 0
