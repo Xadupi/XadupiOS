@@ -26,7 +26,7 @@ fonts() {   # $1 = ui | mono ; ne remplace que les polices XadupiOS (pas un choi
 
 panel_float() {   # 1 = barre flottante arrondie (Moderne), 0 = collée aux bords (Terminal)
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
-        "panels().forEach(function(p){p.floating=$1})" >/dev/null 2>&1 || true
+        "panels().forEach(function(p){p.floating=$1; if(p.height<44)p.height=48})" >/dev/null 2>&1 || true
 }
 
 LAYOUT_BAK="$HOME/.config/xadupi/terminal-panels.appletsrc"
