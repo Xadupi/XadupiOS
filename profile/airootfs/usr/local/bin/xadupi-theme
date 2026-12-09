@@ -24,6 +24,12 @@ fonts() {   # $1 = ui | mono ; ne remplace que les polices XadupiOS (pas un choi
     kwriteconfig6 --file kdeglobals --group WM --key activeFont "$f,10,-1,5,$([ "$1" = mono ] && echo 700 || echo 600),0,0,0,0,0,0,0,0,0,0,1"
 }
 
+kickoff_icon() {   # icône du menu démarrer (Breeze n'a pas le chat XadupiOS)
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+        "panels().forEach(function(p){p.widgets().forEach(function(w){if(/kickoff|kicker|kickerdash/.test(w.type)){w.currentConfigGroup=['General'];w.writeConfig('icon','$1');w.reloadConfig()}})})" \
+        >/dev/null 2>&1 || true
+}
+
 apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     local n="$1" s; s=$(sname "$n")
     kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
@@ -43,6 +49,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
+        kickoff_icon xadupios
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
@@ -54,6 +61,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             local old; old=$(sed -n 's/^icons=//p' "$st" 2>/dev/null); old=${old:-Xadupi-Slot}
             /usr/lib/plasma-changeicons "$old" >/dev/null 2>&1 || true
         fi
+        kickoff_icon start-here-kde
         case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
         if grep -rqsE 'XadupiModerne|XadupiMontagnes' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
