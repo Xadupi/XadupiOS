@@ -26,6 +26,8 @@ plein_ecran() {   # vrai si la fenêtre active est en plein écran (vidéo, jeu,
     r=$(journalctl --user --since "-30s" -o cat 2>/dev/null | grep -o "$tag [01]" | tail -1)
     [ "${r##* }" = 1 ]
 }
+# diagnostic : xadupi-screensaver-launch --plein-ecran (après 3 s)
+if [ "${1:-}" = --plein-ecran ]; then sleep 3; if plein_ecran; then echo "plein écran"; else echo "pas de plein écran"; fi; exit 0; fi
 echo $$ > "$PIDF"            # la reprise d'activité (xadupi-idle) tue ce processus
 while bloque || plein_ecran; do sleep 20; done
 
