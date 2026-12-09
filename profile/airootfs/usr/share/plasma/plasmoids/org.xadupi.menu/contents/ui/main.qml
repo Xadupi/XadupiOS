@@ -82,10 +82,10 @@ PlasmoidItem {
     // Une case d'application (grille des épinglées)
     component Tuile: QQC2.AbstractButton {
         id: t
-        required property var mdl
-        required property int row
-        required property string label
-        required property var deco
+        property var mdl
+        property int row
+        property string label
+        property var deco
         property bool pinned: true
         width: grid.cellWidth; height: grid.cellHeight
         hoverEnabled: true
@@ -108,29 +108,29 @@ PlasmoidItem {
     // Une ligne d'application (liste, résultats)
     component Ligne: QQC2.ItemDelegate {
         id: l
-        required property var mdl
-        required property int index
-        required property string display
-        required property var decoration
-        property string description: ""
+        property var mdl
+        property int row
+        property string nom: ""
+        property var deco
+        property string desc: ""
         property string favoriteId: ""
         width: ListView.view.width
         highlighted: ListView.isCurrentItem
-        onClicked: root.launch(mdl, index)
+        onClicked: root.launch(mdl, row)
         background: Rectangle {
             radius: root.radius
             color: l.hovered || l.highlighted ? Qt.alpha(Kirigami.Theme.highlightColor, l.highlighted ? 0.32 : 0.2) : "transparent"
         }
         contentItem: RowLayout {
             spacing: Kirigami.Units.largeSpacing
-            Kirigami.Icon { source: l.decoration; Layout.preferredWidth: Kirigami.Units.iconSizes.medium; Layout.preferredHeight: width }
+            Kirigami.Icon { source: l.deco; Layout.preferredWidth: Kirigami.Units.iconSizes.medium; Layout.preferredHeight: width }
             ColumnLayout {
                 spacing: 0; Layout.fillWidth: true
-                QQC2.Label { text: l.display; Layout.fillWidth: true; elide: Text.ElideRight }
-                QQC2.Label { text: l.description; visible: text !== "" && text !== l.display; opacity: 0.6; Layout.fillWidth: true; elide: Text.ElideRight; font: Kirigami.Theme.smallFont }
+                QQC2.Label { text: l.nom; Layout.fillWidth: true; elide: Text.ElideRight }
+                QQC2.Label { text: l.desc; visible: text !== "" && text !== l.nom; opacity: 0.6; Layout.fillWidth: true; elide: Text.ElideRight; font: Kirigami.Theme.smallFont }
             }
         }
-        TapHandler { acceptedButtons: Qt.RightButton; onTapped: if (l.favoriteId) pinMenu.openFor(l.mdl, l.index, false, l.favoriteId) }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: if (l.favoriteId) pinMenu.openFor(l.mdl, l.row, false, l.favoriteId) }
     }
 
     QQC2.Menu {
@@ -220,7 +220,7 @@ PlasmoidItem {
                     section.property: "display"
                     section.criteria: ViewSection.FirstCharacter
                     section.delegate: Kirigami.ListSectionHeader { width: ListView.view.width; text: section.toUpperCase() }
-                    delegate: Ligne { mdl: root.allApps; description: model.description || ""; favoriteId: model.favoriteId || "" }
+                    delegate: Ligne { mdl: root.allApps; row: index; nom: model.display || ""; deco: model.decoration; desc: model.description || ""; favoriteId: model.favoriteId || "" }
                     Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.allApps, currentIndex)
                     QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
                 }
@@ -228,7 +228,7 @@ PlasmoidItem {
                     id: resultsView
                     clip: true; spacing: 2
                     model: root.results
-                    delegate: Ligne { mdl: root.results; description: model.description || ""; favoriteId: model.favoriteId || "" }
+                    delegate: Ligne { mdl: root.results; row: index; nom: model.display || ""; deco: model.decoration; desc: model.description || ""; favoriteId: model.favoriteId || "" }
                     Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.results, currentIndex)
                     QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
                     QQC2.Label {

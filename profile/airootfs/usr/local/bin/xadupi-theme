@@ -196,6 +196,9 @@ current() {   # variante du jeu de couleurs KDE actif (vide si ce n'est pas un t
 }
 
 case "${1:-}" in
+  --menu)   # à l'ouverture de session : remplace l'ancien menu KDE par le menu XadupiOS
+    for _ in $(seq 40); do qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break; sleep 0.5; done
+    sleep 2; xadupi_menu; exit 0 ;;
   --icons)
     i="${2:-}"
     [ -n "$i" ] || i=$(kdialog --title "Icônes XadupiOS" --radiolist "Pack d'icônes :" \

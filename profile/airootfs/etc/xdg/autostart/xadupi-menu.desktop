@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Menu XadupiOS
+Comment=Remplace l'ancien menu KDE par le menu démarrer XadupiOS
+Exec=/usr/local/bin/xadupi-theme --menu
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2
