@@ -15,8 +15,19 @@ bloque() {   # vrai si une appli empêche l'écran de se mettre en veille (KDE/P
     [ "$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/PolicyAgent \
          org.kde.Solid.PowerManagement.PolicyAgent.HasInhibition 4 2>/dev/null)" = true ]
 }
+plein_ecran() {   # vrai si la fenêtre active est en plein écran (vidéo, jeu, présentation…)
+    # petit script KWin qui écrit l'état dans le journal de kwin_wayland
+    local js="${XDG_RUNTIME_DIR:-/tmp}/xadupi-ss-fs.js" tag="XADUPI_SS_FS_$$_$RANDOM" id r
+    printf 'var w = workspace.activeWindow; print("%s " + (w && w.fullScreen ? 1 : 0));\n' "$tag" > "$js"
+    id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$js" "$tag" 2>/dev/null) || return 1
+    qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run >/dev/null 2>&1
+    sleep 0.5
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "$tag" >/dev/null 2>&1
+    r=$(journalctl --user --since "-30s" -o cat 2>/dev/null | grep -o "$tag [01]" | tail -1)
+    [ "${r##* }" = 1 ]
+}
 echo $$ > "$PIDF"            # la reprise d'activité (xadupi-idle) tue ce processus
-while bloque; do sleep 20; done
+while bloque || plein_ecran; do sleep 20; done
 
 # Thème Moderne : écran de veille photo + horloge (QML, une fenêtre par écran)
 # Style choisi dans Paramètres (XADUPI_SS_STYLE = auto | terminal | moderne) ; auto = suit le thème

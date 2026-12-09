@@ -232,6 +232,23 @@ Kirigami.ApplicationWindow {
                 app.run("getent passwd $USER | cut -d: -f5 | cut -d, -f1; echo $USER", o => user = o.split("\n").filter(x => x)[0] || "")
                 app.run("(. /etc/xadupi/release 2>/dev/null && echo \"$VERSION « $CODENAME »\") || cut -c1-7 /etc/xadupi/version 2>/dev/null", o => version = o)
                 app.run("/usr/local/bin/xadupi-update --check >/dev/null 2>&1", (o, code) => updAvail = (code === 0))
+                loadFace()
+            }
+            property string face: ""
+            property int faceRev: 0
+            function loadFace() {   // photo du compte (AccountsService, sinon ~/.face)
+                app.run("f=/var/lib/AccountsService/icons/$USER; [ -r $f ] || f=$HOME/.face; [ -r $f ] && echo $f", o => { face = o; faceRev++ })
+            }
+            function pickFace() {
+                app.run("kdialog --title 'Photo de profil' --getopenfilename ~/Images 'image/png image/jpeg image/webp image/gif' 2>/dev/null", o => {
+                    if (!o) return
+                    // carré 512 px (centre) si ImageMagick est là, sinon l'image telle quelle
+                    const q = app.q(o)
+                    app.run("t=$(mktemp --suffix=.png); (magick " + q + " -auto-orient -resize 512x512^ -gravity center -extent 512x512 $t 2>/dev/null || cp " + q + " $t) && "
+                          + "cp $t ~/.face && cp $t ~/.face.icon && "
+                          + "busctl call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.freedesktop.Accounts.User SetIconFile s $t; rc=$?; rm -f $t; exit $rc",
+                          (o2, code, err) => { app.toast(code === 0 ? "Photo de profil changée." : "Échec : " + err); loadFace() })
+                })
             }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
@@ -239,7 +256,34 @@ Kirigami.ApplicationWindow {
                 Section {
                     RowLayout {
                         spacing: Kirigami.Units.largeSpacing * 1.5
-                        Kirigami.Icon { source: "xadupi-settings"; implicitWidth: Kirigami.Units.iconSizes.huge; implicitHeight: implicitWidth }
+                        // photo de profil ronde : clic pour la changer
+                        QQC2.AbstractButton {
+                            id: faceBtn
+                            implicitWidth: Kirigami.Units.iconSizes.huge * 1.25; implicitHeight: implicitWidth
+                            hoverEnabled: true
+                            onClicked: hp.pickFace()
+                            QQC2.ToolTip.visible: hovered; QQC2.ToolTip.text: "Changer la photo de profil"
+                            contentItem: Item {
+                                Rectangle { anchors.fill: parent; radius: width / 2; color: Qt.rgba(1, 1, 1, 0.08) }
+                                Image {
+                                    id: faceImg
+                                    anchors.fill: parent; visible: false
+                                    source: hp.face ? "file://" + hp.face + "?" + hp.faceRev : ""
+                                    sourceSize.width: 256; sourceSize.height: 256; fillMode: Image.PreserveAspectCrop; cache: false
+                                }
+                                Kirigami.ShadowedTexture {   // image découpée en cercle
+                                    anchors.fill: parent; radius: width / 2; visible: hp.face !== ""
+                                    source: faceImg
+                                }
+                                Kirigami.Icon { anchors.centerIn: parent; width: parent.width * 0.6; height: width; visible: hp.face === ""; source: "user-identity" }
+                                Rectangle {   // pastille « modifier »
+                                    width: parent.width * 0.32; height: width; radius: width / 2
+                                    anchors { right: parent.right; bottom: parent.bottom }
+                                    color: Kirigami.Theme.highlightColor; opacity: faceBtn.hovered ? 1 : 0.85
+                                    Kirigami.Icon { anchors.centerIn: parent; width: parent.width * 0.6; height: width; source: "document-edit"; color: "white"; isMask: true }
+                                }
+                            }
+                        }
                         ColumnLayout {
                             spacing: Kirigami.Units.smallSpacing
                             Layout.fillWidth: true
