@@ -24,6 +24,11 @@ fonts() {   # $1 = ui | mono ; ne remplace que les polices XadupiOS (pas un choi
     kwriteconfig6 --file kdeglobals --group WM --key activeFont "$f,10,-1,5,$([ "$1" = mono ] && echo 700 || echo 600),0,0,0,0,0,0,0,0,0,0,1"
 }
 
+panel_float() {   # 1 = barre flottante arrondie (Moderne), 0 = collée aux bords (Terminal)
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+        "panels().forEach(function(p){p.floating=$1})" >/dev/null 2>&1 || true
+}
+
 kickoff_icon() {   # icône du menu démarrer (Breeze n'a pas le chat XadupiOS)
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
         "panels().forEach(function(p){p.widgets().forEach(function(w){if(/kickoff|kicker|kickerdash/.test(w.type)){w.currentConfigGroup=['General'];w.writeConfig('icon','$1');w.reloadConfig()}})})" \
@@ -37,7 +42,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
         fonts ui
-        [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = default ] || plasma-apply-desktoptheme default >/dev/null 2>&1 || true
+        [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = XadupiModerne ] || plasma-apply-desktoptheme XadupiModerne >/dev/null 2>&1 || true
         # Identité propre : icônes et écran de démarrage Breeze, fond Moderne.
         # Les choix « terminal » sont gardés pour y revenir.
         local st="$HOME/.config/xadupi/terminal-look"; mkdir -p "${st%/*}"
@@ -51,6 +56,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
         kickoff_icon xadupios
+        panel_float 1
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
@@ -63,6 +69,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             /usr/lib/plasma-changeicons "$old" >/dev/null 2>&1 || true
         fi
         kickoff_icon start-here-kde
+        panel_float 0
         case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
         if grep -rqsE 'XadupiModerne|XadupiMontagnes' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
@@ -73,7 +80,18 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         local pt=XadupiOS; [ "$b" = fort ] && pt=XadupiOS-Fort
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$pt" ] || plasma-apply-desktoptheme "$pt" >/dev/null 2>&1 || true
     fi
-    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
+    if [[ "$n" == Moderne* ]]; then
+        # Breeze : la seule décoration qui donne son rayon à KWin → fenêtre entière arrondie
+        # (Aurorae ne sait pas le faire : coins carrés)
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+        kwriteconfig6 --file breezerc --group Common --key OutlineIntensity OutlineLow
+        kwriteconfig6 --file breezerc --group Windeco --key TitleAlignment AlignCenter
+        kwriteconfig6 --file breezerc --group Windeco --key ButtonSize ButtonDefault
+        kwriteconfig6 --file breezerc --group Windeco --key DrawBorderOnMaximizedWindows false
+    else
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
+    fi
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
     local k="$HOME/.config/kitty"

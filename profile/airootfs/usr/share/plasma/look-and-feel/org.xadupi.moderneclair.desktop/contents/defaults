@@ -5,11 +5,11 @@ widgetStyle=kvantum
 ColorScheme=XadupiModerneClair
 
 [plasmarc][Theme]
-name=default
+name=XadupiModerne
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=__aurorae__svg__XadupiModerneClair
+library=org.kde.breeze
+theme=Breeze
 ButtonsOnLeft=
 ButtonsOnRight=IAX
 

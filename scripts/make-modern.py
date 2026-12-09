@@ -373,6 +373,55 @@ X-KDE-ServiceTypes=KWin/Decoration
 """)
 
 
+def plasma_theme():
+    """Thème Plasma « XadupiModerne » : Breeze (repli default) + tâches arrondies façon dock."""
+    d = R / "plasma/desktoptheme/XadupiModerne"
+    shutil.rmtree(d, ignore_errors=True); (d / "widgets").mkdir(parents=True)
+    (d / "metadata.json").write_text('''{
+    "KPlugin": {
+        "Authors": [ { "Name": "XadupiOS" } ],
+        "Description": "Thème Moderne : Breeze avec tâches et surlignages arrondis",
+        "EnabledByDefault": true,
+        "Id": "XadupiModerne",
+        "License": "LGPL",
+        "Name": "Xadupi Moderne",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}
+''')
+    (d / "plasmarc").write_text("[Settings]\nFallbackTheme=default\n\n[AdaptiveTransparency]\nenabled=true\n\n"
+                                "[BlurBehindEffect]\nenabled=true\n\n[ContrastEffect]\nenabled=true\n")
+    r, S = 8, 20
+    css = ('<style type="text/css" id="current-color-scheme">.ColorScheme-Text{color:#232629;}'
+           '.ColorScheme-Highlight{color:#3daee9;}.ColorScheme-NegativeText{color:#da4453;}</style>')
+    out = []
+    def frame(name, cls, op, y):
+        W = 2 * r + S
+        def g(suf, x, yy, w, h, body):
+            out.append(f'<g id="{name}{suf}" transform="translate({x},{yy})"><rect width="{w}" height="{h}" fill="none"/>{body}</g>')
+        fill = f'class="{cls}" fill="currentColor" fill-opacity="{op}"' if cls else 'fill="none"'
+        whole = f'<rect width="{W}" height="{W}" rx="{r}" {fill}/>'
+        # chaque morceau = la même forme arrondie, découpée par un décalage (clip-path ignoré par Qt)
+        for suf, x, yy, w, h in (("-topleft", 0, 0, r, r), ("-top", r, 0, S, r), ("-topright", r + S, 0, r, r),
+                                 ("-left", 0, r, r, S), ("-center", r, r, S, S), ("-right", r + S, r, r, S),
+                                 ("-bottomleft", 0, r + S, r, r), ("-bottom", r, r + S, S, r), ("-bottomright", r + S, r + S, r, r)):
+            if suf in ("-topleft", "-topright", "-bottomleft", "-bottomright"):
+                rot = {"-topleft": 0, "-topright": 90, "-bottomright": 180, "-bottomleft": 270}[suf]
+                body = (f'<path transform="rotate({rot} {r / 2} {r / 2})" d="M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z" {fill}/>'
+                        if cls else "")
+            else:
+                body = f'<rect width="{w}" height="{h}" {fill}/>' if cls else ""
+            g(suf, 2000 + y * 40 + x, yy, w, h, body)
+    for i, (n, cls, op) in enumerate((("normal", "ColorScheme-Text", .07), ("hover", "ColorScheme-Text", .14),
+                                      ("focus", "ColorScheme-Highlight", .42), ("minimized", None, 0),
+                                      ("attention", "ColorScheme-NegativeText", .45), ("progress", "ColorScheme-Highlight", .3))):
+        frame(n, cls, op, i)
+    for m in ("top", "bottom", "left", "right"):
+        out.append(f'<rect id="normal-hint-{m}-margin" x="0" y="0" width="4" height="4" fill="none"/>')
+    (d / "widgets/tasks.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="40">' + css + "".join(out) + "</svg>")
+
+
 # ------------------------------------------------------- thème global + terminaux
 def lookandfeel(n, p):
     from PIL import Image, ImageDraw
@@ -392,11 +441,11 @@ widgetStyle=kvantum
 ColorScheme={name}
 
 [plasmarc][Theme]
-name=default
+name=XadupiModerne
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=__aurorae__svg__{name}
+library=org.kde.breeze
+theme=Breeze
 ButtonsOnLeft=
 ButtonsOnRight=IAX
 
@@ -484,6 +533,7 @@ def wallpaper(n, p):
         "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
 
 
+plasma_theme()
 for n, p in PAL.items():
     kvantum(n, p); colors(n, p); aurorae(n, p); lookandfeel(n, p); wallpaper(n, p)
     print("ok XadupiModerne" + n)

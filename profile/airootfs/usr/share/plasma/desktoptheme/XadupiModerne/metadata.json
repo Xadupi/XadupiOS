@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "XadupiOS" } ],
+        "Description": "Thème Moderne : Breeze avec tâches et surlignages arrondis",
+        "EnabledByDefault": true,
+        "Id": "XadupiModerne",
+        "License": "LGPL",
+        "Name": "Xadupi Moderne",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

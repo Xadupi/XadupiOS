@@ -179,10 +179,21 @@ Kirigami.ApplicationWindow {
                     highlighted: app.current === model.idx
                     icon.name: model.icon
                     text: model.name
+                    // sélection arrondie (le style KDE dessine un rectangle plein largeur)
+                    background: Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: Kirigami.Units.smallSpacing; anchors.rightMargin: Kirigami.Units.smallSpacing
+                        anchors.topMargin: 1; anchors.bottomMargin: 1
+                        radius: Kirigami.Units.cornerRadius * 1.5
+                        color: parent.highlighted ? Kirigami.Theme.highlightColor
+                             : parent.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08) : "transparent"
+                        opacity: parent.highlighted ? 0.9 : 1
+                    }
                     contentItem: RowLayout {
                         spacing: Kirigami.Units.smallSpacing
                         Kirigami.Icon { source: model.icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
-                        QQC2.Label { text: model.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                        QQC2.Label { text: model.name; Layout.fillWidth: true; elide: Text.ElideRight
+                                     color: app.current === model.idx ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor }
                         Kirigami.Icon { visible: model.ext; source: "window-new"; opacity: 0.5; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                     }
                     onClicked: app.openEntry(model.idx)
