@@ -229,7 +229,7 @@ Kirigami.ApplicationWindow {
                 app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", o => theme = app.themeLabel(o))
                 app.run("cat ~/.config/xadupi/blur 2>/dev/null || echo faible", o => blur = o)
                 app.run("getent passwd $USER | cut -d: -f5 | cut -d, -f1; echo $USER", o => user = o.split("\n").filter(x => x)[0] || "")
-                app.run("cat /etc/xadupi/version 2>/dev/null | cut -c1-7", o => version = o)
+                app.run("(. /etc/xadupi/release 2>/dev/null && echo \"$VERSION « $CODENAME »\") || cut -c1-7 /etc/xadupi/version 2>/dev/null", o => version = o)
                 app.run("/usr/local/bin/xadupi-update --check >/dev/null 2>&1", (o, code) => updAvail = (code === 0))
             }
             ColumnLayout {
@@ -248,7 +248,7 @@ Kirigami.ApplicationWindow {
                                 Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
                                 Badge { text: "Thème " + hp.theme }
                                 Badge { text: "Flou " + hp.blur; tint: Kirigami.Theme.neutralTextColor }
-                                Badge { visible: hp.version !== ""; text: "Version " + hp.version; tint: Kirigami.Theme.disabledTextColor }
+                                Badge { visible: hp.version !== ""; text: "XadupiOS " + hp.version; tint: Kirigami.Theme.disabledTextColor }
                                 Badge {
                                     visible: hp.updAvail; text: "Mise à jour disponible"; tint: Kirigami.Theme.positiveTextColor
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: app.openByName("Mises à jour") }
@@ -870,6 +870,8 @@ Kirigami.ApplicationWindow {
             title: "Mises à jour"
             property string installed: ""
             property string latest: ""
+            property string relInstalled: ""
+            property string relLatest: ""
             property string changes: ""
             property string log: ""
             property bool busy: false
@@ -904,6 +906,8 @@ Kirigami.ApplicationWindow {
             }
             function check() {
                 checking = true
+                app.run("(. /etc/xadupi/release 2>/dev/null && echo \"$VERSION « $CODENAME »\")", o => relInstalled = o)
+                app.run("v=$(curl -fsSL --max-time 15 https://raw.githubusercontent.com/Xadupi/XadupiOS/main/VERSION) && echo \"$v « $(/usr/lib/xadupi/planete $v) »\"", o => relLatest = o)
                 app.run("cat /etc/xadupi/version 2>/dev/null; echo; curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.sha' " + api + "/commits/main",
                         (o, code) => {
                     const l = o.split("\n"); installed = (l[0] || "").trim(); latest = code === 0 ? (l[l.length - 1] || "").trim() : ""
@@ -938,8 +942,8 @@ Kirigami.ApplicationWindow {
                             }
                             Flow {
                                 Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
-                                Badge { text: "Installée : " + (up.installed ? up.installed.substring(0, 7) : "inconnue"); tint: Kirigami.Theme.disabledTextColor }
-                                Badge { visible: up.latest !== ""; text: "Dernière : " + up.latest.substring(0, 7); tint: up.available ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor }
+                                Badge { text: "Installée : " + (up.relInstalled || (up.installed ? up.installed.substring(0, 7) : "inconnue")); tint: Kirigami.Theme.disabledTextColor }
+                                Badge { visible: up.latest !== ""; text: "Dernière : " + (up.relLatest && up.relLatest !== up.relInstalled ? up.relLatest + " (" + up.latest.substring(0, 7) + ")" : up.latest.substring(0, 7)); tint: up.available ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor }
                             }
                         }
                     }
@@ -1067,7 +1071,7 @@ Kirigami.ApplicationWindow {
             property string name: "XadupiOS"
             Component.onCompleted: app.run(
                 ". /etc/os-release; echo \"$PRETTY_NAME\"; " +
-                "echo \"Version XadupiOS|$(cut -c1-7 /etc/xadupi/version 2>/dev/null || echo inconnue) ($(cat /etc/xadupi/edition 2>/dev/null || echo desktop))\"; " +
+                "echo \"Version XadupiOS|$( (. /etc/xadupi/release 2>/dev/null && printf '%s « %s » · ' \"$VERSION\" \"$CODENAME\") )$(cut -c1-7 /etc/xadupi/version 2>/dev/null || echo inconnue) ($(cat /etc/xadupi/edition 2>/dev/null || echo desktop))\"; " +
                 "echo \"Noyau|$(uname -r)\"; echo \"Plasma|$(plasmashell --version 2>/dev/null | cut -d' ' -f2)\"; " +
                 "echo \"Session|$XDG_SESSION_TYPE\"; " +
                 "echo \"Processeur|$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')\"; " +

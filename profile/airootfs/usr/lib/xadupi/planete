@@ -1,0 +1,17 @@
+#!/bin/sh
+# Nom de code d'une version de XadupiOS : une planète par version majeure (1 = Mercure, 2 = Vénus…).
+#   planete 1.2.0  → Mercure        planete --release FICHIER_VERSION → écrit /etc/xadupi/release
+set -eu
+nom() {
+    case "${1%%.*}" in
+        1) echo Mercure;; 2) echo Vénus;; 3) echo Terre;; 4) echo Mars;; 5) echo Jupiter;;
+        6) echo Saturne;; 7) echo Uranus;; 8) echo Neptune;; 9) echo Pluton;; *) echo Cérès;;
+    esac
+}
+if [ "${1:-}" = --release ]; then   # $2 = fichier VERSION du dépôt, $3 = racine (défaut /)
+    v=$(tr -d ' \n' < "$2"); root="${3:-}"
+    mkdir -p "$root/etc/xadupi"
+    printf 'VERSION=%s\nCODENAME=%s\n' "$v" "$(nom "$v")" > "$root/etc/xadupi/release"
+else
+    nom "${1:?version}"
+fi

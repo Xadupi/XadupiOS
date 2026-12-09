@@ -204,9 +204,14 @@ update() {
     if [ -z "$files_only" ]; then packages "${WORK}/src" "$e"; fi
     post
     mkdir -p /etc/xadupi; echo "$r" > "$VERSION_FILE"
+    if [ -f "$WORK/src/VERSION" ] && [ -x /usr/lib/xadupi/planete ]; then
+        /usr/lib/xadupi/planete --release "$WORK/src/VERSION" || true
+        /usr/local/bin/xadupi-os-release >/dev/null 2>&1 || true
+    fi
     [ -n "$pre" ] && snapper -c root create -t post --pre-number "$pre" -c number -d "xadupi-update ${r:0:7}" >/dev/null || true
     prog 100 "Terminé"
-    say "XadupiOS est à jour (${r:0:7}). Ferme et rouvre les applications ; redémarre si le noyau a changé."
+    local rel=""; [ -r /etc/xadupi/release ] && rel=$(. /etc/xadupi/release; echo "$VERSION « $CODENAME »")
+    say "XadupiOS ${rel:-est} à jour (${r:0:7}). Ferme et rouvre les applications ; redémarre si le noyau a changé."
     [ "$e" = desktop ] && echo "   Côté utilisateur, lance « xadupi-theme --sync » pour réappliquer le thème."
     return 0
 }

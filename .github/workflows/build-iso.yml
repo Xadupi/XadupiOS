@@ -1,7 +1,8 @@
 # Construit les ISO XadupiOS (bureau, serveur, TV) sur GitHub.
 #  - à la main : onglet Actions > « Construire les ISO » > Run workflow (choix de l'édition)
 #    → ISO dans les artefacts du run (gardés 7 jours)
-#  - en poussant un tag v* (ex. git tag v2026.12.09 && git push --tags)
+#  - en poussant un tag de version vX.Y.Z (ex. git tag v1.2.0 && git push --tags ; fichier VERSION à jour)
+#    Une planète par version majeure : 1 Mercure, 2 Vénus, 3 Terre, 4 Mars…
 #    → les 3 éditions, publiées dans une Release
 # GitHub limite un fichier de Release à 2 Go : l'ISO y est découpée en morceaux
 # (recoller : cat xadupios-*.iso.part-* > xadupios.iso, puis vérifier le .sha256).
@@ -81,10 +82,16 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+      - name: Nom de la version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          echo "XV=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "XC=$(sh profile/airootfs/usr/lib/xadupi/planete "${GITHUB_REF_NAME#v}")" >> "$GITHUB_ENV"
       - name: Release (tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          name: XadupiOS ${{ env.XV }} « ${{ env.XC }} »
           files: out/*.iso.*
           body: |
             ISO de XadupiOS (bureau, serveur, TV), construites automatiquement.

@@ -132,6 +132,7 @@ if [ -f "$SRC/.git/HEAD" ]; then
     ref=$(cat "$SRC/.git/HEAD"); rev=$ref
     case "$ref" in ref:*) r=${ref#ref: }; rev=$(cat "$SRC/.git/$r" 2>/dev/null || grep " $r\$" "$SRC/.git/packed-refs" | cut -d" " -f1);; esac
     [ -n "$rev" ] && echo "$rev" > "$PROFILE/airootfs/etc/xadupi/version"
+    [ -f "$SRC/VERSION" ] && sh "$SRC/profile/airootfs/usr/lib/xadupi/planete" --release "$SRC/VERSION" "$PROFILE/airootfs"
 fi
 : > "$PROFILE/airootfs/etc/motd"
 
