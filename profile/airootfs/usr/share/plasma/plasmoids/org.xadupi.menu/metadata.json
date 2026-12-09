@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.xadupi.menu",
+        "Name": "Menu XadupiOS",
+        "Description": "Menu démarrer de XadupiOS : applications épinglées, recherche, toutes les applications, session",
+        "Icon": "xadupios",
+        "Category": "Application Launchers",
+        "Authors": [{ "Name": "XadupiOS" }],
+        "License": "GPL-3.0",
+        "Version": "1.0",
+        "FormFactors": ["desktop", "panel"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

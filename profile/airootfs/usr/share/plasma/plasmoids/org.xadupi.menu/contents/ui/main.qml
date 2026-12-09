@@ -1,0 +1,285 @@
+// Menu démarrer XadupiOS : épinglées, recherche, toutes les applications, session.
+// Les couleurs viennent du thème (Kirigami.Theme) : il suit Terminal comme Moderne.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PC3
+import org.kde.kirigami as Kirigami
+import org.kde.coreaddons as KCoreAddons
+import org.kde.plasma.private.kicker as Kicker
+import org.kde.plasma.private.sessions as Sessions
+import org.kde.plasma.plasma5support as P5S
+
+PlasmoidItem {
+    id: root
+    switchWidth: Kirigami.Units.gridUnit * 10
+    switchHeight: Kirigami.Units.gridUnit * 10
+    preferredRepresentation: compactRepresentation
+    Plasmoid.icon: Plasmoid.configuration.icon || "xadupios"
+    toolTipMainText: "Applications"
+    toolTipSubText: "Lancer une application, chercher, éteindre"
+
+    readonly property real radius: Kirigami.Units.cornerRadius * 2
+
+    KCoreAddons.KUser { id: user }
+    Sessions.SessionManagement { id: session }
+
+    Kicker.RootModel {
+        id: rootModel
+        autoPopulate: false
+        appletInterface: root
+        flat: true
+        sorted: true
+        showSeparators: false
+        showAllApps: true
+        showAllAppsCategorized: false
+        showTopLevelItems: false
+        showRecentApps: false
+        showRecentDocs: false
+        showRecentFolders: false
+        showPowerSession: false
+        showFavoritesPlaceholder: false
+        Component.onCompleted: {
+            favoritesModel.initForClient("org.xadupi.menu.favorites.instance-" + Plasmoid.id)
+            if (!Plasmoid.configuration.favoritesInit) {
+                favoritesModel.favorites = ["applications:org.xadupi.settings.desktop", "preferred://browser",
+                    "preferred://filemanager", "applications:org.kde.konsole.desktop", "applications:org.kde.discover.desktop"]
+                Plasmoid.configuration.favoritesInit = true
+            }
+            refresh()
+        }
+    }
+    readonly property var favs: rootModel.favoritesModel
+    readonly property var allApps: rootModel.count > 0 ? rootModel.modelForRow(0) : null
+
+    Kicker.RunnerModel {
+        id: runner
+        appletInterface: root
+        favoritesModel: root.favs
+        mergeResults: true
+        runners: ["krunner_services", "krunner_systemsettings", "calculator", "unitconverter", "baloosearch", "locations", "krunner_shell"]
+    }
+    readonly property var results: runner.count > 0 ? runner.modelForRow(0) : null
+
+    onExpandedChanged: if (expanded) { search.text = ""; page = 0; search.forceActiveFocus() }
+    property int page: 0          // 0 = épinglées, 1 = toutes les applications
+
+    function launch(model, row) { model.trigger(row, "", null); root.expanded = false }
+
+    compactRepresentation: MouseArea {
+        hoverEnabled: true
+        onClicked: root.expanded = !root.expanded
+        Kirigami.Icon {
+            anchors.fill: parent
+            anchors.margins: Math.round(Math.min(parent.width, parent.height) * 0.08)
+            source: Plasmoid.icon
+            active: parent.containsMouse || root.expanded
+        }
+    }
+
+    // Une case d'application (grille des épinglées)
+    component Tuile: QQC2.AbstractButton {
+        id: t
+        required property var mdl
+        required property int row
+        required property string label
+        required property var deco
+        property bool pinned: true
+        width: grid.cellWidth; height: grid.cellHeight
+        hoverEnabled: true
+        onClicked: root.launch(mdl, row)
+        background: Rectangle {
+            radius: root.radius
+            color: t.hovered || t.activeFocus ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22) : "transparent"
+            border.width: t.activeFocus ? 1 : 0; border.color: Kirigami.Theme.highlightColor
+        }
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon { source: t.deco; Layout.preferredWidth: Kirigami.Units.iconSizes.large; Layout.preferredHeight: width; Layout.alignment: Qt.AlignHCenter }
+            QQC2.Label {
+                text: t.label; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; font.pointSize: Kirigami.Theme.smallFont.pointSize + 1
+            }
+        }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: pinMenu.openFor(t.mdl, t.row, true) }
+    }
+    // Une ligne d'application (liste, résultats)
+    component Ligne: QQC2.ItemDelegate {
+        id: l
+        required property var mdl
+        required property int index
+        required property string display
+        required property var decoration
+        property string description: ""
+        property string favoriteId: ""
+        width: ListView.view.width
+        highlighted: ListView.isCurrentItem
+        onClicked: root.launch(mdl, index)
+        background: Rectangle {
+            radius: root.radius
+            color: l.hovered || l.highlighted ? Qt.alpha(Kirigami.Theme.highlightColor, l.highlighted ? 0.32 : 0.2) : "transparent"
+        }
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.largeSpacing
+            Kirigami.Icon { source: l.decoration; Layout.preferredWidth: Kirigami.Units.iconSizes.medium; Layout.preferredHeight: width }
+            ColumnLayout {
+                spacing: 0; Layout.fillWidth: true
+                QQC2.Label { text: l.display; Layout.fillWidth: true; elide: Text.ElideRight }
+                QQC2.Label { text: l.description; visible: text !== "" && text !== l.display; opacity: 0.6; Layout.fillWidth: true; elide: Text.ElideRight; font: Kirigami.Theme.smallFont }
+            }
+        }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: if (l.favoriteId) pinMenu.openFor(l.mdl, l.index, false, l.favoriteId) }
+    }
+
+    QQC2.Menu {
+        id: pinMenu
+        property var mdl; property int row; property string fid
+        function openFor(m, r, isFav, f) {
+            mdl = m; row = r
+            fid = isFav ? "" : f
+            pinAction.text = isFav ? "Détacher" : (root.favs.isFavorite(f) ? "Détacher" : "Épingler")
+            pinAction.icon.name = pinAction.text === "Épingler" ? "pin" : "window-unpin"
+            if (isFav) fid = "#" + r
+            popup()
+        }
+        QQC2.MenuItem { text: "Ouvrir"; icon.name: "system-run"; onTriggered: root.launch(pinMenu.mdl, pinMenu.row) }
+        QQC2.MenuItem {
+            id: pinAction
+            onTriggered: {
+                const f = pinMenu.fid
+                if (f.startsWith("#")) root.favs.removeFavorite(root.favs.favorites[parseInt(f.slice(1))])
+                else if (root.favs.isFavorite(f)) root.favs.removeFavorite(f)
+                else root.favs.addFavorite(f, -1)
+            }
+        }
+    }
+
+    fullRepresentation: Item {
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 34
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 30
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 26
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 22
+
+        Keys.forwardTo: [search]
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+
+            // ---- recherche ----
+            Kirigami.SearchField {
+                id: search
+                Layout.fillWidth: true
+                placeholderText: "Rechercher une application, un réglage, un fichier…"
+                onTextChanged: { runner.query = text; resultsView.currentIndex = 0 }
+                Keys.onDownPressed: (searching ? resultsView : (root.page === 0 ? grid : appsView)).forceActiveFocus()
+                Keys.onReturnPressed: if (searching && root.results && root.results.count > 0) root.launch(root.results, Math.max(0, resultsView.currentIndex))
+                Keys.onEscapePressed: if (text) text = ""; else root.expanded = false
+                readonly property bool searching: text.length > 0
+            }
+
+            // ---- en-tête de section ----
+            RowLayout {
+                visible: !search.searching
+                Layout.fillWidth: true
+                Kirigami.Heading { level: 4; text: root.page === 0 ? "Épinglées" : "Toutes les applications"; Layout.fillWidth: true }
+                QQC2.Button {
+                    flat: true
+                    text: root.page === 0 ? "Toutes les applications" : "Retour"
+                    icon.name: root.page === 0 ? "go-next" : "go-previous"
+                    LayoutMirroring.enabled: root.page === 0
+                    onClicked: root.page = 1 - root.page
+                }
+            }
+
+            // ---- contenu ----
+            StackLayout {
+                Layout.fillWidth: true; Layout.fillHeight: true
+                currentIndex: search.searching ? 2 : root.page
+
+                GridView {
+                    id: grid
+                    clip: true
+                    cellWidth: Math.floor(width / 5); cellHeight: Kirigami.Units.gridUnit * 5.5
+                    model: root.favs
+                    keyNavigationWraps: true
+                    delegate: Tuile { mdl: root.favs; row: index; label: model.display; deco: model.decoration }
+                    Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.favs, currentIndex)
+                    QQC2.Label {
+                        anchors.centerIn: parent; visible: grid.count === 0; opacity: 0.6
+                        text: "Clic droit sur une application pour l'épingler ici."
+                    }
+                }
+                ListView {
+                    id: appsView
+                    clip: true; spacing: 2
+                    model: root.allApps
+                    section.property: "display"
+                    section.criteria: ViewSection.FirstCharacter
+                    section.delegate: Kirigami.ListSectionHeader { width: ListView.view.width; text: section.toUpperCase() }
+                    delegate: Ligne { mdl: root.allApps; description: model.description || ""; favoriteId: model.favoriteId || "" }
+                    Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.allApps, currentIndex)
+                    QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                }
+                ListView {
+                    id: resultsView
+                    clip: true; spacing: 2
+                    model: root.results
+                    delegate: Ligne { mdl: root.results; description: model.description || ""; favoriteId: model.favoriteId || "" }
+                    Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.results, currentIndex)
+                    QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                    QQC2.Label {
+                        anchors.centerIn: parent; opacity: 0.6
+                        visible: resultsView.count === 0 && !runner.querying
+                        text: "Aucun résultat"
+                    }
+                }
+            }
+
+            // ---- pied : utilisateur et session ----
+            Kirigami.Separator { Layout.fillWidth: true }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                QQC2.AbstractButton {
+                    id: me
+                    hoverEnabled: true
+                    Layout.fillWidth: true
+                    onClicked: { root.expanded = false; exec.connectSource("setsid xadupi-settings comptes >/dev/null 2>&1 &") }
+                    QQC2.ToolTip.visible: hovered; QQC2.ToolTip.text: "Mon compte et les réglages"
+                    background: Rectangle { radius: root.radius; color: me.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.18) : "transparent" }
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+                        Kirigami.Avatar {
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.medium; Layout.preferredHeight: width
+                            source: user.faceIconUrl; name: user.fullName || user.loginName
+                        }
+                        QQC2.Label { text: user.fullName || user.loginName; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                    }
+                }
+                Repeater {
+                    model: [
+                        { t: "Verrouiller", i: "system-lock-screen", f: () => session.lock(), ok: session.canLock },
+                        { t: "Veille", i: "system-suspend", f: () => session.suspend(), ok: session.canSuspend },
+                        { t: "Se déconnecter", i: "system-log-out", f: () => session.requestLogout(0), ok: session.canLogout },
+                        { t: "Redémarrer", i: "system-reboot", f: () => session.requestReboot(0), ok: session.canReboot },
+                        { t: "Éteindre", i: "system-shutdown", f: () => session.requestShutdown(0), ok: session.canShutdown }
+                    ]
+                    QQC2.ToolButton {
+                        required property var modelData
+                        visible: modelData.ok
+                        icon.name: modelData.i
+                        display: QQC2.AbstractButton.IconOnly
+                        text: modelData.t
+                        QQC2.ToolTip.visible: hovered; QQC2.ToolTip.text: modelData.t; QQC2.ToolTip.delay: 300
+                        onClicked: { root.expanded = false; modelData.f() }
+                    }
+                }
+            }
+        }
+    }
+    P5S.DataSource { id: exec; engine: "executable"; onNewData: (src) => disconnectSource(src) }
+}

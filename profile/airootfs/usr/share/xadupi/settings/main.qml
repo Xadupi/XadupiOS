@@ -98,7 +98,8 @@ Kirigami.ApplicationWindow {
         { cat: "Matériel",  name: "Pavé tactile",     icon: "input-touchpad",                  kcm: "kcm_touchpad" },
         { cat: "Matériel",  name: "Imprimantes",      icon: "printer",                         kcm: "kcm_printer_manager" },
         { cat: "Sécurité",  name: "Authentification", icon: "preferences-desktop-user-password", page: authPage },
-        { cat: "Sécurité",  name: "Utilisateurs",     icon: "system-users",                    kcm: "kcm_users" },
+        { cat: "Sécurité",  name: "Comptes",          icon: "system-users",                    page: usersPage },
+        { cat: "Sécurité",  name: "Empreintes (KDE)", icon: "fingerprint",                     kcm: "kcm_users" },
         { cat: "Système",   name: "Snapshots",        icon: "document-save-all",               page: snapPage },
         { cat: "Système",   name: "Mises à jour",     icon: "system-software-update",          page: updPage },
         { cat: "Système",   name: "Date et heure",    icon: "preferences-system-time",         kcm: "kcm_clock" },
@@ -982,6 +983,140 @@ Kirigami.ApplicationWindow {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // ================= Comptes : création, droits, mot de passe, suppression =================
+    Component {
+        id: usersPage
+        Kirigami.ScrollablePage {
+            id: up2
+            background: null
+            title: "Comptes"
+            property var users: []
+            property string me: ""
+            property string busy: ""
+            function reload() {
+                app.run("id -un", o => me = o)
+                app.run("xadupi-users list", (o, code) => {
+                    users = code !== 0 ? [] : o.split("\n").filter(l => l).map(l => { const f = l.split(":"); return { name: f[0], full: f[1] || f[0], admin: f[2] === "1", uid: f[3] } })
+                })
+            }
+            // le mot de passe passe par l'entrée standard ; le fichier de commande est effacé ensuite
+            function act(cmd, okMsg, pw) {
+                busy = cmd
+                const full = (pw !== undefined ? "printf '%s\\n' " + app.q(pw) + " | " : "") + "pkexec xadupi-users " + cmd
+                const n = app.run(full, (o, code, err) => {
+                    busy = ""
+                    app.run("rm -f " + app.q(app.bridge + "/" + n + ".run"))
+                    app.toast(code === 0 ? okMsg : (err.split("\n").pop() || "Annulé"))
+                    reload()
+                })
+            }
+            Component.onCompleted: reload()
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: "system-users"; title: "Comptes"; subtitle: "Les personnes qui peuvent se connecter à cet ordinateur, et leurs droits." }
+                Repeater {
+                    model: up2.users
+                    Section {
+                        id: card
+                        required property var modelData
+                        property bool editPw: false
+                        Layout.fillWidth: true
+                        title: modelData.full + (modelData.name === up2.me ? "  (toi)" : "")
+                        subtitle: modelData.name + " · " + (modelData.admin ? "Administrateur : peut installer des logiciels et changer les réglages du système" : "Standard : ne peut pas modifier le système")
+                        icon: modelData.admin ? "user-admin" : "user"
+                        Flow {
+                            Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+                            QQC2.Switch {
+                                text: "Administrateur"; checked: card.modelData.admin
+                                onToggled: up2.act("admin " + app.q(card.modelData.name) + (checked ? " 1" : " 0"),
+                                                   checked ? "Droits d'administration donnés." : "Droits d'administration retirés.")
+                            }
+                            QQC2.Button { text: "Mot de passe…"; icon.name: "lock"; onClicked: card.editPw = !card.editPw }
+                            QQC2.Button {
+                                text: "Renommer…"; icon.name: "edit-rename"
+                                onClicked: { renameDlg.user = card.modelData.name; renameField.text = card.modelData.full; renameDlg.open() }
+                            }
+                            QQC2.Button {
+                                text: "Supprimer…"; icon.name: "list-remove-user"; visible: card.modelData.name !== up2.me
+                                onClicked: { delDlg.user = card.modelData.name; delDlg.open() }
+                            }
+                        }
+                        RowLayout {
+                            visible: card.editPw; Layout.fillWidth: true
+                            Kirigami.PasswordField { id: pw1; placeholderText: "Nouveau mot de passe"; Layout.fillWidth: true }
+                            Kirigami.PasswordField { id: pw2; placeholderText: "Confirmer"; Layout.fillWidth: true }
+                            QQC2.Button {
+                                text: "Changer"; highlighted: true; enabled: pw1.text.length > 0 && pw1.text === pw2.text
+                                onClicked: { up2.act("passwd " + app.q(card.modelData.name), "Mot de passe changé.", pw1.text); pw1.text = ""; pw2.text = ""; card.editPw = false }
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Layout.fillWidth: true
+                    title: "Ajouter un compte"; icon: "list-add-user"
+                    subtitle: "Le nouveau compte aura son propre dossier, ses réglages et son bureau."
+                    GridLayout {
+                        columns: 2; Layout.fillWidth: true
+                        QQC2.Label { text: "Nom complet" }
+                        QQC2.TextField {
+                            id: nFull; Layout.fillWidth: true; placeholderText: "Ex. : Marie Dupont"
+                            onTextEdited: if (!nLogin.touched) nLogin.text = text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(" ")[0].replace(/[^a-z0-9_-]/g, "")
+                        }
+                        QQC2.Label { text: "Identifiant" }
+                        QQC2.TextField {
+                            id: nLogin; property bool touched: false; Layout.fillWidth: true; placeholderText: "marie"
+                            onTextEdited: touched = true
+                            validator: RegularExpressionValidator { regularExpression: /[a-z_][a-z0-9_-]{0,31}/ }
+                        }
+                        QQC2.Label { text: "Mot de passe" }
+                        Kirigami.PasswordField { id: nPw; Layout.fillWidth: true }
+                        QQC2.Label { text: "Confirmer" }
+                        Kirigami.PasswordField { id: nPw2; Layout.fillWidth: true }
+                        QQC2.Label { text: "Type" }
+                        RowLayout {
+                            QQC2.RadioButton { id: nStd; text: "Standard"; checked: true }
+                            QQC2.RadioButton { id: nAdm; text: "Administrateur" }
+                        }
+                    }
+                    QQC2.Label {
+                        visible: nPw2.text.length > 0 && nPw.text !== nPw2.text
+                        text: "Les mots de passe ne correspondent pas."; color: Kirigami.Theme.negativeTextColor
+                    }
+                    QQC2.Button {
+                        text: "Créer le compte"; icon.name: "list-add-user"; highlighted: true
+                        enabled: nLogin.acceptableInput && nPw.text.length > 0 && nPw.text === nPw2.text && up2.busy === ""
+                        onClicked: {
+                            up2.act("add " + app.q(nLogin.text) + " " + app.q(nFull.text || nLogin.text) + (nAdm.checked ? " 1" : " 0"),
+                                    "Compte « " + (nFull.text || nLogin.text) + " » créé.", nPw.text)
+                            nFull.text = ""; nLogin.text = ""; nLogin.touched = false; nPw.text = ""; nPw2.text = ""; nStd.checked = true
+                        }
+                    }
+                }
+            }
+            Kirigami.PromptDialog {
+                id: delDlg
+                property string user: ""
+                title: "Supprimer le compte " + user + " ?"
+                subtitle: "La personne ne pourra plus se connecter."
+                standardButtons: Kirigami.Dialog.NoButton
+                customFooterActions: [
+                    Kirigami.Action { text: "Garder ses fichiers"; icon.name: "list-remove-user"; onTriggered: { up2.act("del " + app.q(delDlg.user), "Compte supprimé (fichiers gardés dans /home)."); delDlg.close() } },
+                    Kirigami.Action { text: "Tout supprimer"; icon.name: "edit-delete"; onTriggered: { up2.act("del " + app.q(delDlg.user) + " --home", "Compte et fichiers supprimés."); delDlg.close() } },
+                    Kirigami.Action { text: "Annuler"; icon.name: "dialog-cancel"; onTriggered: delDlg.close() }
+                ]
+            }
+            Kirigami.PromptDialog {
+                id: renameDlg
+                property string user: ""
+                title: "Nom affiché"
+                standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+                QQC2.TextField { id: renameField }
+                onAccepted: up2.act("fullname " + app.q(user) + " " + app.q(renameField.text), "Nom changé.")
             }
         }
     }
