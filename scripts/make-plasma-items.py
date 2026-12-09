@@ -99,7 +99,7 @@ viewitem("XadupiModerne", 8, TASKS_MOD, 4, "tasks.svg", "normal-hint")
 
 
 # ---- Fonds arrondis du thème Moderne : fenêtres surgissantes (menu…) et barre ----
-def rounded_bg(path, r, op, border=.14, S=20):
+def rounded_bg(path, r, op, border=.14, S=20, marge=None):
     """Cadre 9 parties Plasma (topleft… center) + masque (mask-*) pour le flou, rayon r."""
     css = ('<style type="text/css" id="current-color-scheme">.ColorScheme-Background{color:#232629;}'
            '.ColorScheme-Text{color:#fcfcfc;}</style>')
@@ -126,7 +126,7 @@ def rounded_bg(path, r, op, border=.14, S=20):
                 body += (f'<path d="M{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} L{e0x},{cy} '
                          f'A{i},{i} 0 0 {1 - sw} {cx},{s0y} Z" {ln}/>')
             g(suf, x, y, r, r, body)
-    m = r - 4
+    m = r - 4 if marge is None else marge
     for k in ("left", "top", "right", "bottom"):
         out.append(f'<rect id="hint-{k}-margin" x="0" y="0" width="{m}" height="{m}" fill="none"/>')
     W = 2 * r + S
@@ -139,5 +139,5 @@ def rounded_bg(path, r, op, border=.14, S=20):
 for base, op in (("translucent", .55), ("solid", .97), ("", .9)):
     root = D / "XadupiModerne" / base if base else D / "XadupiModerne"
     rounded_bg(root / "dialogs/background.svg", 14, op)
-    rounded_bg(root / "widgets/panel-background.svg", 14, op)
+    rounded_bg(root / "widgets/panel-background.svg", 14, op, marge=3)   # icônes de la barre à leur vraie taille
     rounded_bg(root / "widgets/tooltip.svg", 10, op)

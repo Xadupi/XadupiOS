@@ -215,7 +215,9 @@ progress.indicator.text.color={p['TXT']}
     (d / f"{name}.svg").write_text(s.text())
     import re as _re
     txt = "\n".join(out) + "\n"
-    for k, v in (("menu_shadow_depth", "0"), ("tooltip_shadow_depth", "0"), ("reduce_menu_opacity", "0"), ("popup_blurring", "false")):
+    # même transparence floutée que le menu démarrer ; pas de zone d'ombre (cadre carré sinon)
+    for k, v in (("menu_shadow_depth", "0"), ("tooltip_shadow_depth", "0"), ("reduce_menu_opacity", "40"),
+                 ("reduce_window_opacity", "45"), ("popup_blurring", "true"), ("blurring", "true")):
         txt = _re.sub(rf"(?m)^{k}=.*$", f"{k}={v}", txt)
     (d / f"{name}.kvconfig").write_text(txt)
 

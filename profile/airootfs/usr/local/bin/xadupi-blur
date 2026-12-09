@@ -28,8 +28,9 @@ for d in /usr/share/Kvantum/XadupiTerminal*/ /usr/share/Kvantum/XadupiModerne*/;
     n=$(basename "$d"); u="$HOME/.config/Kvantum/$n"
     if [ "$mode" = fort ]; then
         mkdir -p "$u"
-        sed -e 's/^reduce_window_opacity=.*/reduce_window_opacity=45/' \
-            -e 's/^reduce_menu_opacity=.*/reduce_menu_opacity=35/' "$d$n.kvconfig" > "$u/$n.kvconfig"
+        case "$n" in XadupiModerne*) w=58 m=50 ;; *) w=45 m=35 ;; esac
+        sed -e "s/^reduce_window_opacity=.*/reduce_window_opacity=$w/" \
+            -e "s/^reduce_menu_opacity=.*/reduce_menu_opacity=$m/" "$d$n.kvconfig" > "$u/$n.kvconfig"
         ln -sfn "$d$n.svg" "$u/$n.svg"
     else
         rm -f "$u/$n.kvconfig" "$u/$n.svg"; rmdir "$u" 2>/dev/null || true
