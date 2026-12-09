@@ -75,7 +75,8 @@ PlasmoidItem {
         onClicked: root.expanded = !root.expanded
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: Math.max(Math.min(parent.width, parent.height), Kirigami.Units.iconSizes.smallMedium); height: width
+            width: parent.height * 0.95; height: width   // même taille que les icônes de la barre des tâches
+            roundToIconSize: false
             source: Plasmoid.icon
             active: parent.containsMouse || root.expanded
         }

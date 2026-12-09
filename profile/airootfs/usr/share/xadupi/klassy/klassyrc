@@ -71,7 +71,7 @@ DrawBackgroundGradient=false
 DrawBorderOnMaximizedWindows=false
 DrawTitleBarSeparator=false
 ForceColorizeSystemIcons=true
-IconSize=IconMedium
+IconSize=IconSmall
 MatchTitleBarToApplicationColor=true
 RoundAllCornersWhenNoBorders=true
 SystemIconSize=SystemIcon18
@@ -83,8 +83,8 @@ WindowCornerRadius=12
 [ButtonSizing]
 ButtonCornerRadius=SameAsWindow
 ButtonCustomCornerRadius=1
-ButtonSpacingLeft=10
-ButtonSpacingRight=10
+ButtonSpacingLeft=6
+ButtonSpacingRight=6
 CloseFullHeightButtonWidthMarginRelative=100
 FullHeightButtonSpacingLeft=2
 FullHeightButtonSpacingRight=2
@@ -94,7 +94,7 @@ IntegratedRoundedRectangleBottomPadding=2
 LockButtonSpacingLeftRight=true
 LockFullHeightButtonSpacingLeftRight=true
 LockFullHeightButtonWidthMargins=false
-ScaleBackgroundPercent=100
+ScaleBackgroundPercent=80
 SpacerButtonWidthRelative=50
 
 [ButtonBehaviour]
