@@ -209,6 +209,10 @@ post() {
     command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true
     command -v fc-cache >/dev/null && fc-cache -f >/dev/null || true
     udevadm control --reload 2>/dev/null || true
+    # exécutables de /usr/lib/xadupi (l'ISO du 09/12/2026 les installait en 644 : Paramètres ne s'ouvrait pas)
+    for x in /usr/lib/xadupi/*; do
+        if [ -f "$x" ] && { [ "$(head -c2 "$x")" = '#!' ] || [ "$(head -c4 "$x")" = $'\x7fELF' ]; }; then chmod 755 "$x"; fi
+    done
     # écran de connexion XadupiOS (remplace Breeze s'il était celui de XadupiOS)
     if [ -d /usr/share/sddm/themes/xadupi ] && grep -qs '^Current=breeze' /etc/sddm.conf.d/xadupi.conf; then
         sed -i 's/^Current=breeze/Current=xadupi/' /etc/sddm.conf.d/xadupi.conf

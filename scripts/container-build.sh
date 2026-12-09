@@ -238,7 +238,7 @@ sed -i -E \
          xadupi-gpu-setup xadupi-tv-nvidia-legacy xadupi-tv-screen-sleep xadupi-tv-wake-setup xadupi-tv-share xadupi-tv-kde xadupi-tv-osk xadupi-tv-quit xadupi-tv-autoscrape xadupi-tv-emu-defaults xadupi-tv-dolphin xadupi-tv-covers; do
         [ -e "$PROFILE/airootfs/usr/local/bin/$f" ] && echo "file_permissions[\"/usr/local/bin/$f\"]=\"0:0:755\""
     done
-    for p in /usr/lib/xadupi/make-moderne-icons /opt/es-de/ES-DE.AppImage /usr/lib/systemd/system-sleep/xadupi-tv-cec /usr/lib/systemd/system-sleep/xadupi-tv-wake; do
+    for p in /usr/lib/xadupi/make-moderne-icons /usr/lib/xadupi/planete /usr/lib/xadupi/xadupi-settings-ui /opt/es-de/ES-DE.AppImage /usr/lib/systemd/system-sleep/xadupi-tv-cec /usr/lib/systemd/system-sleep/xadupi-tv-wake; do
         [ -e "$PROFILE/airootfs$p" ] && echo "file_permissions[\"$p\"]=\"0:0:755\""
     done
     true
