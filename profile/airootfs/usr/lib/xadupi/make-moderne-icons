@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Pack d'icônes « Xadupi Moderne » (thème Moderne, façon macOS), généré à partir du pack Slot :
 chaque icône d'appli de Slot-Dark-Icons est posée sur une tuile carrée arrondie, en dégradé
-clair teinté de sa couleur principale. Le reste (dossiers, actions, symboles) vient de Breeze
-(Xadupi-Moderne) ou Breeze sombre (Xadupi-Moderne-Sombre), qui conviennent aux fonds clairs/sombres.
+clair teinté de sa couleur principale. Le reste (dossiers, actions, symboles) vient de Slot, puis Breeze.
 Généré au build de l'ISO et par xadupi-update (pas stocké dans le dépôt : ~100 Mo).
 Usage : make-moderne-icons [RACINE_ICONES]   (défaut /usr/share/icons)
 """
@@ -13,7 +12,7 @@ from pathlib import Path
 ICONS = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
 SRC = ICONS / "Slot-Dark-Icons/apps/48"
 OUT = ICONS / "Xadupi-Moderne"
-VERSION = "4"
+VERSION = "5"
 # icônes de la zone de notification / d'état : jamais en tuile
 PREFIXES_SYSTEME = ("bluetooth", "network-", "battery", "audio-volume", "audio-input", "microphone", "notification",
                     "media-", "input-", "video-display", "weather-", "user-", "system-suspend", "system-shutdown",
@@ -145,8 +144,9 @@ def main():
         if out is None:
             continue
         t.write_text(out); seen[key] = f.name; n += 1
-    index("Xadupi-Moderne", "breeze,hicolor", "Xadupi Moderne")
-    index("Xadupi-Moderne-Sombre", "breeze-dark,breeze,hicolor", "Xadupi Moderne sombre")
+    # dossiers, fichiers, boutons, zone de notification : ceux de Slot (comme le reste de XadupiOS)
+    index("Xadupi-Moderne", "Slot-Dark-Icons,breeze,hicolor", "Xadupi Moderne")
+    index("Xadupi-Moderne-Sombre", "Slot-Dark-Icons,breeze-dark,breeze,hicolor", "Xadupi Moderne sombre")
     s = ICONS / "Xadupi-Moderne-Sombre/apps"
     if s.is_symlink() or not s.exists():
         if s.is_symlink(): s.unlink()

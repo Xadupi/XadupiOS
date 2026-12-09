@@ -46,6 +46,7 @@ Kirigami.ApplicationWindow {
         _pending[n] = cb || null
         _put(bridge + "/" + n + ".cmd", cmd, () =>          // marqueur écrit une fois la commande complète
             _put(bridge + "/" + n + ".req", "1", () => poll.start()))
+        return n
     }
     Timer {
         id: poll; interval: 120; repeat: true
@@ -854,6 +855,13 @@ Kirigami.ApplicationWindow {
             property bool checking: false
             property bool auto: true
             property real pct: 0
+            property int job: 0
+            function finish(o, code) {
+                if (!busy) return
+                busy = false; job = 0; log = o
+                app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
+                check()
+            }
             property string step: ""
             readonly property string progFile: app.bridge + "/update.progress"
             readonly property bool available: latest !== "" && latest !== installed
@@ -862,6 +870,11 @@ Kirigami.ApplicationWindow {
                 interval: 400; repeat: true; running: up.busy
                 onTriggered: {
                     const t = app._get(up.progFile)
+                    // filet de sécurité : la tâche est finie (fichier .rc écrit) → on termine nous-mêmes
+                    if (up.job > 0) {
+                        const rc = app._get(app.bridge + "/" + up.job + ".rc")
+                        if (rc !== null && rc !== "") { up.finish((app._get(app.bridge + "/" + up.job + ".out") || "").trim(), parseInt(rc)); return }
+                    }
                     if (!t) return
                     const i = t.indexOf("|"); const v = parseInt(t.substring(0, i))
                     if (!isNaN(v) && v >= 0) up.pct = v / 100
@@ -945,12 +958,8 @@ Kirigami.ApplicationWindow {
                             highlighted: up.available
                             onClicked: {
                                 up.busy = true; up.log = ""; up.pct = 0; up.step = "Demande d'autorisation…"
-                                app.run("rm -f " + up.progFile + "; f=$(mktemp); pkexec /usr/local/bin/xadupi-update --progress " + up.progFile + " >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
-                                        (o, code) => {
-                                    up.busy = false; up.log = o
-                                    app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
-                                    up.check()
-                                })
+                                up.job = app.run("rm -f " + up.progFile + "; f=$(mktemp); pkexec /usr/local/bin/xadupi-update --progress " + up.progFile + " >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
+                                        (o, code) => up.finish(o, code))
                             }
                         }
                         QQC2.Button { text: "Vérifier"; icon.name: "view-refresh"; enabled: !up.busy && !up.checking; onClicked: up.check() }
