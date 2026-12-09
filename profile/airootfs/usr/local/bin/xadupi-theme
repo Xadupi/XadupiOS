@@ -41,6 +41,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         kwriteconfig6 --file ksplashrc --group KSplash --key Theme \
             "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
+        # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
