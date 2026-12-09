@@ -92,7 +92,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
-        dock_layout
+        terminal_layout        # (ancienne disposition « dock » : on remet la barre de l'utilisateur)
+        kickoff_icon xadupios
+        panel_float 1
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
