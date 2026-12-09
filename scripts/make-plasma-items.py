@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Surlignage des éléments de Plasma (menu Kickoff, lanceur, listes des applets) : widgets/viewitem.svg.
+  Terminal (XadupiOS, XadupiOS-Fort) : cadre fin couleur d'accent, coins quasi carrés, fond teinté
+  Moderne (XadupiModerne)            : pastille arrondie pleine, façon macOS
+La couleur suit le thème (classe ColorScheme-Highlight) : ambre, vert, cyan… ou bleu macOS.
+Usage : python3 scripts/make-plasma-items.py
+"""
+from pathlib import Path
+
+D = Path(__file__).resolve().parent.parent / "profile/airootfs/usr/share/plasma/desktoptheme"
+CSS = ('<style type="text/css" id="current-color-scheme">.ColorScheme-Text{color:#232629;}'
+       '.ColorScheme-Highlight{color:#3daee9;}</style>')
+
+
+def frame(out, name, x0, r, fill_op, stroke_op, cls="ColorScheme-Highlight", S=20):
+    """Cadre 9 parties (noms Plasma : -topleft … -center), rayon r, liseré de 1 px optionnel."""
+    def g(suf, x, y, w, h, body):
+        out.append(f'<g id="{name}{suf}" transform="translate({x0 + x},{y})">'
+                   f'<rect width="{w}" height="{h}" fill="none"/>{body}</g>')
+    fill = f'class="{cls}" fill="currentColor" fill-opacity="{fill_op}"'
+    line = f'class="{cls}" fill="currentColor" fill-opacity="{stroke_op}"'
+    # bords : fond + liseré de 1 px côté extérieur
+    for suf, x, y, w, h, lx, ly, lw, lh in (
+            ("-top", r, 0, S, r, 0, 0, S, 1), ("-bottom", r, r + S, S, r, 0, r - 1, S, 1),
+            ("-left", 0, r, r, S, 0, 0, 1, S), ("-right", r + S, r, r, S, r - 1, 0, 1, S)):
+        body = f'<rect width="{w}" height="{h}" {fill}/>'
+        if stroke_op:
+            body += f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {line}/>'
+        g(suf, x, y, w, h, body)
+    g("-center", r, r, S, S, f'<rect width="{S}" height="{S}" {fill}/>')
+    for suf, rot, x, y in (("-topleft", 0, 0, 0), ("-topright", 90, r + S, 0),
+                           ("-bottomright", 180, r + S, r + S), ("-bottomleft", 270, 0, r + S)):
+        c = r / 2
+        body = f'<path transform="rotate({rot} {c} {c})" d="M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z" {fill}/>'
+        if stroke_op:
+            h = .5
+            body += (f'<path transform="rotate({rot} {c} {c})" d="M{h},{r} A{r - h},{r - h} 0 0 1 {r},{h}" '
+                     f'fill="none" class="{cls}" stroke="currentColor" stroke-opacity="{stroke_op}"/>')
+        g(suf, x, y, r, r, body)
+
+
+def viewitem(theme, r, states, margin):
+    out = []
+    for i, (name, f, s) in enumerate(states):
+        frame(out, name, i * (2 * r + 30), r, f, s)
+    for m in ("top", "bottom", "left", "right"):
+        out.append(f'<rect id="hint-{m}-margin" width="{margin}" height="{margin}" fill="none"/>')
+    d = D / theme / "widgets"
+    d.mkdir(parents=True, exist_ok=True)
+    w = len(states) * (2 * r + 30)
+    (d / "viewitem.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="60">'
+                                    + CSS + "".join(out) + "</svg>\n")
+    print("ok", theme)
+
+
+# Terminal : liseré lumineux, coins de 2 px (comme les fenêtres du thème)
+TERMINAL = [("hover", .10, .55), ("selected", .22, .9), ("selected+hover", .28, 1), ("normal", 0, 0)]
+# Moderne : pastille pleine arrondie, sans liseré
+MODERNE = [("hover", .16, 0), ("selected", .55, 0), ("selected+hover", .62, 0), ("normal", 0, 0)]
+
+for t in ("XadupiOS", "XadupiOS-Fort"):
+    viewitem(t, 3, TERMINAL, 6)
+viewitem("XadupiModerne", 8, MODERNE, 6)

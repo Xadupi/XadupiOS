@@ -540,3 +540,7 @@ plasma_theme()
 for n, p in PAL.items():
     kvantum(n, p); colors(n, p); aurorae(n, p); lookandfeel(n, p); wallpaper(n, p)
     print("ok XadupiModerne" + n)
+
+# surlignages du menu et des listes de Plasma (Terminal + Moderne) : le thème Moderne vient d'être recréé
+import runpy
+runpy.run_path(str(Path(__file__).resolve().parent / "make-plasma-items.py"))
