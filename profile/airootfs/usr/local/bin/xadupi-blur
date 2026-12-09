@@ -24,7 +24,7 @@ qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
 
 # Kvantum : surcharge utilisateur. Kvantum ne va PAS chercher le SVG dans
 # /usr/share quand le dossier utilisateur existe : il faut un lien vers le SVG système.
-for d in /usr/share/Kvantum/XadupiTerminal*/; do
+for d in /usr/share/Kvantum/XadupiTerminal*/ /usr/share/Kvantum/XadupiModerne*/; do
     n=$(basename "$d"); u="$HOME/.config/Kvantum/$n"
     if [ "$mode" = fort ]; then
         mkdir -p "$u"
@@ -38,6 +38,8 @@ done
 
 # Thème Plasma (panneaux, menus du bureau) : seulement si on est sur un thème XadupiOS
 pt=$(kreadconfig6 --file plasmarc --group Theme --key name)
+# (le thème Moderne garde le thème Plasma « default », clair ou sombre selon les couleurs)
+case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" in XadupiModerne*) pt=moderne;; esac
 case "$pt" in ""|default|XadupiOS|XadupiOS-Fort)
     t=XadupiOS; [ "$mode" = fort ] && t=XadupiOS-Fort
     plasma-apply-desktoptheme "$t" >/dev/null 2>&1 || true ;;

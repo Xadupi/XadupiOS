@@ -96,11 +96,13 @@ build_settings() {
 }
 
 packages() {
-    local src="$1" e="$2" list="$src/profile/packages.extra" missing=() p
+    local src="$1" e="$2" list missing=() p
+    list="$src/profile/packages.extra"
     [ "$e" = server ] && list="$src/profile-server/packages.extra"
     [ "$e" = tv ] && list="$src/profile-tv/packages.extra"
     say "Paquets Arch (pacman -Syu)"
     pacman -Syu --noconfirm
+    [ -f "$list" ] || return 0
     # Paquets ajoutés au profil depuis l'installation (dépôts officiels seulement)
     while read -r p; do
         pacman -Qq "$p" >/dev/null 2>&1 || { pacman -Si "$p" >/dev/null 2>&1 && missing+=("$p"); }

@@ -65,7 +65,8 @@ Kirigami.ApplicationWindow {
 
     // ---------- navigation ----------
     // Entrées du menu, groupées par catégorie (comme Configuration du système).
-    // page = page de l'appli ; kcm = module KDE ouvert dans sa propre fenêtre (kcmshell6)
+    // page = page de l'appli ; kcm = module KDE chargé DANS l'appli (objet Kcm, C++) ;
+    // cmd = autre application (seulement Discover)
     readonly property var pages: [
         { cat: "",          name: "Accueil",          icon: "go-home",                         page: homePage },
         { cat: "Apparence", name: "Thème",            icon: "preferences-desktop-color",       page: themePage },
@@ -96,13 +97,38 @@ Kirigami.ApplicationWindow {
         { cat: "Système",   name: "Démarrage auto",   icon: "system-run",                      kcm: "kcm_autostart" },
         { cat: "Système",   name: "Applis par défaut", icon: "preferences-desktop-default-applications", kcm: "kcm_componentchooser" },
         { cat: "Système",   name: "Raccourcis",       icon: "preferences-desktop-keyboard-shortcut", kcm: "kcm_keys" },
-        { cat: "Système",   name: "Tous les réglages KDE", icon: "systemsettings",            cmd: "systemsettings" },
+        { cat: "Système",   name: "Tous les réglages", icon: "systemsettings",               page: allPage },
         { cat: "Système",   name: "À propos",         icon: "help-about",                      page: aboutPage }
     ]
     function openEntry(i) {
         const e = pages[i]
-        if (e.page) { current = i; pageStack.replace(e.page) }
-        else app.run("setsid " + (e.kcm ? "kcmshell6 " + e.kcm : e.cmd) + " >/dev/null 2>&1 &")
+        if (e.page) { current = i; pageStack.clear(); pageStack.push(e.page); Kcm.close() }
+        else if (e.kcm) { current = i; openKcm(e.kcm) }
+        else app.run("setsid " + e.cmd + " >/dev/null 2>&1 &")
+    }
+    // Module de réglage KDE affiché dans la fenêtre de l'appli
+    function openKcm(id) {
+        const k = pages.findIndex(p => p.kcm === id); current = k >= 0 ? k : pages.findIndex(p => p.page === allPage)
+        const item = Kcm.open(id)
+        if (item) { pageStack.clear(); pageStack.push(item) }
+        else if (Kcm.error) { toast(Kcm.error); Kcm.error = "" }
+    }
+    Connections {
+        target: Kcm.module
+        ignoreUnknownSignals: true
+        function onPagePushed(page) { app.pageStack.push(page) }
+        function onPageRemoved() { app.pageStack.pop() }
+    }
+    // Boutons Appliquer / Annuler / Par défaut des modules KDE
+    footer: QQC2.ToolBar {
+        visible: Kcm.module !== null && !Kcm.module.supportsInstantApply
+        background: Rectangle { color: Qt.rgba(0, 0, 0, 0.2) }
+        contentItem: RowLayout {
+            QQC2.Button { text: "Par défaut"; icon.name: "document-revert"; enabled: Kcm.module && !Kcm.module.representsDefaults; onClicked: Kcm.defaults() }
+            Item { Layout.fillWidth: true }
+            QQC2.Button { text: "Annuler"; icon.name: "edit-undo"; enabled: Kcm.module && Kcm.module.needsSave; onClicked: Kcm.load() }
+            QQC2.Button { text: "Appliquer"; icon.name: "dialog-ok-apply"; enabled: Kcm.module && Kcm.module.needsSave; onClicked: Kcm.save() }
+        }
     }
     property int current: 0
 
@@ -133,7 +159,7 @@ Kirigami.ApplicationWindow {
                 Component.onCompleted: {
                     const m = Qt.createQmlObject("import QtQuick; ListModel {}", nav)
                     app.pages.forEach((p, i) => m.append({ cat: p.cat, name: p.name, icon: p.icon, idx: i,
-                                                           ext: !p.page }))
+                                                           ext: !!p.cmd }))
                     model = m
                 }
                 delegate: QQC2.ItemDelegate {
@@ -156,7 +182,8 @@ Kirigami.ApplicationWindow {
     Component.onCompleted: {
         run("cat ~/.config/xadupi/blur 2>/dev/null", o => opacityBg = (o === "fort") ? 0.5 : 0.72)
         const i = startPage ? pages.findIndex(p => p.name.toLowerCase().startsWith(startPage.toLowerCase())) : -1
-        if (i > 0) openEntry(i)
+        if (startPage.startsWith("kcm_")) openKcm(startPage)
+        else if (i > 0) openEntry(i)
     }
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
 
@@ -173,7 +200,7 @@ Kirigami.ApplicationWindow {
             property string user: ""
             Component.onCompleted: {
                 app.run(". /etc/os-release; echo \"$PRETTY_NAME · noyau $(uname -r | cut -d- -f1) · Plasma $(plasmashell --version 2>/dev/null | cut -d' ' -f2)\"", o => info = o)
-                app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme | sed 's/XadupiTerminal//'", o => theme = o || "Ambre")
+                app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme | sed 's/XadupiTerminal//; s/^Xadupi//'", o => theme = o || "Ambre")
                 app.run("cat ~/.config/xadupi/blur 2>/dev/null || echo faible", o => blur = o)
                 app.run("getent passwd $USER | cut -d: -f5 | cut -d, -f1; echo $USER", o => user = o.split("\n").filter(x => x)[0] || "")
             }
@@ -243,7 +270,7 @@ Kirigami.ApplicationWindow {
                                         contentItem: RowLayout {
                                             Kirigami.Icon { source: app.pages[modelData].icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
                                             QQC2.Label { text: app.pages[modelData].name; Layout.fillWidth: true; elide: Text.ElideRight }
-                                            Kirigami.Icon { visible: !app.pages[modelData].page; source: "window-new"; opacity: 0.5; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                                            Kirigami.Icon { visible: !!app.pages[modelData].cmd; source: "window-new"; opacity: 0.5; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                                         }
                                         onClicked: app.openEntry(modelData)
                                     }
@@ -263,11 +290,11 @@ Kirigami.ApplicationWindow {
             background: null
             title: "Thème"
             property string cur: ""
-            Component.onCompleted: app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "") || "Ambre")
+            Component.onCompleted: app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre")
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing
                 Kirigami.Heading { text: "Couleur du thème"; level: 1 }
-                QQC2.Label { text: "Couleurs, décoration des fenêtres, widgets Kvantum, terminaux et Konsole."; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
+                QQC2.Label { text: "Couleurs, décoration des fenêtres, widgets Kvantum, terminaux et Konsole. Les thèmes Moderne (style macOS) ont des coins arrondis, les boutons de fenêtre ronds à gauche et la police Inter."; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
                 GridLayout {
                     columns: Math.max(1, Math.floor(parent.width / (Kirigami.Units.gridUnit * 11)))
                     columnSpacing: Kirigami.Units.largeSpacing; rowSpacing: Kirigami.Units.largeSpacing
@@ -279,7 +306,9 @@ Kirigami.ApplicationWindow {
                             { n: "Cobalt", l: "Bleu cobalt", c: "#3d7bff" },
                             { n: "Neon", l: "Magenta néon", c: "#ff3df0" },
                             { n: "Alerte", l: "Rouge alerte", c: "#ff3b30" },
-                            { n: "Mono", l: "Gris monochrome", c: "#c8c8c8" }
+                            { n: "Mono", l: "Gris monochrome", c: "#c8c8c8" },
+                            { n: "ModerneClair", l: "Moderne clair (style macOS)", c: "#f5f5f7" },
+                            { n: "ModerneSombre", l: "Moderne sombre (style macOS)", c: "#1f1f21" }
                         ]
                         delegate: QQC2.Button {
                             Layout.fillWidth: true
@@ -578,7 +607,7 @@ Kirigami.ApplicationWindow {
                         onClicked: app.run("pkexec xadupi-wwan", (o, code, err) => { app.toast(code === 0 ? "4G activée." : (err || "Annulé")); ww.refresh() })
                     }
                     QQC2.Button { text: "Actualiser"; icon.name: "view-refresh"; onClicked: ww.refresh() }
-                    QQC2.Button { text: "Réglages réseau…"; icon.name: "preferences-system-network"; onClicked: app.run("setsid systemsettings kcm_networkmanagement >/dev/null 2>&1 &") }
+                    QQC2.Button { text: "Réglages réseau…"; icon.name: "preferences-system-network"; onClicked: app.openKcm("kcm_networkmanagement") }
                 }
             }
         }
@@ -627,7 +656,7 @@ Kirigami.ApplicationWindow {
                 Kirigami.Heading { text: "Déverrouillage"; level: 1 }
                 QQC2.Label { text: "Ordre essayé : visage → empreinte → mot de passe (session, sudo, fenêtres d'administration)."; wrapMode: Text.Wrap; Layout.fillWidth: true; opacity: 0.8 }
                 QQC2.Button { text: "Reconnaissance faciale…"; icon.name: "camera-web"; onClicked: app.run("setsid xadupi-face-gui >/dev/null 2>&1 &") }
-                QQC2.Button { text: "Empreintes digitales…"; icon.name: "fingerprint"; onClicked: app.run("setsid systemsettings kcm_users >/dev/null 2>&1 &") }
+                QQC2.Button { text: "Empreintes digitales…"; icon.name: "fingerprint"; onClicked: app.openKcm("kcm_users") }
                 Kirigami.Separator { Layout.fillWidth: true }
                 RowLayout {
                     QQC2.Button {
@@ -637,6 +666,37 @@ Kirigami.ApplicationWindow {
                     QQC2.Button {
                         text: "Revenir au mot de passe seul"; icon.name: "security-low"
                         onClicked: app.run("pkexec xadupi-auth-pam --remove", (o, code, err) => app.toast(code === 0 ? "Retour aux réglages d'Arch." : (err || "Annulé")))
+                    }
+                }
+            }
+        }
+    }
+
+    // ================= Tous les réglages (modules KDE, dans l'appli) =================
+    Component {
+        id: allPage
+        Kirigami.ScrollablePage {
+            background: null
+            id: ap
+            title: "Tous les réglages"
+            readonly property var all: Kcm.list().sort((a, b) => a.name.localeCompare(b.name))
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing
+                Kirigami.Heading { text: "Tous les réglages"; level: 1 }
+                Kirigami.SearchField { id: f; Layout.fillWidth: true; placeholderText: "Filtrer…" }
+                Repeater {
+                    model: ap.all.filter(m => !f.text || (m.name + " " + m.description).toLowerCase().includes(f.text.toLowerCase()))
+                    delegate: QQC2.ItemDelegate {
+                        Layout.fillWidth: true
+                        contentItem: RowLayout {
+                            Kirigami.Icon { source: modelData.icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
+                            ColumnLayout {
+                                spacing: 0; Layout.fillWidth: true
+                                QQC2.Label { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                                QQC2.Label { text: modelData.description; opacity: 0.6; font: Kirigami.Theme.smallFont; Layout.fillWidth: true; elide: Text.ElideRight }
+                            }
+                        }
+                        onClicked: app.openKcm(modelData.id)
                     }
                 }
             }

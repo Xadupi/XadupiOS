@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Xadupi Moderne Sombre
+Comment=Décoration de fenêtres XadupiOS, style moderne (boutons ronds à gauche)
+X-KDE-PluginInfo-Name=XadupiModerneSombre
+X-KDE-PluginInfo-Author=XadupiOS
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL
+X-Plasma-API=javascript
+X-KDE-ServiceTypes=KWin/Decoration

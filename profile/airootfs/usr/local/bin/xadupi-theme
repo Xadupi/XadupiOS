@@ -1,16 +1,45 @@
 #!/usr/bin/env bash
 # Thème XadupiOS complet : couleurs, décoration, widgets Kvantum, terminaux.
-#   xadupi-theme [Ambre|Phosphore|Glace|Cobalt|Neon|Alerte|Mono]   (sans argument : fenêtre de choix)
+#   xadupi-theme [Ambre|Phosphore|Glace|Cobalt|Neon|Alerte|Mono|ModerneClair|ModerneSombre]
+#                (sans argument : fenêtre de choix). Moderne = style macOS : coins arrondis,
+#                boutons de fenêtre ronds à gauche, police Inter.
 #   xadupi-theme --sync     aligne Kvantum/terminaux sur le jeu de couleurs KDE actuel
 #                           (lancé automatiquement quand on choisit un thème global XadupiOS)
 #   xadupi-theme --watch    surveille les changements (service de session)
 #   xadupi-theme --icons    choix du pack d'icônes
-T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono)
+T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono ModerneClair ModerneSombre)
+# Nom des fichiers de thème (schéma, Kvantum, Aurorae) et du schéma Konsole d'une variante
+sname() { case "$1" in Ambre) echo XadupiTerminal;; Moderne*) echo "Xadupi$1";; *) echo "XadupiTerminal$1";; esac; }
+kname() { case "$1" in Ambre) echo XadupiAmber;; Moderne*) echo "Xadupi$1";; *) echo "XadupiAmber$1";; esac; }
+FONT_UI="Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+FONT_MONO="JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+fonts() {   # $1 = ui | mono ; ne remplace que les polices XadupiOS (pas un choix perso)
+    local cur; cur=$(kreadconfig6 --file kdeglobals --group General --key font)
+    case "$cur" in ""|Inter,*|"JetBrains Mono,"*) ;; *) return 0;; esac
+    local f=Inter; [ "$1" = mono ] && f="JetBrains Mono"
+    kwriteconfig6 --file kdeglobals --group General --key font "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kwriteconfig6 --file kdeglobals --group General --key menuFont "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kwriteconfig6 --file kdeglobals --group General --key toolBarFont "$f,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kwriteconfig6 --file kdeglobals --group General --key smallestReadableFont "$f,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kwriteconfig6 --file kdeglobals --group WM --key activeFont "$f,10,-1,5,$([ "$1" = mono ] && echo 700 || echo 600),0,0,0,0,0,0,0,0,0,0,1"
+}
 
 apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
-    local n="$1" s=XadupiTerminal
-    [ "$n" = Ambre ] || s="XadupiTerminal$n"
+    local n="$1" s; s=$(sname "$n")
     kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+    if [[ "$n" == Moderne* ]]; then
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+        fonts ui
+        [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = default ] || plasma-apply-desktoptheme default >/dev/null 2>&1 || true
+    else
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
+        fonts mono
+        local b; b=$(cat "$HOME/.config/xadupi/blur" 2>/dev/null || echo faible)
+        local pt=XadupiOS; [ "$b" = fort ] && pt=XadupiOS-Fort
+        [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$pt" ] || plasma-apply-desktoptheme "$pt" >/dev/null 2>&1 || true
+    fi
     kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
@@ -21,7 +50,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             printf "\n# Couleurs d'accent du thème choisi (xadupi-theme)\ninclude xadupi-theme.conf\n" >> "$k/kitty.conf"
         pkill -USR1 -x kitty 2>/dev/null || true
     fi
-    local ks=XadupiAmber; [ "$n" = Ambre ] || ks="XadupiAmber$n"
+    local ks; ks=$(kname "$n")
     for p in "$HOME/.local/share/konsole/Xadupi.profile" "$HOME/.local/share/konsole/XadupiScreensaver.profile"; do
         [ -f "$p" ] && kwriteconfig6 --file "$p" --group Appearance --key ColorScheme "$ks"
     done
@@ -34,7 +63,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
 
 current() {   # variante du jeu de couleurs KDE actif (vide si ce n'est pas un thème Xadupi)
     local c; c=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)
-    case "$c" in XadupiTerminal) echo Ambre ;; XadupiTerminal*) echo "${c#XadupiTerminal}" ;; esac
+    case "$c" in XadupiTerminal) echo Ambre ;; XadupiTerminal*) echo "${c#XadupiTerminal}" ;; XadupiModerne*) echo "${c#Xadupi}" ;; esac
 }
 
 case "${1:-}" in
@@ -49,8 +78,7 @@ case "${1:-}" in
   --sync)
     n=$(current); [ -n "$n" ] || exit 0
     kv=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
-    want=XadupiTerminal; [ "$n" = Ambre ] || want="XadupiTerminal$n"
-    ks=XadupiAmber; [ "$n" = Ambre ] || ks="XadupiAmber$n"
+    want=$(sname "$n"); ks=$(kname "$n")
     kc=$(kreadconfig6 --file "$HOME/.local/share/konsole/Xadupi.profile" --group Appearance --key ColorScheme 2>/dev/null)
     [ "$kv" = "$want" ] && { [ "$kc" = "$ks" ] || [ ! -f "$HOME/.local/share/konsole/Xadupi.profile" ]; } \
         && [ "${2:-}" != --force ] && exit 0
@@ -68,10 +96,11 @@ if [ -z "$n" ]; then
   n=$(kdialog --title "Thème XadupiOS" --radiolist "Couleur du thème :" \
       Ambre "Ambre (origine)" on Phosphore "Vert phosphore" off Glace "Cyan glacé" off \
       Cobalt "Bleu cobalt" off Neon "Magenta néon" off Alerte "Rouge alerte" off \
-      Mono "Gris monochrome" off) || exit 0
+      Mono "Gris monochrome" off ModerneClair "Moderne clair (style macOS)" off \
+      ModerneSombre "Moderne sombre (style macOS)" off) || exit 0
 fi
 [[ " ${T[*]} " == *" $n "* ]] || { echo "Thèmes : ${T[*]}"; exit 1; }
-s=XadupiTerminal; [ "$n" = Ambre ] || s="XadupiTerminal$n"
+s=$(sname "$n")
 plasma-apply-colorscheme "$s"
 apply_extras "$n"
 echo "Thème $n appliqué (les applis déjà ouvertes changeront de widgets au redémarrage)."

@@ -1,0 +1,10 @@
+#!/bin/sh
+# XadupiOS : les réglages s'ouvrent dans Paramètres XadupiOS (modules KDE intégrés).
+# Remplace /usr/bin/systemsettings et /usr/bin/kcmshell6 grâce à l'ordre du PATH.
+for a in "$@"; do
+    case "$a" in kcm_*|kcm-*) exec /usr/local/bin/xadupi-settings "$(echo "$a" | tr - _)";; esac
+done
+case "${1:-}" in
+    --help|-h|--version|-v|--list) exec "/usr/bin/$(basename "$0")" "$@";;
+esac
+exec /usr/local/bin/xadupi-settings

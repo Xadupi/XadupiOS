@@ -1,0 +1,17 @@
+[kdeglobals][KDE]
+widgetStyle=kvantum
+
+[kdeglobals][General]
+ColorScheme=XadupiModerneSombre
+
+[plasmarc][Theme]
+name=default
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__XadupiModerneSombre
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+
+[ksplashrc][KSplash]
+Theme=org.xadupi.splash
