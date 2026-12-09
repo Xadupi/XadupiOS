@@ -13,7 +13,13 @@ from pathlib import Path
 ICONS = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
 SRC = ICONS / "Slot-Dark-Icons/apps/48"
 OUT = ICONS / "Xadupi-Moderne"
-VERSION = "1"   # à changer si le rendu change → tout est régénéré
+VERSION = "2"
+# icônes de la zone de notification / d'état : jamais en tuile
+PREFIXES_SYSTEME = ("bluetooth", "network-", "battery", "audio-volume", "audio-input", "microphone", "notification",
+                    "media-", "input-", "video-display", "weather-", "user-", "system-suspend", "system-shutdown",
+                    "system-reboot", "system-lock", "system-log-out", "dialog-", "emblem-", "go-", "edit-", "view-",
+                    "window-", "list-", "document-", "folder", "preferences-desktop-notification", "nm-", "gpm-",
+                    "update-", "touchpad", "keyboard", "printer", "kdeconnect", "klipper", "clipboard", "spectacle-")   # à changer si le rendu change → tout est régénéré
 
 HEX = re.compile(r'(?:fill|stop-color|color)\s*[:=]\s*"?\s*#([0-9a-fA-F]{6})\b')
 
@@ -99,10 +105,22 @@ def main():
             and len(os.listdir(OUT / "apps/scalable")) >= len(os.listdir(SRC)) * 0.9:
         print("Xadupi-Moderne déjà à jour"); return
     dst = OUT / "apps/scalable"
+    import shutil
+    shutil.rmtree(dst, ignore_errors=True)
     dst.mkdir(parents=True, exist_ok=True)
+    # Slot range aussi des icônes système dans « apps » (go-next, bluetooth-active, battery…) :
+    # on ne met en tuile que ce qui n'est PAS une icône système de Breeze (actions, état, lieux…)
+    systeme, applis = set(), set()
+    for b in ("breeze", "breeze-dark"):
+        for d in (ICONS / b).glob("*/*"):
+            if not d.is_dir():
+                continue
+            names = {f.stem for f in d.iterdir()}
+            (applis if d.parent.name == "apps" else systeme).update(names)
+    exclus = systeme - applis
     seen, n = {}, 0
     for f in sorted(SRC.iterdir()):
-        if f.suffix != ".svg":
+        if f.suffix != ".svg" or f.stem in exclus or f.stem.endswith("-symbolic") or f.stem.startswith(PREFIXES_SYSTEME):
             continue
         try:
             raw = f.read_text(errors="replace")
