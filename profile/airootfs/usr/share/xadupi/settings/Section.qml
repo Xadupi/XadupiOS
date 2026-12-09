@@ -15,9 +15,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: lay.implicitHeight + 2 * pad
     radius: Kirigami.Units.cornerRadius * 2
-    color: Qt.rgba(fg.r, fg.g, fg.b, 0.045)
-    border.width: 1
-    border.color: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
+    color: Qt.rgba(fg.r, fg.g, fg.b, 0.06)   // carte pleine, sans liseré
     ColumnLayout {
         id: lay
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: s.pad }
