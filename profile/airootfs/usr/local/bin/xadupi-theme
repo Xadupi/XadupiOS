@@ -41,7 +41,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         kwriteconfig6 --file ksplashrc --group KSplash --key Theme \
             "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
-        plasma-apply-wallpaperimage "/usr/share/wallpapers/Xadupi$n" >/dev/null 2>&1 || true
+        plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
@@ -55,7 +55,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         fi
         case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
-        if grep -rqs 'XadupiModerne' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
+        if grep -rqsE 'XadupiModerne|XadupiMontagnes' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
             local w=XadupiOS; [ "$n" = Ambre ] || w="XadupiOS-$n"
             plasma-apply-wallpaperimage "/usr/share/wallpapers/$w" >/dev/null 2>&1 || true
         fi

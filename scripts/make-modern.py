@@ -3,7 +3,7 @@
 coins arrondis, accent bleu, boutons de fenêtre ronds rouge/jaune/vert à gauche,
 police Inter. Deux versions : ModerneClair et ModerneSombre.
 Indépendant du style « terminal » des autres thèmes (seul le flou est commun) :
-icônes Breeze, écran de démarrage Breeze, fond d'écran propre (dégradé de vagues).
+icônes Breeze, écran de démarrage Breeze, fond « Montagnes » (fonds à vagues aussi générés).
 Génère : Kvantum, schéma de couleurs KDE, décoration Aurorae, thème global Plasma,
 accents kitty et schéma Konsole. Appliqué par « xadupi-theme ModerneClair|ModerneSombre ».
 Usage : python3 scripts/make-modern.py
