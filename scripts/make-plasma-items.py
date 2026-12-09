@@ -57,9 +57,9 @@ def viewitem(theme, r, states, margin, fichier="viewitem.svg", marge="hint"):
 
 
 # Terminal : liseré lumineux, coins de 2 px (comme les fenêtres du thème)
-TERMINAL = [("hover", .10, .55), ("selected", .22, .9), ("selected+hover", .28, 1), ("normal", 0, 0)]
+TERMINAL = [("hover", .20, 1), ("selected", .30, 1), ("selected+hover", .36, 1), ("normal", 0, 0)]
 # Moderne : pastille pleine arrondie, sans liseré
-MODERNE = [("hover", .16, 0), ("selected", .55, 0), ("selected+hover", .62, 0), ("normal", 0, 0)]
+MODERNE = [("hover", .5, 0), ("selected", .75, 0), ("selected+hover", .85, 0), ("normal", 0, 0)]
 
 for t in ("XadupiOS", "XadupiOS-Fort"):
     viewitem(t, 3, TERMINAL, 6)
