@@ -7,7 +7,7 @@ case "${1:-}" in
     theme) P="Thème";; flou|blur) P="Flou";; icones) P="Icônes";; fond) P="Fond";;
     bureau) P="Bureau";; wireguard|vpn) P="WireGuard";; ecran|veille) P="Écran";;
     snapshots) P="Snapshots";; 4g|wwan) P="4G";; auth*|visage) P="Authentification";;
-    systeme|kde) P="Tous";; kcm_*) P="$1";; *) P="";;
+    systeme|kde) P="Tous";; maj|mise*|update*) P="Mises";; kcm_*) P="$1";; *) P="";;
 esac
 D=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/xadupi-settings.XXXXXX") || exit 1
 (

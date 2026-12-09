@@ -55,10 +55,8 @@ notify() {
     local a; a=$(notify-send -a "XadupiOS" -i system-software-update -A maj="Mettre à jour" \
         "Mise à jour XadupiOS disponible" "Version ${r:0:7} sur GitHub." 2>/dev/null || true)
     [ "$a" = maj ] || return 0
-    local cmd="sudo /usr/local/bin/xadupi-update; echo; read -rp 'Entrée pour fermer…'"
-    if command -v kitty >/dev/null; then kitty --title "Mise à jour XadupiOS" bash -c "$cmd" &
-    elif command -v konsole >/dev/null; then konsole -e bash -c "$cmd" &
-    fi
+    # Ouvre la page Mises à jour de Paramètres XadupiOS
+    setsid /usr/local/bin/xadupi-settings maj >/dev/null 2>&1 &
 }
 
 apply_files() {

@@ -90,7 +90,7 @@ Kirigami.ApplicationWindow {
         { cat: "Sécurité",  name: "Authentification", icon: "preferences-desktop-user-password", page: authPage },
         { cat: "Sécurité",  name: "Utilisateurs",     icon: "system-users",                    kcm: "kcm_users" },
         { cat: "Système",   name: "Snapshots",        icon: "document-save-all",               page: snapPage },
-        { cat: "Système",   name: "Mises à jour",     icon: "system-software-update",          cmd: "plasma-discover --mode update" },
+        { cat: "Système",   name: "Mises à jour",     icon: "system-software-update",          page: updPage },
         { cat: "Système",   name: "Date et heure",    icon: "preferences-system-time",         kcm: "kcm_clock" },
         { cat: "Système",   name: "Langue et région", icon: "preferences-desktop-locale",      kcm: "kcm_regionandlang" },
         { cat: "Système",   name: "Notifications",    icon: "preferences-desktop-notification", kcm: "kcm_notifications" },
@@ -667,6 +667,97 @@ Kirigami.ApplicationWindow {
                         text: "Revenir au mot de passe seul"; icon.name: "security-low"
                         onClicked: app.run("pkexec xadupi-auth-pam --remove", (o, code, err) => app.toast(code === 0 ? "Retour aux réglages d'Arch." : (err || "Annulé")))
                     }
+                }
+            }
+        }
+    }
+
+    // ================= Mises à jour de XadupiOS (GitHub) =================
+    Component {
+        id: updPage
+        Kirigami.ScrollablePage {
+            background: null
+            id: up
+            title: "Mises à jour"
+            property string installed: ""
+            property string latest: ""
+            property string changes: ""
+            property string log: ""
+            property bool busy: false
+            property bool checking: false
+            property bool auto: true
+            readonly property bool available: latest !== "" && latest !== installed
+            readonly property string api: "https://api.github.com/repos/Xadupi/XadupiOS"
+            function check() {
+                checking = true
+                app.run("cat /etc/xadupi/version 2>/dev/null; echo; curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.sha' " + api + "/commits/main",
+                        (o, code) => {
+                    const l = o.split("\n"); installed = (l[0] || "").trim(); latest = code === 0 ? (l[l.length - 1] || "").trim() : ""
+                    checking = false
+                    if (code !== 0) { changes = "GitHub injoignable."; return }
+                    if (!available) { changes = ""; return }
+                    const url = installed ? api + "/compare/" + installed + "...main" : api + "/commits?per_page=10"
+                    app.run("curl -fsSL --max-time 20 " + app.q(url) + " | jq -r '(.commits // .) | reverse | .[] | \"• \" + (.commit.message | split(\"\\n\")[0])' | head -n 30",
+                            o2 => changes = o2 || "(détail indisponible)")
+                })
+            }
+            Component.onCompleted: {
+                check()
+                app.run("systemctl --user is-enabled xadupi-update-check.timer 2>/dev/null", o => auto = (o === "enabled"))
+            }
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing
+                Kirigami.Heading { text: "Mises à jour de XadupiOS"; level: 1 }
+                QQC2.Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.8
+                    text: "XadupiOS se met à jour depuis GitHub : fichiers du système, thèmes, outils, puis paquets Arch. Un snapshot est pris avant, restaurable depuis GRUB."
+                }
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC2.Label { Kirigami.FormData.label: "Version installée :"; text: up.installed ? up.installed.substring(0, 7) : "inconnue (jamais mise à jour)"; font.family: "monospace" }
+                    QQC2.Label { Kirigami.FormData.label: "Dernière version :"; text: up.checking ? "recherche…" : (up.latest ? up.latest.substring(0, 7) : "—"); font.family: "monospace" }
+                    QQC2.Label {
+                        Kirigami.FormData.label: "État :"
+                        text: up.checking ? "…" : (up.available ? "Mise à jour disponible" : (up.latest ? "À jour" : "Inconnu"))
+                        color: up.available ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+                        font.bold: up.available
+                    }
+                }
+                Kirigami.Heading { text: "Nouveautés"; level: 2; visible: up.available && up.changes !== "" }
+                QQC2.Label { visible: up.available && up.changes !== ""; text: up.changes; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                RowLayout {
+                    QQC2.Button {
+                        text: up.busy ? "Mise à jour en cours…" : "Mettre à jour maintenant"
+                        icon.name: "system-software-update"
+                        enabled: !up.busy
+                        highlighted: up.available
+                        onClicked: {
+                            up.busy = true; up.log = ""
+                            app.run("f=$(mktemp); pkexec /usr/local/bin/xadupi-update >$f 2>&1; rc=$?; sed 's/\\x1b\\[[0-9;]*m//g' $f; rm -f $f; exit $rc",
+                                    (o, code) => {
+                                up.busy = false; up.log = o
+                                app.toast(code === 0 ? "XadupiOS est à jour." : (code === 126 || code === 127 ? "Annulé." : "La mise à jour a échoué (voir le journal)."))
+                                up.check()
+                            })
+                        }
+                    }
+                    QQC2.Button { text: "Vérifier"; icon.name: "view-refresh"; enabled: !up.busy && !up.checking; onClicked: up.check() }
+                    QQC2.BusyIndicator { running: up.busy || up.checking; visible: running; implicitHeight: Kirigami.Units.iconSizes.medium }
+                }
+                QQC2.CheckBox {
+                    text: "Vérifier chaque jour et me prévenir par une notification"
+                    checked: up.auto
+                    onToggled: app.run("systemctl --user " + (checked ? "enable --now" : "disable --now") + " xadupi-update-check.timer", () => up.auto = checked)
+                }
+                Kirigami.Heading { text: "Journal"; level: 2; visible: up.log !== "" }
+                QQC2.TextArea {
+                    visible: up.log !== ""; readOnly: true; text: up.log; font.family: "monospace"
+                    Layout.fillWidth: true; Layout.preferredHeight: Kirigami.Units.gridUnit * 14; wrapMode: Text.Wrap
+                }
+                Kirigami.Separator { Layout.fillWidth: true }
+                RowLayout {
+                    QQC2.Label { text: "Applications (Flatpak, logiciels) :"; opacity: 0.8 }
+                    QQC2.Button { text: "Ouvrir Discover"; icon.name: "plasmadiscover"; onClicked: app.run("setsid plasma-discover --mode update >/dev/null 2>&1 &") }
                 }
             }
         }
