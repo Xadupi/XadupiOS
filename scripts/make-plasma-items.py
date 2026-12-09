@@ -33,11 +33,11 @@ def frame(out, name, x0, r, fill_op, stroke_op, cls="ColorScheme-Highlight", S=2
                               ("-bottomright", 0, 0, r + S, r + S), ("-bottomleft", r, 0, 0, r + S)):
         sw = 0 if cx == cy else 1
         body = f'<path d="M{cx},{cy} L{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} Z" {fill}/>'
-        if stroke_op:
-            h = .5; q = r - h
-            p0y = (r - cy) + (h if cy == r else -h); p1x = (r - cx) + (h if cx == r else -h)
-            body += (f'<path d="M{cx},{p0y} A{q},{q} 0 0 {sw} {p1x},{cy}" '
-                     f'fill="none" class="{cls}" stroke="currentColor" stroke-opacity="{stroke_op}"/>')
+        if stroke_op:   # anneau plein de 1 px (un stroke déborderait du coin)
+            i = r - 1
+            s0y = (r - cy) + (1 if cy == r else -1); e0x = (r - cx) + (1 if cx == r else -1)
+            body += (f'<path d="M{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} L{e0x},{cy} '
+                     f'A{i},{i} 0 0 {1 - sw} {cx},{s0y} Z" {line}/>')
         g(suf, x, y, r, r, body)
 
 

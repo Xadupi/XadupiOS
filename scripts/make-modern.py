@@ -68,12 +68,11 @@ class Svg:
             if fill:
                 body += (f'<path d="M{cx},{cy} L{cx},{fw - cy} A{fw},{fw} 0 0 {sweep} {fw - cx},{cy} Z" fill="{fill}"/>')
             if border:
-                h = bw / 2; r = fw - h
-                # même arc, rentré d'un demi-trait
-                p0x = cx; p0y = (fw - cy) + (h if cy == fw else -h)
-                p1x = (fw - cx) + (h if cx == fw else -h); p1y = cy
-                body += (f'<path d="M{p0x},{p0y} A{r},{r} 0 0 {sweep} {p1x},{p1y}" fill="none" '
-                         f'stroke="{border}" stroke-width="{bw}"/>')
+                # anneau PLEIN (pas de stroke : QtSvg compte le trait dans la taille → coin rétréci, jour visible)
+                i = fw - bw
+                s0y = (fw - cy) + (bw if cy == fw else -bw); e0x = (fw - cx) + (bw if cx == fw else -bw)
+                body += (f'<path d="M{cx},{fw - cy} A{fw},{fw} 0 0 {sweep} {fw - cx},{cy} L{e0x},{cy} '
+                         f'A{i},{i} 0 0 {1 - sweep} {cx},{s0y} Z" fill="{border}"/>')
             return body
 
         g("-topleft", 0, 0, fw, fw, corner(fw, fw))
