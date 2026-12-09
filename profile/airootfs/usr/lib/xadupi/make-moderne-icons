@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Pack d'icônes « Xadupi Moderne » (thème Moderne, façon macOS), généré à partir du pack Slot :
+chaque icône d'appli de Slot-Dark-Icons est posée sur une tuile carrée arrondie, en dégradé
+clair teinté de sa couleur principale. Le reste (dossiers, actions, symboles) vient de Breeze
+(Xadupi-Moderne) ou Breeze sombre (Xadupi-Moderne-Sombre), qui conviennent aux fonds clairs/sombres.
+Généré au build de l'ISO et par xadupi-update (pas stocké dans le dépôt : ~100 Mo).
+Usage : make-moderne-icons [RACINE_ICONES]   (défaut /usr/share/icons)
+"""
+import colorsys, os, re, sys
+from collections import Counter
+from pathlib import Path
+
+ICONS = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
+SRC = ICONS / "Slot-Dark-Icons/apps/48"
+OUT = ICONS / "Xadupi-Moderne"
+VERSION = "1"   # à changer si le rendu change → tout est régénéré
+
+HEX = re.compile(r'(?:fill|stop-color|color)\s*[:=]\s*"?\s*#([0-9a-fA-F]{6})\b')
+
+
+def accent(svg):
+    """Couleur principale : la plus fréquente parmi les couleurs saturées."""
+    c = Counter()
+    for h in HEX.findall(svg):
+        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        hh, l, s = colorsys.rgb_to_hls(r, g, b)
+        if s > 0.25 and 0.15 < l < 0.85:
+            c[(round(hh * 24) % 24)] += 1 + s
+    if not c:
+        return None
+    hue = c.most_common(1)[0][0] / 24
+    return hue
+
+
+def tint(hue, l, s):
+    r, g, b = colorsys.hls_to_rgb(hue, l, s)
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+
+
+def wrap(svg):
+    svg = re.sub(r'<\?xml[^>]*\?>|<!--.*?-->|<!DOCTYPE[^>]*>', '', svg, flags=re.S)
+    m = re.search(r'<svg\b([^>]*)>(.*)</svg>', svg, re.S)
+    if not m:
+        return None
+    attrs, body = m.group(1), m.group(2)
+    body = re.sub(r'<sodipodi:namedview\b.*?(/>|</sodipodi:namedview>)', '', body, flags=re.S)
+    vb = re.search(r'viewBox\s*=\s*"([^"]+)"', attrs)
+    if vb:
+        x, y, w, h = (float(v) for v in re.split(r'[ ,]+', vb.group(1).strip()))
+    else:
+        num = lambda k: float(re.search(rf'\b{k}\s*=\s*"([\d.]+)', attrs).group(1))
+        try:
+            x, y, w, h = 0, 0, num("width"), num("height")
+        except AttributeError:
+            return None
+    ns = " ".join(re.findall(r'xmlns:\w+\s*=\s*"[^"]*"', attrs))
+    hue = accent(body)
+    if hue is None:
+        top, bot, edge = "#fbfbfc", "#e4e4e9", "#000"
+    else:
+        top, bot, edge = tint(hue, .96, .55), tint(hue, .84, .5), tint(hue, .3, .6)
+    size, off = 74, 13
+    sc = size / max(w, h)
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" {ns} width="128" height="128" viewBox="0 0 100 100">
+<defs><linearGradient id="xmT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bot}"/></linearGradient></defs>
+<rect x="6" y="8" width="88" height="88" rx="21" fill="#000" opacity=".16"/>
+<rect x="6" y="5" width="88" height="88" rx="21" fill="url(#xmT)"/>
+<rect x="6.5" y="5.5" width="87" height="87" rx="20.5" fill="none" stroke="{edge}" stroke-opacity=".14"/>
+<g transform="translate({off + (size - w * sc) / 2:.2f} {off - 3 + (size - h * sc) / 2:.2f}) scale({sc:.4f}) translate({-x} {-y})">{body}</g>
+</svg>
+'''
+
+
+def index(name, inherits, comment):
+    (ICONS / name).mkdir(parents=True, exist_ok=True)
+    (ICONS / name / "index.theme").write_text(f"""[Icon Theme]
+Name={comment}
+Comment=Icônes XadupiOS style Moderne (tuiles arrondies, d'après Slot)
+Inherits={inherits}
+Example=folder
+FollowsColorScheme=true
+DesktopDefault=48
+Directories=apps/scalable
+
+[apps/scalable]
+Size=128
+MinSize=16
+MaxSize=512
+Context=Applications
+Type=Scalable
+""")
+
+
+def main():
+    if not SRC.is_dir():
+        print("pack Slot absent :", SRC); return
+    stamp = OUT / ".version"
+    if stamp.exists() and stamp.read_text() == VERSION and (OUT / "apps/scalable").is_dir() \
+            and len(os.listdir(OUT / "apps/scalable")) >= len(os.listdir(SRC)) * 0.9:
+        print("Xadupi-Moderne déjà à jour"); return
+    dst = OUT / "apps/scalable"
+    dst.mkdir(parents=True, exist_ok=True)
+    seen, n = {}, 0
+    for f in sorted(SRC.iterdir()):
+        if f.suffix != ".svg":
+            continue
+        try:
+            raw = f.read_text(errors="replace")
+        except OSError:
+            continue
+        key = hash(raw)
+        t = dst / f.name
+        if t.is_symlink() or t.exists():
+            t.unlink()
+        if key in seen:          # icône identique : lien (beaucoup de doublons dans Slot)
+            t.symlink_to(seen[key]); continue
+        out = wrap(raw)
+        if out is None:
+            continue
+        t.write_text(out); seen[key] = f.name; n += 1
+    index("Xadupi-Moderne", "breeze,hicolor", "Xadupi Moderne")
+    index("Xadupi-Moderne-Sombre", "breeze-dark,breeze,hicolor", "Xadupi Moderne sombre")
+    s = ICONS / "Xadupi-Moderne-Sombre/apps"
+    if s.is_symlink() or not s.exists():
+        if s.is_symlink(): s.unlink()
+        s.symlink_to("../Xadupi-Moderne/apps")
+    stamp.write_text(VERSION)
+    for p in ("Xadupi-Moderne", "Xadupi-Moderne-Sombre"):
+        os.system(f"gtk-update-icon-cache -qf '{ICONS / p}' 2>/dev/null")
+    print(f"Xadupi-Moderne : {n} icônes générées")
+
+
+main()

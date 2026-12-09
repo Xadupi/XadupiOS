@@ -42,8 +42,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         # Les choix « terminal » sont gardés pour y revenir.
         local st="$HOME/.config/xadupi/terminal-look"; mkdir -p "${st%/*}"
         local ic; ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
-        case "$ic" in breeze*) ;; *) echo "icons=$ic" > "$st";; esac
-        local dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark
+        case "$ic" in breeze*|Xadupi-Moderne*) ;; *) echo "icons=$ic" > "$st";; esac
+        local dk=Xadupi-Moderne; [ "$n" = ModerneSombre ] && dk=Xadupi-Moderne-Sombre
+        [ -d "/usr/share/icons/$dk" ] || { dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark; }
         [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         kwriteconfig6 --file ksplashrc --group KSplash --key Theme \
             "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
@@ -57,7 +58,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         # Retour depuis Moderne : icônes, écran de démarrage et fond « terminal »
         local st="$HOME/.config/xadupi/terminal-look" ic
         ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
-        if [[ "$ic" == breeze* ]]; then
+        if [[ "$ic" == breeze* || "$ic" == Xadupi-Moderne* ]]; then
             local old; old=$(sed -n 's/^icons=//p' "$st" 2>/dev/null); old=${old:-Xadupi-Slot}
             /usr/lib/plasma-changeicons "$old" >/dev/null 2>&1 || true
         fi

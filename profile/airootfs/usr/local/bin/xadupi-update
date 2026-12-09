@@ -192,6 +192,9 @@ update() {
         tar -xzf "$tgz" -C "$WORK/src" --strip-components=1 || die "Archive illisible."
         rm -f "$tgz"
         apply_files "$WORK/src" "$e"
+        if [ "$e" != server ] && [ -x /usr/lib/xadupi/make-moderne-icons ]; then
+            prog 65 "Icônes Moderne"; /usr/lib/xadupi/make-moderne-icons || true
+        fi
         if [ "$e" != server ]; then build_settings "$WORK/src"; fi
     fi
     if [ -z "$files_only" ]; then packages "${WORK}/src" "$e"; fi

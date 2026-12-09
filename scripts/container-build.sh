@@ -140,10 +140,12 @@ cp -a "$SRC/profile/airootfs/." "$PROFILE/airootfs/"
 # Lanceur C++ de « Paramètres XadupiOS » (flou KWin + identifiant d'appli)
 if [ "$EDITION" != server ]; then
     log "Compilation de xadupi-settings-ui"
-    pacman -S --noconfirm --needed cmake extra-cmake-modules qt6-declarative kwindowsystem kcmutils kcoreaddons >/dev/null
+    pacman -S --noconfirm --needed cmake extra-cmake-modules qt6-declarative kwindowsystem kcmutils kcoreaddons python gtk-update-icon-cache >/dev/null
     cmake -S "$SRC/src/xadupi-settings" -B /tmp/xs-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null
     cmake --build /tmp/xs-build -j"$(nproc)"
     install -Dm755 /tmp/xs-build/xadupi-settings-ui "$PROFILE/airootfs/usr/lib/xadupi/xadupi-settings-ui"
+    log "Icônes Xadupi Moderne (d'après Slot)"
+    python3 "$SRC/profile/airootfs/usr/lib/xadupi/make-moderne-icons" "$PROFILE/airootfs/usr/share/icons"
 fi
 if [ "$EDITION" = server ]; then
     # Serveur : pas de Calamares ni de session graphique live. Les réglages du
@@ -235,7 +237,7 @@ sed -i -E \
          xadupi-gpu-setup xadupi-tv-nvidia-legacy xadupi-tv-screen-sleep xadupi-tv-wake-setup xadupi-tv-share xadupi-tv-kde xadupi-tv-osk xadupi-tv-quit xadupi-tv-autoscrape xadupi-tv-emu-defaults xadupi-tv-dolphin xadupi-tv-covers; do
         [ -e "$PROFILE/airootfs/usr/local/bin/$f" ] && echo "file_permissions[\"/usr/local/bin/$f\"]=\"0:0:755\""
     done
-    for p in /opt/es-de/ES-DE.AppImage /usr/lib/systemd/system-sleep/xadupi-tv-cec /usr/lib/systemd/system-sleep/xadupi-tv-wake; do
+    for p in /usr/lib/xadupi/make-moderne-icons /opt/es-de/ES-DE.AppImage /usr/lib/systemd/system-sleep/xadupi-tv-cec /usr/lib/systemd/system-sleep/xadupi-tv-wake; do
         [ -e "$PROFILE/airootfs$p" ] && echo "file_permissions[\"$p\"]=\"0:0:755\""
     done
     true

@@ -408,14 +408,16 @@ Kirigami.ApplicationWindow {
             readonly property var packs: [
                 { k: "Xadupi", t: "Xadupi", d: "Néon, une icône par appli, aux couleurs du thème Terminal." },
                 { k: "Xadupi-Slot", t: "Xadupi Slot", d: "Slot Dark + logo et alertes XadupiOS, icônes de paquets (.pkg, Flatpak, AppImage…)." },
-                { k: "breeze", t: "Breeze", d: "Icônes plates et claires de KDE (utilisées par le thème Moderne clair)." },
-                { k: "breeze-dark", t: "Breeze sombre", d: "Icônes plates pour fonds sombres (thème Moderne sombre)." }
+                { k: "Xadupi-Moderne", t: "Xadupi Moderne", d: "Tuiles arrondies façon macOS (d'après Slot), pour le thème Moderne clair." },
+                { k: "Xadupi-Moderne-Sombre", t: "Xadupi Moderne sombre", d: "Mêmes tuiles, symboles Breeze sombre : pour le thème Moderne sombre." },
+                { k: "breeze", t: "Breeze", d: "Icônes plates et claires de KDE." },
+                { k: "breeze-dark", t: "Breeze sombre", d: "Icônes plates de KDE pour fonds sombres." }
             ]
             Component.onCompleted: {
                 app.run("kreadconfig6 --file kdeglobals --group Icons --key Theme", out => cur = out)
                 // quelques vraies icônes de chaque pack pour l'aperçu
                 const names = "folder user-home firefox utilities-terminal system-file-manager preferences-system multimedia-audio-player accessories-text-editor"
-                app.run("for p in Xadupi Xadupi-Slot breeze breeze-dark; do for n in " + names + "; do " +
+                app.run("for p in Xadupi Xadupi-Slot Xadupi-Moderne Xadupi-Moderne-Sombre breeze breeze-dark; do for n in " + names + "; do " +
                         "f=; for t in $p $(sed -n 's/^Inherits=//p' /usr/share/icons/$p/index.theme | tr , ' '); do [ -n \"$f\" ] && break; " +
                         "f=$(find -L /usr/share/icons/$t -name \"$n.svg\" -not -path '*/16/*' -not -path '*/22/*' -not -path '*/24/*' -not -path '*symbolic*' 2>/dev/null | sort -r | head -1); done; " +
                         "[ -n \"$f\" ] && echo \"$p|$f\"; done; done", out => {
@@ -426,7 +428,7 @@ Kirigami.ApplicationWindow {
             }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
-                PageHeader { icon: "preferences-desktop-icons"; title: "Pack d'icônes"; subtitle: "Le thème Moderne passe automatiquement en Breeze ; en revenant à un thème Terminal, ton pack précédent revient." }
+                PageHeader { icon: "preferences-desktop-icons"; title: "Pack d'icônes"; subtitle: "Le thème Moderne passe automatiquement en Xadupi Moderne ; en revenant à un thème Terminal, ton pack précédent revient." }
                 CardGrid {
                     minCard: Kirigami.Units.gridUnit * 13
                     Repeater {
@@ -438,7 +440,7 @@ Kirigami.ApplicationWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Kirigami.Units.cornerRadius
-                                color: modelData.k === "breeze" ? "#eff0f1" : "#16181c"
+                                color: (modelData.k === "breeze" || modelData.k === "Xadupi-Moderne") ? "#eff0f1" : "#16181c"
                                 Flow {
                                     anchors.centerIn: parent
                                     width: parent.width - Kirigami.Units.largeSpacing * 2

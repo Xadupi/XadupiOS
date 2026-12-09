@@ -14,7 +14,7 @@ ButtonsOnLeft=
 ButtonsOnRight=IAX
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=Xadupi-Moderne
 
 [ksplashrc][KSplash]
 Theme=org.kde.breeze.desktop

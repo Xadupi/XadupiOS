@@ -401,7 +401,7 @@ ButtonsOnLeft=
 ButtonsOnRight=IAX
 
 [kdeglobals][Icons]
-Theme={'breeze-dark' if p['dark'] else 'breeze'}
+Theme={'Xadupi-Moderne-Sombre' if p['dark'] else 'Xadupi-Moderne'}
 
 [ksplashrc][KSplash]
 Theme={'org.kde.breezedark.desktop' if p['dark'] else 'org.kde.breeze.desktop'}
