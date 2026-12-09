@@ -29,6 +29,43 @@ panel_float() {   # 1 = barre flottante arrondie (Moderne), 0 = collée aux bord
         "panels().forEach(function(p){p.floating=$1})" >/dev/null 2>&1 || true
 }
 
+LAYOUT_BAK="$HOME/.config/xadupi/terminal-panels.appletsrc"
+LAYOUT_MARK="$HOME/.config/xadupi/layout"
+
+dock_layout() {   # Moderne : barre fine en haut (menu, appli, notifications, heure) + dock centré en bas
+    [ "$(cat "$LAYOUT_MARK" 2>/dev/null)" = moderne ] && return 0
+    mkdir -p "${LAYOUT_MARK%/*}"
+    cp -f "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" "$LAYOUT_BAK" 2>/dev/null || true
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+var launchers = "applications:org.xadupi.settings.desktop,preferred://filemanager,preferred://browser,applications:org.kde.discover.desktop";
+panels().forEach(function (p) {
+    p.widgets("org.kde.plasma.icontasks").concat(p.widgets("org.kde.plasma.taskmanager")).forEach(function (t) {
+        t.currentConfigGroup = ["General"]; var l = t.readConfig("launchers", ""); if (l) launchers = l; });
+});
+panels().forEach(function (p) { p.remove(); });
+var top = new Panel; top.location = "top"; top.height = 30; top.floating = false;
+var k = top.addWidget("org.kde.plasma.kickoff"); k.currentConfigGroup = ["General"]; k.writeConfig("icon", "xadupios");
+top.addWidget("org.kde.plasma.appmenu");
+top.addWidget("org.kde.plasma.panelspacer");
+top.addWidget("org.kde.plasma.systemtray");
+var c = top.addWidget("org.kde.plasma.digitalclock");
+c.currentConfigGroup = ["Appearance"]; c.writeConfig("showDate", true); c.writeConfig("dateDisplayFormat", "BesideTime");
+var d = new Panel; d.location = "bottom"; d.height = 64; d.lengthMode = "fit"; d.alignment = "center"; d.floating = true;
+var t = d.addWidget("org.kde.plasma.icontasks"); t.currentConfigGroup = ["General"];
+t.writeConfig("launchers", launchers); t.writeConfig("maxStripes", 1); t.writeConfig("iconSpacing", 2);
+t.writeConfig("indicateAudioStreams", true);
+' >/dev/null 2>&1 && echo moderne > "$LAYOUT_MARK"
+}
+
+terminal_layout() {   # retour à la barre d'avant le thème Moderne
+    [ "$(cat "$LAYOUT_MARK" 2>/dev/null)" = moderne ] || return 0
+    rm -f "$LAYOUT_MARK"
+    [ -s "$LAYOUT_BAK" ] || return 0
+    systemctl --user stop plasma-plasmashell 2>/dev/null || true
+    cp -f "$LAYOUT_BAK" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    systemctl --user start plasma-plasmashell 2>/dev/null || true
+}
+
 kickoff_icon() {   # icône du menu démarrer (Breeze n'a pas le chat XadupiOS)
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
         "panels().forEach(function(p){p.widgets().forEach(function(w){if(/kickoff|kicker|kickerdash/.test(w.type)){w.currentConfigGroup=['General'];w.writeConfig('icon','$1');w.reloadConfig()}})})" \
@@ -55,8 +92,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             "org.kde.$([ "$n" = ModerneSombre ] && echo breezedark || echo breeze).desktop"
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
-        kickoff_icon xadupios
-        panel_float 1
+        dock_layout
     else
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
@@ -68,6 +104,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
             local old; old=$(sed -n 's/^icons=//p' "$st" 2>/dev/null); old=${old:-Xadupi-Slot}
             /usr/lib/plasma-changeicons "$old" >/dev/null 2>&1 || true
         fi
+        terminal_layout
         kickoff_icon start-here-kde
         panel_float 0
         case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*)

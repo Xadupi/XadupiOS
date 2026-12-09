@@ -913,7 +913,27 @@ Kirigami.ApplicationWindow {
                         visible: up.busy || (up.pct > 0 && up.log !== "")
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
-                        QQC2.ProgressBar { Layout.fillWidth: true; from: 0; to: 1; value: up.pct; indeterminate: up.busy && up.pct === 0 }
+                        // barre dessinée ici : celle du style KDE/Kvantum est trop fine et peu contrastée
+                        Rectangle {
+                            id: track
+                            Layout.fillWidth: true
+                            implicitHeight: Kirigami.Units.smallSpacing * 2.5
+                            radius: height / 2
+                            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+                            Rectangle {
+                                height: parent.height; radius: parent.radius
+                                color: Kirigami.Theme.highlightColor
+                                width: up.busy && up.pct === 0 ? parent.width * 0.25 : Math.max(height, parent.width * up.pct)
+                                Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                                // pendant l'attente (autorisation, téléchargement sans taille) : va-et-vient
+                                SequentialAnimation on x {
+                                    running: up.busy && up.pct === 0; loops: Animation.Infinite
+                                    NumberAnimation { from: 0; to: track.width * 0.75; duration: 900; easing.type: Easing.InOutQuad }
+                                    NumberAnimation { from: track.width * 0.75; to: 0; duration: 900; easing.type: Easing.InOutQuad }
+                                }
+                                onWidthChanged: if (!(up.busy && up.pct === 0)) x = 0
+                            }
+                        }
                         QQC2.Label { text: up.step + "  —  " + Math.round(up.pct * 100) + " %"; opacity: 0.8; Layout.fillWidth: true; elide: Text.ElideRight }
                     }
                     Flow {
