@@ -23,7 +23,8 @@ plein_ecran() {   # vrai si la fenêtre active est en plein écran (vidéo, jeu,
     qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run >/dev/null 2>&1
     sleep 0.5
     qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "$tag" >/dev/null 2>&1
-    r=$(journalctl --user --since "-30s" -o cat 2>/dev/null | grep -o "$tag [01]" | tail -1)
+    # journal utilisateur, ou journal système selon la configuration de journald
+    r=$({ journalctl --user --since "-30s" -o cat; journalctl _UID="$(id -u)" --since "-30s" -o cat; } 2>/dev/null | grep -o "$tag [01]" | tail -1)
     [ "${r##* }" = 1 ]
 }
 # diagnostic : xadupi-screensaver-launch --plein-ecran (après 3 s)
