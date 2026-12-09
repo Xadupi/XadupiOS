@@ -17,7 +17,6 @@ PlasmoidItem {
     switchWidth: Kirigami.Units.gridUnit * 10
     switchHeight: Kirigami.Units.gridUnit * 10
     preferredRepresentation: compactRepresentation
-    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     Plasmoid.icon: Plasmoid.configuration.icon || "xadupios"
     toolTipMainText: "Applications"
     toolTipSubText: "Lancer une application, chercher, éteindre"
@@ -71,10 +70,12 @@ PlasmoidItem {
 
     compactRepresentation: MouseArea {
         hoverEnabled: true
+        Layout.minimumWidth: height; Layout.preferredWidth: height
+        Layout.minimumHeight: width
         onClicked: root.expanded = !root.expanded
         Kirigami.Icon {
-            anchors.fill: parent
-            anchors.margins: Math.round(Math.min(parent.width, parent.height) * 0.08)
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height); height: width
             source: Plasmoid.icon
             active: parent.containsMouse || root.expanded
         }
@@ -168,13 +169,6 @@ PlasmoidItem {
         Layout.minimumHeight: Kirigami.Units.gridUnit * 22
 
         Keys.forwardTo: [search]
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Kirigami.Units.cornerRadius * 3
-            color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.3)
-            border.width: 1; border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
-        }
 
         ColumnLayout {
             anchors.fill: parent

@@ -84,3 +84,48 @@ TASKS_MOD = [("normal", .08, 0, T), ("hover", .15, 0, T), ("focus", .42, 0, H),
 for t in ("XadupiOS", "XadupiOS-Fort"):
     viewitem(t, 3, TASKS_TERM, 4, "tasks.svg", "normal-hint")
 viewitem("XadupiModerne", 8, TASKS_MOD, 4, "tasks.svg", "normal-hint")
+
+
+# ---- Fonds arrondis du thème Moderne : fenêtres surgissantes (menu…) et barre ----
+def rounded_bg(path, r, op, border=.14, S=20):
+    """Cadre 9 parties Plasma (topleft… center) + masque (mask-*) pour le flou, rayon r."""
+    css = ('<style type="text/css" id="current-color-scheme">.ColorScheme-Background{color:#232629;}'
+           '.ColorScheme-Text{color:#fcfcfc;}</style>')
+    out = []
+    for pre, o, b in (("", op, border), ("mask-", 1, 0)):
+        bg = f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{o}"'
+        ln = f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{b}"'
+        y0 = 0 if not pre else 3 * (2 * r + S)
+        def g(suf, x, y, w, h, body):
+            out.append(f'<g id="{pre}{suf}" transform="translate({x},{y + y0})"><rect width="{w}" height="{h}" fill="none"/>{body}</g>')
+        for suf, x, y, w, h, lx, ly, lw, lh in (
+                ("top", r, 0, S, r, 0, 0, S, 1), ("bottom", r, r + S, S, r, 0, r - 1, S, 1),
+                ("left", 0, r, r, S, 0, 0, 1, S), ("right", r + S, r, r, S, r - 1, 0, 1, S)):
+            body = f'<rect width="{w}" height="{h}" {bg}/>' + (f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {ln}/>' if b else "")
+            g(suf, x, y, w, h, body)
+        g("center", r, r, S, S, f'<rect width="{S}" height="{S}" {bg}/>')
+        for suf, cx, cy, x, y in (("topleft", r, r, 0, 0), ("topright", 0, r, r + S, 0),
+                                  ("bottomright", 0, 0, r + S, r + S), ("bottomleft", r, 0, 0, r + S)):
+            sw = 0 if cx == cy else 1
+            body = f'<path d="M{cx},{cy} L{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} Z" {bg}/>'
+            if b:
+                i = r - 1
+                s0y = (r - cy) + (1 if cy == r else -1); e0x = (r - cx) + (1 if cx == r else -1)
+                body += (f'<path d="M{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} L{e0x},{cy} '
+                         f'A{i},{i} 0 0 {1 - sw} {cx},{s0y} Z" {ln}/>')
+            g(suf, x, y, r, r, body)
+    m = r - 4
+    for k in ("left", "top", "right", "bottom"):
+        out.append(f'<rect id="hint-{k}-margin" x="0" y="0" width="{m}" height="{m}" fill="none"/>')
+    W = 2 * r + S
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{6 * W}">{css}' + "".join(out) + "</svg>")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(svg)
+    print("ok", path.relative_to(D))
+
+
+for base, op in (("translucent", .55), ("solid", .97), ("", .9)):
+    root = D / "XadupiModerne" / base if base else D / "XadupiModerne"
+    rounded_bg(root / "dialogs/background.svg", 14, op)
+    rounded_bg(root / "widgets/panel-background.svg", 14, op)
+    rounded_bg(root / "widgets/tooltip.svg", 10, op)
