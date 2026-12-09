@@ -12,7 +12,7 @@ from pathlib import Path
 ICONS = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
 SRC = ICONS / "Slot-Dark-Icons/apps/48"
 OUT = ICONS / "Xadupi-Moderne"
-VERSION = "5"
+VERSION = "6"
 # icônes de la zone de notification / d'état : jamais en tuile
 PREFIXES_SYSTEME = ("bluetooth", "network-", "battery", "audio-volume", "audio-input", "microphone", "notification",
                     "media-", "input-", "video-display", "weather-", "user-", "system-suspend", "system-shutdown",
@@ -112,7 +112,7 @@ def main():
     # Slot range aussi des icônes système dans « apps » (go-next, bluetooth-active, battery…) :
     # on ne met en tuile que ce qui n'est PAS une icône système de Breeze (actions, état, lieux…)
     systeme, applis = set(), set()
-    for b in ("breeze", "breeze-dark"):
+    for b in ("breeze", "breeze-dark", SRC.parent.parent.name):
         for d in (ICONS / b).glob("*/*"):
             if not d.is_dir():
                 continue
@@ -123,9 +123,9 @@ def main():
     for n in list(systeme):
         parts = n.split("-")
         for k in range(1, len(parts)):
-            racine = "-".join(parts[:k])
-            if racine not in applis:
-                exclus.add(racine)
+            # KDE cherche d'abord le nom raccourci dans NOTRE pack avant le nom complet chez Slot :
+            # toute racine d'icône système est exclue, même si c'est aussi une appli (system → system-reboot)
+            exclus.add("-".join(parts[:k]))
     seen, n = {}, 0
     for f in sorted(SRC.iterdir()):
         if f.suffix != ".svg" or f.stem in exclus or f.stem.endswith("-symbolic") or f.stem.startswith(PREFIXES_SYSTEME):
