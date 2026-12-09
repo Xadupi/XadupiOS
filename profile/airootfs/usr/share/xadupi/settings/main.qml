@@ -264,18 +264,12 @@ Kirigami.ApplicationWindow {
                             onClicked: hp.pickFace()
                             QQC2.ToolTip.visible: hovered; QQC2.ToolTip.text: "Changer la photo de profil"
                             contentItem: Item {
-                                Rectangle { anchors.fill: parent; radius: width / 2; color: Qt.rgba(1, 1, 1, 0.08) }
-                                Image {
-                                    id: faceImg
-                                    anchors.fill: parent; visible: false
+                                Kirigami.Avatar {   // rond, initiales si pas de photo
+                                    anchors.fill: parent
+                                    name: hp.user
                                     source: hp.face ? "file://" + hp.face + "?" + hp.faceRev : ""
-                                    sourceSize.width: 256; sourceSize.height: 256; fillMode: Image.PreserveAspectCrop; cache: false
+                                    cache: false
                                 }
-                                Kirigami.ShadowedTexture {   // image découpée en cercle
-                                    anchors.fill: parent; radius: width / 2; visible: hp.face !== ""
-                                    source: faceImg
-                                }
-                                Kirigami.Icon { anchors.centerIn: parent; width: parent.width * 0.6; height: width; visible: hp.face === ""; source: "user-identity" }
                                 Rectangle {   // pastille « modifier »
                                     width: parent.width * 0.32; height: width; radius: width / 2
                                     anchors { right: parent.right; bottom: parent.bottom }
