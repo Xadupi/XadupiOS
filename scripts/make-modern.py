@@ -59,20 +59,27 @@ class Svg:
         g("-left", 0, fw, fw, S, rect(fw, S, fill) + rect(bw, S, border))
         g("-right", fw + S, fw, fw, S, rect(fw, S, fill) + rect(bw, S, border, fw - bw))
 
-        def corner(rot):
+        def corner(cx, cy):
+            """Quart de disque dont le centre du cercle est (cx, cy) ∈ {0, fw} : chemins explicites,
+            sans rotate() (Kvantum dessinait mal les coins tournés : angles carrés visibles)."""
+            # de (cx, fw-cy) à (fw-cx, cy) en tournant autour de (cx, cy)
+            sweep = 0 if cx == cy else 1
             body = ""
             if fill:
-                body += f'<path d="M0,{fw} A{fw},{fw} 0 0 1 {fw},0 L{fw},{fw} Z" fill="{fill}"/>'
+                body += (f'<path d="M{cx},{cy} L{cx},{fw - cy} A{fw},{fw} 0 0 {sweep} {fw - cx},{cy} Z" fill="{fill}"/>')
             if border:
                 h = bw / 2; r = fw - h
-                body += f'<path d="M{h},{fw} A{r},{r} 0 0 1 {fw},{h}" fill="none" stroke="{border}" stroke-width="{bw}"/>'
-            c = fw / 2
-            return f'<g transform="rotate({rot} {c} {c})">{body}</g>'
+                # même arc, rentré d'un demi-trait
+                p0x = cx; p0y = (fw - cy) + (h if cy == fw else -h)
+                p1x = (fw - cx) + (h if cx == fw else -h); p1y = cy
+                body += (f'<path d="M{p0x},{p0y} A{r},{r} 0 0 {sweep} {p1x},{p1y}" fill="none" '
+                         f'stroke="{border}" stroke-width="{bw}"/>')
+            return body
 
-        g("-topleft", 0, 0, fw, fw, corner(0))
-        g("-topright", fw + S, 0, fw, fw, corner(90))
-        g("-bottomright", fw + S, fw + S, fw, fw, corner(180))
-        g("-bottomleft", 0, fw + S, fw, fw, corner(270))
+        g("-topleft", 0, 0, fw, fw, corner(fw, fw))
+        g("-topright", fw + S, 0, fw, fw, corner(0, fw))
+        g("-bottomright", fw + S, fw + S, fw, fw, corner(0, 0))
+        g("-bottomleft", 0, fw + S, fw, fw, corner(fw, 0))
         if interior:
             g("", fw, fw, S, S, rect(S, S, fill) if fill else f'<rect width="{S}" height="{S}" fill="none"/>')
 

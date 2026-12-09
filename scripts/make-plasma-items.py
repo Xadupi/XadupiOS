@@ -28,13 +28,15 @@ def frame(out, name, x0, r, fill_op, stroke_op, cls="ColorScheme-Highlight", S=2
             body += f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {line}/>'
         g(suf, x, y, w, h, body)
     g("-center", r, r, S, S, f'<rect width="{S}" height="{S}" {fill}/>')
-    for suf, rot, x, y in (("-topleft", 0, 0, 0), ("-topright", 90, r + S, 0),
-                           ("-bottomright", 180, r + S, r + S), ("-bottomleft", 270, 0, r + S)):
-        c = r / 2
-        body = f'<path transform="rotate({rot} {c} {c})" d="M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z" {fill}/>'
+    # coins en chemins explicites (pas de rotate : mal rendu par le moteur SVG de Qt)
+    for suf, cx, cy, x, y in (("-topleft", r, r, 0, 0), ("-topright", 0, r, r + S, 0),
+                              ("-bottomright", 0, 0, r + S, r + S), ("-bottomleft", r, 0, 0, r + S)):
+        sw = 0 if cx == cy else 1
+        body = f'<path d="M{cx},{cy} L{cx},{r - cy} A{r},{r} 0 0 {sw} {r - cx},{cy} Z" {fill}/>'
         if stroke_op:
-            h = .5
-            body += (f'<path transform="rotate({rot} {c} {c})" d="M{h},{r} A{r - h},{r - h} 0 0 1 {r},{h}" '
+            h = .5; q = r - h
+            p0y = (r - cy) + (h if cy == r else -h); p1x = (r - cx) + (h if cx == r else -h)
+            body += (f'<path d="M{cx},{p0y} A{q},{q} 0 0 {sw} {p1x},{cy}" '
                      f'fill="none" class="{cls}" stroke="currentColor" stroke-opacity="{stroke_op}"/>')
         g(suf, x, y, r, r, body)
 
