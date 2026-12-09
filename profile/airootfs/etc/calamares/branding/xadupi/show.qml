@@ -19,11 +19,13 @@ Presentation {
     Slide {
         Rectangle {
             anchors.fill: parent; color: "#0a0c0a"
+            Image { anchors.fill: parent; source: "welcome.svg"; fillMode: Image.PreserveAspectCrop; opacity: 0.18 }
             Column {
                 anchors.centerIn: parent; spacing: 24
                 Text { text: "XADUPI//OS"; color: "#ffb000"; font.family: "JetBrains Mono"; font.pixelSize: 44; font.bold: true
                        anchors.horizontalCenter: parent.horizontalCenter }
-                Text { text: presentation.lines[presentation.idx] + "_"; color: "#ffcc66"; font.family: "JetBrains Mono"; font.pixelSize: 18
+                Rectangle { width: 640; height: 2; color: "#ffb000"; opacity: 0.5 }
+                Text { text: presentation.lines[presentation.idx] + "_"; color: "#ece2d0"; font.family: "JetBrains Mono"; font.pixelSize: 18
                        width: 640; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter }
             }
         }

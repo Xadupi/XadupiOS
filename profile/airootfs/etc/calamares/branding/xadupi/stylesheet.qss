@@ -1,8 +1,38 @@
-/* XadupiOS : sélection ambre dans les listes de Calamares */
-QListView::item:selected, QTreeView::item:selected, QListWidget::item:selected {
-    background-color: #ffb000;
-    color: #0a0a0a;
+/* XadupiOS : installateur au style « terminal ambre ».
+   Calamares tourne en root : son style vient d'ici, pas des réglages de l'utilisateur. */
+QWidget { font-family: "JetBrains Mono"; }
+QLabel { color: #ece2d0; }
+QPushButton {
+    background-color: #1a1a1a; color: #ece2d0;
+    border: 1px solid #e8901a; padding: 6px 16px; min-height: 22px;
 }
-QListView::item:hover, QListWidget::item:hover {
-    background-color: #3a2a00;
+QPushButton:hover { background-color: #262014; color: #ffb000; border-color: #ffb000; }
+QPushButton:pressed, QPushButton:checked { background-color: #3a2a08; color: #ffb000; }
+QPushButton:default { background-color: #3a2a08; color: #ffb000; border-color: #ffb000; font-weight: bold; }
+QPushButton:disabled { color: #6e6658; border-color: #4a3a20; background-color: #141414; }
+QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit {
+    background-color: #0e0e0e; color: #ece2d0;
+    border: 1px solid #6e5028; padding: 4px 6px; selection-background-color: #ffb000; selection-color: #0a0a0a;
 }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color: #ffb000; }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox QAbstractItemView { background-color: #141414; color: #ece2d0; border: 1px solid #e8901a; selection-background-color: #ffb000; selection-color: #0a0a0a; }
+QCheckBox, QRadioButton { color: #ece2d0; spacing: 8px; }
+QCheckBox::indicator, QRadioButton::indicator { width: 15px; height: 15px; border: 1px solid #e8901a; background-color: #0e0e0e; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked { background-color: #ffb000; }
+QGroupBox { border: 1px solid #6e5028; margin-top: 14px; padding-top: 6px; color: #ffb000; }
+QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
+QProgressBar { border: 1px solid #6e5028; background-color: #0e0e0e; color: #ece2d0; text-align: center; height: 16px; }
+QProgressBar::chunk { background-color: #e8901a; }
+QListView, QTreeView, QListWidget, QTableView { background-color: #0e0e0e; color: #ece2d0; border: 1px solid #3a3020; }
+QListView::item:selected, QTreeView::item:selected, QListWidget::item:selected, QTableView::item:selected {
+    background-color: #ffb000; color: #0a0a0a;
+}
+QListView::item:hover, QListWidget::item:hover, QTreeView::item:hover { background-color: #3a2a00; }
+QHeaderView::section { background-color: #141414; color: #ffb000; border: none; border-bottom: 1px solid #6e5028; padding: 4px; }
+QScrollBar:vertical { background: transparent; width: 9px; }
+QScrollBar::handle:vertical { background: #6e5028; min-height: 30px; }
+QScrollBar::handle:vertical:hover { background: #e8901a; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+QToolTip { background-color: #141414; color: #ece2d0; border: 1px solid #e8901a; }

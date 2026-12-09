@@ -3,7 +3,7 @@ componentName: xadupi
 welcomeStyleCalamares: false
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 900px,620px
+windowSize: 1024px,680px
 windowPlacement: center
 sidebar: widget
 navigation: widget
@@ -16,10 +16,10 @@ strings:
     versionedName:       XadupiOS
     shortVersionedName:  XadupiOS
     bootloaderEntryName: XadupiOS
-    productUrl:          https://archlinux.org/
-    supportUrl:          https://wiki.archlinux.org/
-    knownIssuesUrl:      https://wiki.archlinux.org/
-    releaseNotesUrl:     https://archlinux.org/news/
+    productUrl:          https://github.com/Xadupi/XadupiOS
+    supportUrl:          https://github.com/Xadupi/XadupiOS/issues
+    knownIssuesUrl:      https://github.com/Xadupi/XadupiOS/issues
+    releaseNotesUrl:     https://github.com/Xadupi/XadupiOS/releases
 
 images:
     productLogo:         "logo.svg"
