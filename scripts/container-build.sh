@@ -140,7 +140,7 @@ cp -a "$SRC/profile/airootfs/." "$PROFILE/airootfs/"
 # Lanceur C++ de « Paramètres XadupiOS » (flou KWin + identifiant d'appli)
 if [ "$EDITION" != server ]; then
     log "Compilation de xadupi-settings-ui"
-    pacman -S --noconfirm --needed cmake qt6-declarative kwindowsystem >/dev/null
+    pacman -S --noconfirm --needed cmake extra-cmake-modules qt6-declarative kwindowsystem kcmutils kcoreaddons >/dev/null
     cmake -S "$SRC/src/xadupi-settings" -B /tmp/xs-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null
     cmake --build /tmp/xs-build -j"$(nproc)"
     install -Dm755 /tmp/xs-build/xadupi-settings-ui "$PROFILE/airootfs/usr/lib/xadupi/xadupi-settings-ui"
