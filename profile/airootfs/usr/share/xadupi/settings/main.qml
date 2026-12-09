@@ -610,6 +610,12 @@ Kirigami.ApplicationWindow {
             property int delay: 3
             property string ss: "auto"
             property string lk: "auto"
+            property string imgs: "xadupi"
+            property int every: 30
+            property bool shuffle: false
+            function setKey(k, v, cb) {   // écrit KEY=valeur dans screensaver.conf
+                app.run("mkdir -p ~/.config/xadupi; f=" + conf + "; touch $f; sed -i '/^" + k + "=/d' $f; printf '%s\\n' " + "'" + k + "=\"" + String(v).replace(/'/g, "") + "\"'" + " >> $f", cb)
+            }
             readonly property string conf: "~/.config/xadupi/screensaver.conf"
             readonly property var styles: [
                 { k: "auto", t: "Automatique", d: "Suit le thème : Terminal avec un thème Terminal, Moderne avec un thème Moderne." },
@@ -619,6 +625,8 @@ Kirigami.ApplicationWindow {
             Component.onCompleted: {
                 app.run("sed -n 's/^XADUPI_SS_STYLE=\\([a-z]*\\).*/\\1/p' " + conf + " 2>/dev/null", o => ss = o || "auto")
                 app.run("cat ~/.config/xadupi/lockscreen 2>/dev/null", o => lk = o || "auto")
+                app.run(". " + conf + " 2>/dev/null; echo \"${XADUPI_SS_IMAGES:-xadupi}|${XADUPI_SS_INTERVAL:-30}|${XADUPI_SS_SHUFFLE:-0}\"", o => {
+                    const v = o.split("|"); imgs = v[0] || "xadupi"; every = parseInt(v[1]) || 30; shuffle = v[2] === "1" })
                 loadDelay()
             }
             function loadDelay() { app.run("sed -n 's/.*XADUPI_SCREENSAVER_DELAY=\\([0-9]*\\).*/\\1/p' " + envf + " 2>/dev/null", out => { if (out) delay = Math.round(parseInt(out) / 60) }) }
@@ -638,6 +646,32 @@ Kirigami.ApplicationWindow {
                             }
                         }
                     }
+                }
+                Section {
+                    title: "Images de l'écran de veille Moderne"
+                    subtitle: "Photos qui défilent en fondu, derrière l'heure."
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        ChoiceCard { title: "XadupiOS"; description: "Montagnes (jour/nuit) et fonds Moderne."; selected: imgs === "xadupi"
+                            onClicked: setKey("XADUPI_SS_IMAGES", "xadupi", () => imgs = "xadupi") }
+                        ChoiceCard { title: "Mes fonds d'écran"; description: "Tous les fonds d'écran installés."; selected: imgs === "fonds"
+                            onClicked: setKey("XADUPI_SS_IMAGES", "fonds", () => imgs = "fonds") }
+                        ChoiceCard { title: "Un dossier"; description: imgs.startsWith("/") ? imgs : "Tes photos (JPEG, PNG, WebP), sous-dossiers compris."
+                            selected: imgs.startsWith("/")
+                            onClicked: app.run("kdialog --getexistingdirectory ~/Images 2>/dev/null", o => { if (o) setKey("XADUPI_SS_IMAGES", o, () => imgs = o) }) }
+                    }
+                    RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+                        QQC2.Label { text: "Changer d'image toutes les" }
+                        QQC2.SpinBox { from: 5; to: 600; stepSize: 5; value: every; editable: true
+                            onValueModified: { every = value; setKey("XADUPI_SS_INTERVAL", value) } }
+                        QQC2.Label { text: "secondes" }
+                        Item { Layout.fillWidth: true }
+                        QQC2.Switch { text: "Ordre aléatoire"; checked: shuffle
+                            onToggled: { shuffle = checked; setKey("XADUPI_SS_SHUFFLE", checked ? 1 : 0) } }
+                    }
+                    QQC2.Button { text: "Essayer"; icon.name: "media-playback-start"
+                        onClicked: app.run("XADUPI_SS_FORCE=moderne setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
                 }
                 Section {
                     title: "Écran de verrouillage"

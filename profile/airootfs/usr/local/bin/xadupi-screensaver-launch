@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Ouvre l'écran de veille en plein écran dans Konsole, une fenêtre par écran
 # (appelé par xadupi-idle après l'inactivité). Le placement est fait par le script
 # KWin « xadupiscreensaver » (titre de fenêtre XADUPI-SS-<n>).
@@ -20,7 +20,7 @@ while bloque; do sleep 20; done
 
 # Thème Moderne : écran de veille photo + horloge (QML, une fenêtre par écran)
 # Style choisi dans Paramètres (XADUPI_SS_STYLE = auto | terminal | moderne) ; auto = suit le thème
-style="${XADUPI_SS_STYLE:-auto}"
+style="${XADUPI_SS_FORCE:-${XADUPI_SS_STYLE:-auto}}"
 if [ "$style" = auto ]; then
     case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)" in
         XadupiModerne*) style=moderne ;; *) style=terminal ;;
@@ -28,7 +28,20 @@ if [ "$style" = auto ]; then
 fi
 case "$style" in moderne)
     if [ -x /usr/lib/qt6/bin/qml ]; then
-        set -- /usr/share/wallpapers/XadupiModerne*/contents/images/*.jpg /usr/share/wallpapers/XadupiModerne*/contents/images/*.svg
+        # Images (Paramètres > Écran de veille) : XADUPI_SS_IMAGES = xadupi | fonds | /chemin/dossier
+        case "${XADUPI_SS_IMAGES:-xadupi}" in
+            xadupi) set -- /usr/share/wallpapers/XadupiModerne*/contents/images/*.jpg /usr/share/wallpapers/XadupiModerne*/contents/images/*.svg ;;
+            fonds)  # une image par fond d'écran installé (la plus grande)
+                set -- --only
+                for w in /usr/share/wallpapers/*/contents/images "$HOME"/.local/share/wallpapers/*/contents/images; do
+                    f=$(ls -S "$w"/*.jpg "$w"/*.jpeg "$w"/*.png "$w"/*.webp 2>/dev/null | head -1)
+                    [ -n "$f" ] && set -- "$@" "$f"
+                done ;;
+            *) set -- --only
+               while IFS= read -r f; do set -- "$@" "$f"; done < <(find "${XADUPI_SS_IMAGES/#\~/$HOME}" -maxdepth 3 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | head -500) ;;
+        esac
+        [ "${XADUPI_SS_SHUFFLE:-0}" = 1 ] && set -- "$@" --shuffle
+        set -- "$@" --interval="${XADUPI_SS_INTERVAL:-30}"
         /usr/lib/qt6/bin/qml /usr/share/xadupi/screensaver-moderne/main.qml -- "$@" &
         echo $! > "$PIDF"; wait; rm -f "$PIDF"; exit 0
     fi ;;

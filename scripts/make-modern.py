@@ -99,6 +99,7 @@ def kvantum(n, p):
     st_btn = {"normal": (p["BTN"], p["BRD"]), "focused": (p["HOV"], p["BRD"]), "pressed": (p["PRS"], p["BRD"]),
               "toggled": (p["ACCS"], p["ACC"]), "disabled": (p["WIN"], p["BRDD"])}
     s.states("button", st_btn)
+    s.item("button-default-indicator", "")   # vide : sinon Kvantum dessine un triangle
     s.states("combo", st_btn)
     s.states("tbutton", {"focused": (p["HOV"], None), "pressed": (p["PRS"], None), "toggled": (p["PRS"], None)})
     s.states("lineedit", {"normal": (p["BASE"], p["BRD"]), "focused": (p["BASE"], p["ACC"]), "disabled": (p["WIN"], p["BRDD"])})

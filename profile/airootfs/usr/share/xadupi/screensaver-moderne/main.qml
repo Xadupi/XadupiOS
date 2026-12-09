@@ -11,8 +11,16 @@ QtObject {
     function photos() {
         const h = new Date().getHours(), day = h >= 6 && h < 19
         const m = base + "XadupiMontagnes/contents/" + (day ? "images" : "images_dark") + "/2688x1512.jpg"
-        const extra = Qt.application.arguments.filter(a => a.startsWith("/") && /\.(jpe?g|png|webp|svg)$/i.test(a)).map(a => "file://" + a)
-        return [m].concat(extra)
+        const args = Qt.application.arguments
+        const extra = args.filter(a => a.startsWith("/") && /\.(jpe?g|png|webp|svg)$/i.test(a)).map(a => "file://" + a)
+        // --only : seulement les images données (fonds d'écran, dossier perso) ; --shuffle : ordre aléatoire
+        let l = args.indexOf("--only") >= 0 && extra.length ? extra : [m].concat(extra)
+        if (args.indexOf("--shuffle") >= 0) l = l.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1])
+        return l
+    }
+    readonly property int every: {
+        const a = Qt.application.arguments.find(x => x.startsWith("--interval="))
+        return a ? Math.max(5, parseInt(a.substring(11))) * 1000 : 30000
     }
     property var list: photos()
     property int idx: 0
@@ -101,7 +109,7 @@ QtObject {
 
     // changement de photo toutes les 30 s (seulement s'il y en a plusieurs)
     property Timer cycle: Timer {
-        interval: 30000; repeat: true; running: root.list.length > 1
+        interval: root.every; repeat: true; running: root.list.length > 1
         onTriggered: root.idx = (root.idx + 1) % root.list.length
     }
     Component.onCompleted: {
