@@ -305,7 +305,7 @@ Kirigami.ApplicationWindow {
                           items: [ { n: "Ambre", l: "Ambre" }, { n: "Phosphore", l: "Vert phosphore" }, { n: "Glace", l: "Cyan glacé" },
                                    { n: "Cobalt", l: "Bleu cobalt" }, { n: "Neon", l: "Magenta néon" }, { n: "Alerte", l: "Rouge alerte" },
                                    { n: "Mono", l: "Gris" } ] },
-                        { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds à gauche, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
+                        { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
                     ]
                     delegate: ColumnLayout {

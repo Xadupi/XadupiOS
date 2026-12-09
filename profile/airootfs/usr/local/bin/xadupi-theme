@@ -2,7 +2,7 @@
 # Thème XadupiOS complet : couleurs, décoration, widgets Kvantum, terminaux.
 #   xadupi-theme [Ambre|Phosphore|Glace|Cobalt|Neon|Alerte|Mono|ModerneClair|ModerneSombre]
 #                (sans argument : fenêtre de choix). Moderne = style macOS : coins arrondis,
-#                boutons de fenêtre ronds à gauche, police Inter.
+#                boutons de fenêtre ronds (à droite), police Inter.
 #   xadupi-theme --sync     aligne Kvantum/terminaux sur le jeu de couleurs KDE actuel
 #                           (lancé automatiquement quand on choisit un thème global XadupiOS)
 #   xadupi-theme --watch    surveille les changements (service de session)
@@ -28,8 +28,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     local n="$1" s; s=$(sname "$n")
     kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
     if [[ "$n" == Moderne* ]]; then
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
         fonts ui
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = default ] || plasma-apply-desktoptheme default >/dev/null 2>&1 || true
         # Identité propre : icônes et écran de démarrage Breeze, fond Moderne.

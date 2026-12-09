@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Thème « Moderne » de XadupiOS, style macOS (création originale, aucun fichier Apple) :
-coins arrondis, accent bleu, boutons de fenêtre ronds rouge/jaune/vert à gauche,
+coins arrondis, accent bleu, boutons de fenêtre ronds jaune/vert/rouge à droite,
 police Inter. Deux versions : ModerneClair et ModerneSombre.
 Indépendant du style « terminal » des autres thèmes (seul le flou est commun) :
 icônes Breeze, écran de démarrage Breeze, fond « Montagnes » (fonds à vagues aussi générés).
@@ -363,7 +363,7 @@ PaddingRight=0
 """)
     (d / "metadata.desktop").write_text(f"""[Desktop Entry]
 Name=Xadupi Moderne {n}
-Comment=Décoration de fenêtres XadupiOS, style moderne (boutons ronds à gauche)
+Comment=Décoration de fenêtres XadupiOS, style moderne (boutons ronds)
 X-KDE-PluginInfo-Name={name}
 X-KDE-PluginInfo-Author=XadupiOS
 X-KDE-PluginInfo-Version=1.0
@@ -397,8 +397,8 @@ name=default
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.kwin.aurorae
 theme=__aurorae__svg__{name}
-ButtonsOnLeft=XIA
-ButtonsOnRight=
+ButtonsOnLeft=
+ButtonsOnRight=IAX
 
 [kdeglobals][Icons]
 Theme={'breeze-dark' if p['dark'] else 'breeze'}
@@ -413,8 +413,8 @@ Theme={'org.kde.breezedark.desktop' if p['dark'] else 'org.kde.breeze.desktop'}
         g.rounded_rectangle([60*k, 50*k, 540*k, 320*k], radius=int(12*k), fill=H(p["WIN"]), outline=H(p["BRD"]))
         g.rounded_rectangle([60*k, 50*k, 540*k, 90*k], radius=int(12*k), fill=H(p["TITLE"]))
         g.rectangle([60*k, 75*k, 540*k, 90*k], fill=H(p["TITLE"]))
-        for i, c in enumerate((RED, YEL, GRN)):
-            x = (82 + i * 22) * k
+        for i, c in enumerate((YEL, GRN, RED)):
+            x = (474 + i * 22) * k
             g.ellipse([x - 7*k, 63*k, x + 7*k, 77*k], fill=H(c))
         g.rounded_rectangle([60*k, 90*k, 200*k, 320*k], radius=int(4*k), fill=H(p["ALT"]))
         g.rounded_rectangle([70*k, 104*k, 190*k, 124*k], radius=int(6*k), fill=H(p["ACC"]))

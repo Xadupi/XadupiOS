@@ -10,8 +10,8 @@ name=default
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.kwin.aurorae
 theme=__aurorae__svg__XadupiModerneSombre
-ButtonsOnLeft=XIA
-ButtonsOnRight=
+ButtonsOnLeft=
+ButtonsOnRight=IAX
 
 [kdeglobals][Icons]
 Theme=breeze-dark

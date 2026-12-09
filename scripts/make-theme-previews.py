@@ -74,8 +74,8 @@ for name, scheme in THEMES.items():
         g.rounded_rectangle([x0, y0, x1, y1], radius=r, fill=win, outline=tuple(max(0, c - 30) for c in win))
         g.rounded_rectangle([x0, y0, x1, y0 + TB], radius=r, fill=head)
         g.rectangle([x0, y0 + TB - r, x1, y0 + TB], fill=head)
-        for i, c in enumerate(((255, 95, 87), (254, 188, 46), (40, 200, 64))):
-            cx = x0 + 18 + i * 20
+        for i, c in enumerate(((254, 188, 46), (40, 200, 64), (255, 95, 87))):
+            cx = x1 - 58 + i * 20
             g.ellipse([cx - 6, y0 + TB / 2 - 6, cx + 6, y0 + TB / 2 + 6], fill=c)
         tw = g.textlength("Documents", font=UIB)
         g.text(((x0 + x1 - tw) / 2, y0 + 8), "Documents", fill=title, font=UIB)
