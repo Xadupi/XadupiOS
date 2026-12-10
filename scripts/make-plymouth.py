@@ -167,6 +167,17 @@ def main():
            "preview.png": preview((0, 0, 0), [(logo(64, (255, 255, 255)), 240, 115),
                                               (rounded(110, 3, (255, 255, 255), 60), 240, 180),
                                               (pv_fill, 240 - 25, 180)])})
+    # --- Aperçu du thème existant « xadupi » (logo + barre segmentée à moitié allumée) ---
+    x = THEMES / "xadupi"
+    if x.is_dir():
+        pv = Image.new("RGBA", (480, 270), (6, 6, 6, 255))
+        lg = Image.open(x / "logo.png").convert("RGBA"); lg.thumbnail((90, 90), Image.LANCZOS)
+        pv.alpha_composite(lg, (240 - lg.width // 2, 70))
+        for i in range(20):
+            seg = Image.open(x / (f"seg{i:02d}.png" if i < 10 else "segoff.png")).convert("RGBA")
+            seg = seg.resize((max(1, seg.width // 2), max(1, seg.height // 2)), Image.LANCZOS)
+            pv.alpha_composite(seg, (240 - 10 * 9 + i * 9, 180))
+        pv.convert("RGB").save(x / "preview.png")
     print("Thèmes Plymouth générés dans", THEMES)
 
 

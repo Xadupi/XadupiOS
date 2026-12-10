@@ -1413,7 +1413,7 @@ Kirigami.ApplicationWindow {
                 "[ \"$id\" = \"details\" ] || [ \"$id\" = \"text\" ] && continue; " +
                 "name=$(sed -n 's/^Name=//p' \"$d/$id.plymouth\" 2>/dev/null | head -1); " +
                 "desc=$(sed -n 's/^Description=//p' \"$d/$id.plymouth\" 2>/dev/null | head -1); " +
-                "img=$(ls \"$d\"/preview.png \"$d\"/logo.png \"$d\"/*.png 2>/dev/null | head -1); " +
+                "img=; [ -f \"$d/preview.png\" ] && img=$d/preview.png; " +
                 "echo \"$id|${name:-$id}|$desc|$img\"; done", out => {
                     installed = out.split("\n").filter(l => l).map(l => {
                         const f = l.split("|")
@@ -1453,6 +1453,19 @@ Kirigami.ApplicationWindow {
                                 description: modelData.desc
                                 image: modelData.img ? "file://" + modelData.img : ""
                                 selected: pp.cur === modelData.id
+                                // pas d'aperçu fourni par le thème : écran noir + icône, même taille que les autres
+                                Rectangle {
+                                    anchors.fill: parent
+                                    visible: !modelData.img
+                                    radius: Kirigami.Units.cornerRadius
+                                    color: "#0b0b0c"
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        source: "preferences-desktop-splash"
+                                        implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth
+                                        opacity: 0.6
+                                    }
+                                }
                                 enabled: pp.busyTheme === ""
                                 onClicked: {
                                     pp.busyTheme = modelData.id

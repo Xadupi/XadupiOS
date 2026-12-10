@@ -29,10 +29,10 @@ install -Dm644 "$SRC/etc/fonts/local.conf"      /etc/fonts/local.conf
 install -Dm644 "$SRC/etc/xdg/autostart/xadupi-theme-sync.desktop" /etc/xdg/autostart/xadupi-theme-sync.desktop
 rm -rf /usr/share/plasma/systemsettings/externalmodules/xadupi-theme.desktop
 install -Dm644 "$SRC/usr/share/libalpm/hooks/xadupi-grub-trim.hook" /usr/share/libalpm/hooks/xadupi-grub-trim.hook
-for f in xadupi-theme xadupi-screensaver xadupi-screensaver-launch xadupi-install xadupi-cleanup-live xadupi-grub-trim xadupi-face-setup xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-settings; do
+for f in xadupi-theme xadupi-screensaver xadupi-screensaver-launch xadupi-install xadupi-cleanup-live xadupi-grub-trim xadupi-face-setup xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-settings xadupi-plymouth xadupi-users xadupi-lockscreen xadupi-update; do
     install -Dm755 "$SRC/usr/local/bin/$f" "/usr/local/bin/$f"
 done
-for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts; do
+for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes; do
     mkdir -p "/usr/share/$d"; cp -r "$SRC/usr/share/$d/." "/usr/share/$d/"
 done
 rm -rf /usr/share/icons/Xadupi /usr/share/icons/Xadupi-Slot
@@ -40,6 +40,7 @@ cp -r "$SRC/usr/share/icons/Xadupi" "$SRC/usr/share/icons/Xadupi-Slot" /usr/shar
 cp -r "$SRC/usr/share/icons/Slot-Dark-Icons/." /usr/share/icons/Slot-Dark-Icons/
 for t in Xadupi Xadupi-Slot Slot-Dark-Icons; do gtk-update-icon-cache -qf "/usr/share/icons/$t" 2>/dev/null || true; done
 update-mime-database /usr/share/mime
+install -Dm644 "$SRC/usr/share/polkit-1/actions/org.xadupi.policy" /usr/share/polkit-1/actions/org.xadupi.policy
 rm -f /usr/share/applications/xadupi-settings.desktop /usr/share/applications/org.xadupi.settings.qml.desktop
 install -Dm644 "$SRC/usr/share/applications/org.xadupi.settings.desktop" /usr/share/applications/org.xadupi.settings.desktop
 fc-cache -f >/dev/null
