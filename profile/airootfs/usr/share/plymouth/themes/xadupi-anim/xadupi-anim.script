@@ -1,0 +1,43 @@
+# XadupiOS — Animation (style KDE)
+Window.SetBackgroundTopColor(0.11, 0.11, 0.12);
+Window.SetBackgroundBottomColor(0.06, 0.06, 0.07);
+W = Window.GetWidth(); H = Window.GetHeight();
+
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2);
+logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
+logo.SetOpacity(0);
+
+ring_img = Image("ring.png");
+ring = Sprite(ring_img);
+ring_y = H / 2 + logo_img.GetHeight() / 2 + 30;
+ring.SetOpacity(0);
+
+ticks = 0;
+fun refresh() {
+    ticks++;
+    a = ticks / 40;                     # fondu ~0,8 s
+    if (a > 1) a = 1;
+    logo.SetOpacity(a);
+    ring.SetOpacity(a);
+    r = ring_img.Rotate(ticks * 0.12);  # ~1 tour/s
+    ring.SetImage(r);
+    ring.SetX(W / 2 - r.GetWidth() / 2);
+    ring.SetY(ring_y + ring_img.GetHeight() / 2 - r.GetHeight() / 2);
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 0.93, 0.89, 0.82));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

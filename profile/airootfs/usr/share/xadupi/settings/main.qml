@@ -86,6 +86,7 @@ Kirigami.ApplicationWindow {
         { cat: "Apparence", name: "Bureau",           icon: "preferences-desktop-plasma",      page: deskPage },
         { cat: "Apparence", name: "Écran de veille",  icon: "preferences-desktop-screensaver", page: ssPage },
         { cat: "Apparence", name: "Effets du bureau", icon: "preferences-desktop-effects",     kcm: "kcm_kwin_effects" },
+        { cat: "Apparence", name: "Écran de démarrage", icon: "preferences-desktop-splash", page: plymouthPage },
         { cat: "Réseau",    name: "Connexions",       icon: "preferences-system-network",      kcm: "kcm_networkmanagement" },
         { cat: "Réseau",    name: "WireGuard",        icon: "network-vpn",                     page: wgPage },
         { cat: "Réseau",    name: "4G / WWAN",        icon: "network-mobile",                  page: wwanPage },
@@ -1383,6 +1384,151 @@ Kirigami.ApplicationWindow {
                             onClicked: app.run("printf %s " + app.q(ab.name + "\n" + ab.info.map(r => r[0] + " : " + r[1]).join("\n")) + " | wl-copy", () => app.toast("Infos copiées."))
                         }
                         QQC2.Button { text: "XadupiOS sur GitHub"; icon.name: "internet-web-browser"; onClicked: Qt.openUrlExternally("https://github.com/Xadupi/XadupiOS") }
+                    }
+                }
+            }
+        }
+    }
+    // ================= Écran de démarrage (Plymouth) =================
+    Component {
+        id: plymouthPage
+        Kirigami.ScrollablePage {
+            id: pp
+            background: null
+            title: "Écran de démarrage"
+            property string cur: ""
+            property var installed: []
+            property var store: []
+            property bool loadingStore: false
+            property string busyTheme: ""
+            // même liste que PROTEGES dans xadupi-plymouth
+            readonly property var protectedThemes: ["bgrt", "spinner", "details", "text", "tribar", "fade-in", "glow", "script", "solar", "spinfinity", "xadupi", "xadupi-anim", "xadupi-moderne"]
+
+            // URL du catalogue JSON de ta boutique sur GitHub
+            readonly property string storeUrl: "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store.json"
+
+            function refresh() {
+                app.run("plymouth-set-default-theme 2>/dev/null || sed -n 's/^Theme=//p' /etc/plymouth/plymouthd.conf 2>/dev/null", o => cur = o.trim())
+                app.run("for d in /usr/share/plymouth/themes/*/; do [ -d \"$d\" ] || continue; id=${d%/}; id=${id##*/}; " +
+                "[ \"$id\" = \"details\" ] || [ \"$id\" = \"text\" ] && continue; " +
+                "name=$(sed -n 's/^Name=//p' \"$d/$id.plymouth\" 2>/dev/null | head -1); " +
+                "desc=$(sed -n 's/^Description=//p' \"$d/$id.plymouth\" 2>/dev/null | head -1); " +
+                "img=$(ls \"$d\"/preview.png \"$d\"/logo.png \"$d\"/*.png 2>/dev/null | head -1); " +
+                "echo \"$id|${name:-$id}|$desc|$img\"; done", out => {
+                    installed = out.split("\n").filter(l => l).map(l => {
+                        const f = l.split("|")
+                        return { id: f[0], name: f[1], desc: f[2] || "", img: f[3] || "" }
+                    })
+                })
+            }
+
+            function fetchStore() {
+                loadingStore = true
+                app.run("curl -fsSL --max-time 15 " + app.q(storeUrl), (out, code) => {
+                    loadingStore = false
+                    if (code !== 0 || !out) { store = []; return }
+                    try { store = JSON.parse(out) } catch (e) { store = [] }
+                })
+            }
+
+            Component.onCompleted: { refresh(); fetchStore() }
+
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader {
+                    icon: "preferences-desktop-splash"
+                    title: "Écran de démarrage (Plymouth)"
+                    subtitle: "Animation affichée pendant le chargement du système. L'application reconstruit l'initramfs (mkinitcpio)."
+                }
+
+                // --- Thèmes installés ---
+                Section {
+                    title: "Thèmes installés"
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        Repeater {
+                            model: pp.installed
+                            delegate: ChoiceCard {
+                                title: modelData.name
+                                description: modelData.desc
+                                image: modelData.img ? "file://" + modelData.img : ""
+                                selected: pp.cur === modelData.id
+                                enabled: pp.busyTheme === ""
+                                onClicked: {
+                                    pp.busyTheme = modelData.id
+                                    app.toast("Application de « " + modelData.name + " » et reconstruction de l'initramfs…")
+                                    app.run("pkexec xadupi-plymouth set " + app.q(modelData.id), (o, code, err) => {
+                                        pp.busyTheme = ""
+                                        if (code === 0) { pp.cur = modelData.id; app.toast("Écran de démarrage « " + modelData.name + " » appliqué.") }
+                                        else app.toast(err || "Échec ou annulé.")
+                                    })
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        QQC2.Button {
+                            text: "Supprimer le thème actif"
+                            icon.name: "edit-delete"
+                            visible: pp.cur !== "" && pp.protectedThemes.indexOf(pp.cur) < 0
+                            enabled: pp.busyTheme === ""
+                            onClicked: app.run("pkexec xadupi-plymouth remove " + app.q(pp.cur), (o, code, err) => {
+                                app.toast(code === 0 ? "Thème supprimé." : (err || "Échec"))
+                                pp.refresh()
+                            })
+                        }
+                    }
+                }
+
+                // --- Boutique en ligne ---
+                Section {
+                    title: "Boutique XadupiOS"
+                    subtitle: "Télécharge et installe des thèmes Plymouth supplémentaires depuis GitHub."
+                    RowLayout {
+                        visible: pp.loadingStore
+                        QQC2.BusyIndicator { running: true; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
+                        QQC2.Label { text: "Chargement du catalogue…"; opacity: 0.7 }
+                    }
+                    QQC2.Label {
+                        visible: !pp.loadingStore && pp.store.length === 0
+                        text: "Catalogue indisponible ou aucun thème en ligne."
+                        opacity: 0.7
+                    }
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        visible: pp.store.length > 0
+                        Repeater {
+                            model: pp.store
+                            delegate: ChoiceCard {
+                                readonly property bool isInst: pp.installed.some(x => x.id === modelData.id)
+                                title: modelData.name + (isInst ? " ✓" : "")
+                                description: modelData.description || ""
+                                image: modelData.preview || ""
+                                selected: pp.cur === modelData.id
+                                enabled: pp.busyTheme === ""
+                                onClicked: {
+                                    if (isInst) {
+                                        app.toast("Déjà installé : clique dessus dans « Thèmes installés ».")
+                                        return
+                                    }
+                                    pp.busyTheme = modelData.id
+                                    app.toast("Téléchargement de « " + modelData.name + " »…")
+                                    app.run("pkexec xadupi-plymouth install " + app.q(modelData.id) + " " + app.q(modelData.url), (o, code, err) => {
+                                        pp.busyTheme = ""
+                                        if (code === 0) {
+                                            app.toast("Thème « " + modelData.name + " » installé !")
+                                            pp.refresh()
+                                        } else app.toast("Erreur d'installation : " + (err || o))
+                                    })
+                                }
+                            }
+                        }
+                    }
+                    QQC2.Button {
+                        text: "Actualiser la boutique"
+                        icon.name: "view-refresh"
+                        enabled: !pp.loadingStore
+                        onClicked: pp.fetchStore()
                     }
                 }
             }

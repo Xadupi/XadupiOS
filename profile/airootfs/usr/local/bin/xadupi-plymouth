@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+THEMES_DIR="/usr/share/plymouth/themes"
+# Thèmes fournis par le système ou par XadupiOS : jamais écrasés ni supprimés
+PROTEGES=(bgrt spinner details text tribar fade-in glow script solar spinfinity xadupi xadupi-anim xadupi-moderne)
+protege() { local t; for t in "${PROTEGES[@]}"; do [ "$1" = "$t" ] && return 0; done; return 1; }
+
+case "${1:-}" in
+  set)
+    theme="${2:?Nom du thème manquant}"
+    [[ "$theme" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo "Nom de thème invalide" >&2; exit 1; }
+    [ -d "$THEMES_DIR/$theme" ] || { echo "Thème introuvable : $theme" >&2; exit 1; }
+    plymouth-set-default-theme -R "$theme"
+    ;;
+
+  install)
+    id="${2:?ID du thème manquant}"
+    url="${3:?URL manquante}"
+    [[ "$id" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo "ID invalide" >&2; exit 1; }
+    if protege "$id" || [ -e "$THEMES_DIR/$id" ]; then echo "Le thème « $id » existe déjà" >&2; exit 1; fi
+    [[ "$url" =~ ^https://(github\.com|raw\.githubusercontent\.com)/Xadupi/ ]] || { echo "Source non autorisée" >&2; exit 1; }
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+
+    curl -fsSL --max-time 30 "$url" -o "$tmp/theme.tar.gz"
+    mkdir -p "$THEMES_DIR/$id"
+    tar -xzf "$tmp/theme.tar.gz" -C "$THEMES_DIR/$id" --strip-components=1
+
+    # Vérifie qu'un fichier .plymouth est bien présent après extraction
+    if ! ls "$THEMES_DIR/$id"/*.plymouth >/dev/null 2>&1; then
+      rm -rf "${THEMES_DIR:?}/$id"
+      echo "Archive invalide : aucun fichier .plymouth trouvé" >&2
+      exit 1
+    fi
+    ;;
+
+  remove)
+    id="${2:?ID du thème manquant}"
+    [[ "$id" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo "ID invalide" >&2; exit 1; }
+    ! protege "$id" || { echo "Thème système protégé" >&2; exit 1; }
+    [ -d "$THEMES_DIR/$id" ] || { echo "Thème introuvable : $id" >&2; exit 1; }
+
+    cur=$(plymouth-set-default-theme 2>/dev/null || true)
+    rm -rf "${THEMES_DIR:?}/$id"
+
+    # Si le thème supprimé était actif, on revient au thème XadupiOS et on régénère l'initramfs
+    if [ "$cur" = "$id" ]; then
+      plymouth-set-default-theme -R xadupi || plymouth-set-default-theme -R bgrt || true
+    fi
+    ;;
+
+  *)
+    echo "Usage: xadupi-plymouth {set <theme>|install <id> <url>|remove <id>}" >&2
+    exit 1
+    ;;
+esac

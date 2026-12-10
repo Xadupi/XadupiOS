@@ -1,0 +1,48 @@
+# XadupiOS — Moderne
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+W = Window.GetWidth(); H = Window.GetHeight();
+
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2);
+logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 50);
+
+track_img = Image("track.png");
+fill_img = Image("fill.png");
+BW = track_img.GetWidth(); BH = track_img.GetHeight();
+bx = W / 2 - BW / 2; by = H / 2 + logo_img.GetHeight() / 2 + 40;
+track = Sprite(track_img); track.SetX(bx); track.SetY(by);
+fill = Sprite(); fill.SetX(bx); fill.SetY(by); fill.SetZ(1);
+
+progress = 0; ticks = 0; shown = -1;
+fun refresh() {
+    ticks++;
+    p = progress;
+    t = ticks / 1000;                   # avance lente si aucune progression signalée
+    if (t > p) p = t;
+    if (p > 1) p = 1;
+    w = Math.Int(p * BW);
+    if (w < BH) w = BH;                 # garder les bouts arrondis visibles
+    if (w != shown) {
+        fill.SetImage(fill_img.Scale(w, BH));
+        shown = w;
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, p) { progress = p; }
+Plymouth.SetBootProgressFunction(on_progress);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 1, 1, 1));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

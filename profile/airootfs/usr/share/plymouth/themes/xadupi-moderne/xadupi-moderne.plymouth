@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Moderne
+Description=Logo blanc et fine barre de progression
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-moderne
+ScriptFile=/usr/share/plymouth/themes/xadupi-moderne/xadupi-moderne.script

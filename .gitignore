@@ -5,3 +5,4 @@ diag/
 __pycache__/
 # Notes de travail internes (IP du réseau local, etc.)
 CLAUDE.md
+*.kate-swp

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Animation
+Description=Logo en fondu et anneau qui tourne (style KDE)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-anim
+ScriptFile=/usr/share/plymouth/themes/xadupi-anim/xadupi-anim.script
