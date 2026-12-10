@@ -1419,6 +1419,7 @@ Kirigami.ApplicationWindow {
                 "name=$(sed -n 's/^Name=//p' \"$d/$id.plymouth\" 2>/dev/null | head -1); " +
                 "desc=$(sed -n 's/^Description=//p' \"$d/$id.plymouth\" 2>/dev/null | head -1); " +
                 "img=; [ -f \"$d/preview.png\" ] && img=$d/preview.png; " +
+                "a=/usr/share/xadupi/settings/art/plymouth/$id.png; [ -z \"$img\" ] && [ -f \"$a\" ] && img=$a; " +
                 "echo \"$id|${name:-$id}|$desc|$img\"; done", out => {
                     installed = out.split("\n").filter(l => l).map(l => {
                         const f = l.split("|")

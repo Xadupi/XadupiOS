@@ -178,7 +178,83 @@ def main():
             seg = seg.resize((max(1, seg.width // 2), max(1, seg.height // 2)), Image.LANCZOS)
             pv.alpha_composite(seg, (240 - 10 * 9 + i * 9, 180))
         pv.convert("RGB").save(x / "preview.png")
+    classic_previews()
     print("Thèmes Plymouth générés dans", THEMES)
+
+
+def classic_previews():
+    """Aperçus des thèmes fournis par le paquet plymouth (ils n'en ont pas), composés avec leurs
+    propres images. Rangés dans Paramètres : usr/share/xadupi/settings/art/plymouth/<id>.png"""
+    sys_dir = Path("/usr/share/plymouth/themes")
+    out = ROOT / "profile/airootfs/usr/share/xadupi/settings/art/plymouth"
+    out.mkdir(parents=True, exist_ok=True)
+    W, H = 480, 270
+
+    def img(t, f, scale=1.0):
+        im = Image.open(sys_dir / t / f).convert("RGBA")
+        if scale != 1.0:
+            im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.LANCZOS)
+        return im
+
+    def grad(top, bottom):
+        im = Image.new("RGBA", (W, H))
+        dr = ImageDraw.Draw(im)
+        for y in range(H):
+            k = y / (H - 1)
+            dr.line([(0, y), (W, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * k) for i in range(3)) + (255,))
+        return im
+
+    def put(bg, im, cx, cy):
+        bg.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
+
+    def bar(bg, cx, cy, w, h, frac, back, fore):
+        dr = ImageDraw.Draw(bg)
+        dr.rectangle([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], fill=back)
+        dr.rectangle([cx - w / 2, cy - h / 2, cx - w / 2 + w * frac, cy + h / 2], fill=fore)
+
+    made = {}
+    try:
+        bg = grad((0, 0, 0), (0, 0, 0))
+        put(bg, img("spinner", "animation-0001.png", 1.5), W / 2, H * 0.62)
+        put(bg, img("spinner", "watermark.png", 0.45), W / 2, H * 0.92)
+        made["spinner"] = bg
+        bg = grad((0, 0, 0), (0, 0, 0))
+        ImageDraw.Draw(bg).rounded_rectangle([W / 2 - 60, H * 0.30 - 22, W / 2 + 60, H * 0.30 + 22], 8, outline=(110, 110, 110, 255), width=2)
+        ImageDraw.Draw(bg).text((W / 2, H * 0.30), "logo du PC", fill=(150, 150, 150, 255), anchor="mm")
+        put(bg, img("spinner", "animation-0001.png", 1.5), W / 2, H * 0.70)
+        made["bgrt"] = bg
+        bg = grad((0x00, 0x73, 0xb3), (0x00, 0x45, 0x7e))
+        put(bg, img("spinfinity", "header-image.png", 0.45), W / 2, H * 0.42)
+        put(bg, img("spinfinity", "throbber-00.png", 0.7), W / 2, H * 0.78)
+        made["spinfinity"] = bg
+        bg = grad((0, 0, 0), (0, 0, 0))
+        put(bg, img("solar", "star.png", 0.6), W / 2, H / 2)
+        made["solar"] = bg
+        bg = grad((10, 10, 30), (0, 0, 0))
+        import random
+        r = random.Random(4)
+        star = img("fade-in", "star.png")
+        for _ in range(14):
+            st = star.resize((int(24 * r.uniform(0.4, 1.0)),) * 2, Image.LANCZOS)
+            st.putalpha(st.getchannel("A").point(lambda a, f=r.uniform(0.3, 1): int(a * f)))
+            put(bg, st, r.uniform(30, W - 30), r.uniform(30, H - 30))
+        made["fade-in"] = bg
+        bg = grad((0, 0, 0), (0, 0, 0))
+        put(bg, img("glow", sorted((sys_dir / "glow").glob("progress-*.png"))[-1].name, 0.8), W / 2, H / 2)
+        made["glow"] = bg
+        bg = grad((0x23, 0x3c, 0x5c), (0x0b, 0x14, 0x22))
+        dr = ImageDraw.Draw(bg)
+        dr.rectangle([W / 2 - 75, H * 0.6 - 12, W / 2 + 75, H * 0.6 + 12], outline=(255, 255, 255, 255), width=2)
+        dr.rectangle([W / 2 - 71, H * 0.6 - 8, W / 2 + 5, H * 0.6 + 8], fill=(255, 255, 255, 255))
+        made["script"] = bg
+        bg = grad((0, 0, 0), (0, 0, 0))
+        for i, c in enumerate([(0, 120, 200), (0, 170, 80), (220, 180, 0)]):
+            bar(bg, W / 2, H * 0.48 + i * 14, 300, 8, 0.55, (40, 40, 40, 255), c + (255,))
+        made["tribar"] = bg
+    except FileNotFoundError as e:
+        print("thème système absent, aperçu ignoré :", e)
+    for k, im in made.items():
+        im.convert("RGB").save(out / f"{k}.png")
 
 
 if __name__ == "__main__":
