@@ -503,10 +503,15 @@ Kirigami.ApplicationWindow {
                 app.run("ls /usr/share/icons ~/.local/share/icons 2>/dev/null", out => installed = out.split("\n"))
                 // quelques vraies icônes de chaque pack pour l'aperçu
                 const names = "folder user-home firefox utilities-terminal system-file-manager preferences-system multimedia-audio-player accessories-text-editor"
-                app.run("for p in Xadupi Xadupi-Slot Xadupi-Moderne Xadupi-Moderne-Sombre breeze breeze-dark; do for n in " + names + "; do " +
-                        "f=; for t in $p $(sed -n 's/^Inherits=//p' /usr/share/icons/$p/index.theme | tr , ' '); do [ -n \"$f\" ] && break; " +
-                        "f=$(find -L /usr/share/icons/$t -name \"$n.svg\" -not -path '*/16/*' -not -path '*/22/*' -not -path '*/24/*' -not -path '*symbolic*' 2>/dev/null | sort -r | head -1); done; " +
-                        "[ -n \"$f\" ] && echo \"$p|$f\"; done; done", out => {
+                // un seul find par dossier de thème, résultat gardé en cache tant que /usr/share/icons ne change pas
+                app.run("c=${XDG_CACHE_HOME:-$HOME/.cache}/xadupi-settings/icon-samples; " +
+                        "if [ -s \"$c\" ] && [ \"$c\" -nt /usr/share/icons ]; then cat \"$c\"; exit; fi; mkdir -p \"${c%/*}\"; " +
+                        "names='" + names + "'; expr=; for n in $names; do expr=\"$expr -o -name $n.svg\"; done; expr=${expr# -o}; " +
+                        "for p in Xadupi Xadupi-Slot Xadupi-Moderne Xadupi-Moderne-Sombre breeze breeze-dark; do " +
+                        "l=; for t in $p $(sed -n 's/^Inherits=//p' /usr/share/icons/$p/index.theme 2>/dev/null | tr , ' '); do " +
+                        "l=\"$l$(find -L /usr/share/icons/$t \\( $expr \\) -not -path '*/16/*' -not -path '*/22/*' -not -path '*/24/*' -not -path '*symbolic*' 2>/dev/null | sort -r)\n\"; done; " +
+                        "for n in $names; do f=$(printf '%b' \"$l\" | grep -m1 \"/$n.svg$\"); [ -n \"$f\" ] && echo \"$p|$f\"; done; " +
+                        "done | tee \"$c.t\" && mv \"$c.t\" \"$c\"", out => {
                     const m = {}
                     out.split("\n").forEach(l => { const [p, f] = l.split("|"); if (f) (m[p] = m[p] || []).push(f) })
                     samples = m
