@@ -290,6 +290,16 @@ def find_icon(name):
         p = Path(f"/usr/share/pixmaps/{name}.{ext}")
         if p.exists():
             return str(p)
+    # dernier recours : n'importe quel dossier de hicolor (mimetypes…), puis les autres thèmes installés
+    for root in (DATA / "icons/hicolor", Path("/usr/share/icons/hicolor")):
+        hits = sorted(glob.glob(str(root / f"*/*/{name}.png")), key=lambda h: -int(re.match(r"(\d+)", Path(h).parts[-3] + "0").group(1)))
+        hits += glob.glob(str(root / f"scalable/*/{name}.svg"))
+        if hits:
+            return hits[0]
+    for pat in ("/usr/share/icons/*/scalable/apps/{n}.svg", "/usr/share/icons/*/apps/*/{n}.svg"):
+        hits = [h for h in glob.glob(pat.format(n=name)) if "/Xadupi-Pixel" not in h]
+        if hits:
+            return hits[0]
     return None
 
 
@@ -402,7 +412,13 @@ def themed(path, forme, cont, glyph, style="pixel"):
 def app_icons():
     names = set()
     dirs = [Path("/usr/share/applications"), DATA / "applications", DATA / "flatpak/exports/share/applications",
-            Path("/var/lib/flatpak/exports/share/applications")]
+            Path("/var/lib/flatpak/exports/share/applications"), HOME / "Desktop", HOME / "Bureau"]
+    try:   # dossier Bureau réel (xdg-user-dir), raccourcis posés sur le bureau
+        b = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip()
+        if b.startswith("/"):
+            dirs.append(Path(b))
+    except OSError:
+        pass
     for d in dirs:
         for f in d.glob("*.desktop") if d.is_dir() else []:
             try:
