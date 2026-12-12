@@ -26,6 +26,7 @@ qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
 # /usr/share quand le dossier utilisateur existe : il faut un lien vers le SVG système.
 for d in /usr/share/Kvantum/XadupiTerminal*/ /usr/share/Kvantum/XadupiModerne*/; do
     n=$(basename "$d"); u="$HOME/.config/Kvantum/$n"
+    [ -f "$d$n.kvconfig" ] || continue     # dossier vide (thème retiré de l'ISO)
     if [ "$mode" = fort ]; then
         mkdir -p "$u"
         case "$n" in XadupiModerne*) w=58 m=50 ;; *) w=45 m=35 ;; esac

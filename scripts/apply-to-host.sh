@@ -37,6 +37,7 @@ for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/set
 done
 # Fichiers retirés de l'ISO (passés dans la boutique, ex. Moderne) : effacés du système.
 # Motifs relatifs à /, seulement sous usr/share, jamais « .. ».
+install -Dm644 "$SRC/usr/share/xadupi/retires.list" /usr/share/xadupi/retires.list
 if [ -f /usr/share/xadupi/retires.list ]; then
     while IFS= read -r m; do
         case "$m" in ""|\#*|*..*) continue;; usr/share/?*) ;; *) continue;; esac
