@@ -552,6 +552,10 @@ def detuile(src):
     a = src.getchannel("A")
     if w < 8 or h < 8 or sum(1 for v in a.tobytes() if v > 160) < 0.78 * w * h:
         return src
+    # une tuile a ses coins remplis (carré, carré arrondi) ; une bulle ou un rond (Vesktop…) non
+    k1 = max(1, round(min(w, h) * 0.12))
+    if sum(a.getpixel((x, y)) > 160 for x in (k1, w - 1 - k1) for y in (k1, h - 1 - k1)) < 4:
+        return src
     rgb = src.convert("RGB"); px = rgb.load()
     # fond de la tuile = couleur des coins (le motif touche souvent les bords, rarement les quatre coins)
     k0 = max(1, round(min(w, h) * 0.08))
