@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiPixel-Galets-Bleu",
+    "Name": "XadupiOS Pixel galets bleu (jour / nuit)",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.xadupi.pixelsablesombre.desktop",
+    "Name": "XadupiOS Pixel sablesombre",
+    "Description": "Style Pixel (Material You), version sablesombre",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ],
+    "License": "GPL-3.0",
+    "Version": "1.0",
+    "Website": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

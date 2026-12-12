@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiPixel-Courbes-Rose",
+    "Name": "XadupiOS Pixel courbes rose (jour / nuit)",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

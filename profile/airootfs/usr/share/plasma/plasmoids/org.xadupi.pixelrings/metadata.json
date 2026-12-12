@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.xadupi.pixelrings",
+        "Name": "Anneaux Pixel",
+        "Description": "Processeur, mémoire, disque et batterie en anneaux arrondis, style Material (thème Pixel de XadupiOS)",
+        "Icon": "utilities-system-monitor",
+        "Category": "System Information",
+        "Authors": [{ "Name": "XadupiOS" }],
+        "License": "GPL-3.0",
+        "Version": "1.0",
+        "FormFactors": ["desktop"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

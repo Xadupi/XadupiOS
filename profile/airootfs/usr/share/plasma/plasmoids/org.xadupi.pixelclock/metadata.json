@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.xadupi.pixelclock",
+        "Name": "Horloge Pixel",
+        "Description": "Grande horloge sur deux lignes et date, style Material (thème Pixel de XadupiOS)",
+        "Icon": "preferences-system-time",
+        "Category": "Date and Time",
+        "Authors": [{ "Name": "XadupiOS" }],
+        "License": "GPL-3.0",
+        "Version": "1.0",
+        "FormFactors": ["desktop"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

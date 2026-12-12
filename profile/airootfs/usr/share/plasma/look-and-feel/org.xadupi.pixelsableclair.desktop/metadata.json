@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.xadupi.pixelsableclair.desktop",
+    "Name": "XadupiOS Pixel sableclair",
+    "Description": "Style Pixel (Material You), version sableclair",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ],
+    "License": "GPL-3.0",
+    "Version": "1.0",
+    "Website": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

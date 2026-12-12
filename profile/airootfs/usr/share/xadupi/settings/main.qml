@@ -399,6 +399,8 @@ Kirigami.ApplicationWindow {
                           items: [ { n: "AmbreClair", l: "Ambre" }, { n: "PhosphoreClair", l: "Vert phosphore" }, { n: "GlaceClair", l: "Cyan glacé" },
                                    { n: "CobaltClair", l: "Bleu cobalt" }, { n: "NeonClair", l: "Magenta néon" }, { n: "AlerteClair", l: "Rouge alerte" },
                                    { n: "MonoClair", l: "Gris" } ] },
+                        { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (plus bas).",
+                          items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].flatMap(c => [ { n: "Pixel" + c + "Clair", l: c + " clair" }, { n: "Pixel" + c + "Sombre", l: c + " sombre" } ]) },
                         { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
                     ]
@@ -419,6 +421,31 @@ Kirigami.ApplicationWindow {
                                                 (o, code, err) => app.toast(code === 0 ? "Thème " + grp.t + " " + modelData.l.toLowerCase() + " appliqué. Relance les applis pour leurs widgets."
                                                                                        : "Échec : " + (err || o)))
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+                Section {
+                    id: formeSec
+                    title: "Forme (thème Pixel)"
+                    subtitle: "Forme des pastilles d'icônes et des boutons de fenêtre. Les icônes sont refaites dans la couleur du thème (quelques secondes)."
+                    visible: cur.startsWith("Pixel")
+                    property string forme: "Cercle"
+                    Component.onCompleted: app.run("cat ~/.config/xadupi/pixel-forme 2>/dev/null", o => forme = o.trim() || "Cercle")
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 7
+                        Repeater {
+                            model: [ { k: "Cercle", l: "Cercle" }, { k: "Carre", l: "Carré arrondi" }, { k: "Fleur", l: "Fleur" }, { k: "Goutte", l: "Goutte" } ]
+                            delegate: ChoiceCard {
+                                title: modelData.l
+                                image: Qt.resolvedUrl("art/forme-" + modelData.k + ".png")
+                                ratio: 1
+                                selected: formeSec.forme === modelData.k
+                                onClicked: {
+                                    formeSec.forme = modelData.k
+                                    app.toast("Création des icônes " + modelData.l.toLowerCase() + "…")
+                                    app.run("xadupi-pixel --forme " + modelData.k, (o, code, err) => app.toast(code === 0 ? o.trim() : "Échec : " + (err || o)))
                                 }
                             }
                         }

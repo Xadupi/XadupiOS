@@ -29,7 +29,7 @@ install -Dm644 "$SRC/etc/fonts/local.conf"      /etc/fonts/local.conf
 install -Dm644 "$SRC/etc/xdg/autostart/xadupi-theme-sync.desktop" /etc/xdg/autostart/xadupi-theme-sync.desktop
 rm -rf /usr/share/plasma/systemsettings/externalmodules/xadupi-theme.desktop
 install -Dm644 "$SRC/usr/share/libalpm/hooks/xadupi-grub-trim.hook" /usr/share/libalpm/hooks/xadupi-grub-trim.hook
-for f in xadupi-theme xadupi-screensaver xadupi-screensaver-launch xadupi-install xadupi-cleanup-live xadupi-grub-trim xadupi-face-setup xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-settings xadupi-plymouth xadupi-ir-run xadupi-users xadupi-lockscreen xadupi-update; do
+for f in xadupi-theme xadupi-pixel xadupi-screensaver xadupi-screensaver-launch xadupi-install xadupi-cleanup-live xadupi-grub-trim xadupi-face-setup xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-settings xadupi-plymouth xadupi-ir-run xadupi-users xadupi-lockscreen xadupi-update; do
     install -Dm755 "$SRC/usr/local/bin/$f" "/usr/local/bin/$f"
 done
 for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes sddm/themes; do

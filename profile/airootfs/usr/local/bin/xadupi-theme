@@ -2,6 +2,8 @@
 # Thème XadupiOS complet : couleurs, décoration, widgets Kvantum, terminaux.
 #   xadupi-theme [Ambre|Phosphore|Glace|Cobalt|Neon|Alerte|Mono|ModerneClair|ModerneSombre]
 #                (+ <Couleur>Clair pour les thèmes Terminal clairs, ex. AmbreClair)
+#                (+ Pixel<Bleu|Vert|Rose|Sable|Violet><Clair|Sombre> : style Material, ex. PixelVertSombre ;
+#                   forme des icônes et boutons : xadupi-pixel --forme Cercle|Carre|Fleur|Goutte)
 #                (sans argument : fenêtre de choix). Moderne = style macOS : coins arrondis,
 #                boutons de fenêtre ronds (à droite), police Inter.
 #   xadupi-theme --sync     aligne Kvantum/terminaux sur le jeu de couleurs KDE actuel
@@ -10,15 +12,16 @@
 #   xadupi-theme --icons    choix du pack d'icônes
 T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono ModerneClair ModerneSombre
    AmbreClair PhosphoreClair GlaceClair CobaltClair NeonClair AlerteClair MonoClair)
+for _c in Bleu Vert Rose Sable Violet; do T+=("Pixel${_c}Clair" "Pixel${_c}Sombre"); done
 # Nom des fichiers de thème (schéma, Kvantum, Aurorae) et du schéma Konsole d'une variante
-sname() { case "$1" in Ambre) echo XadupiTerminal;; Moderne*) echo "Xadupi$1";; *) echo "XadupiTerminal$1";; esac; }
-kname() { case "$1" in Ambre) echo XadupiAmber;; Moderne*) echo "Xadupi$1";; *) echo "XadupiAmber$1";; esac; }
+sname() { case "$1" in Ambre) echo XadupiTerminal;; Moderne*|Pixel*) echo "Xadupi$1";; *) echo "XadupiTerminal$1";; esac; }
+kname() { case "$1" in Ambre) echo XadupiAmber;; Moderne*|Pixel*) echo "Xadupi$1";; *) echo "XadupiAmber$1";; esac; }
 FONT_UI="Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 FONT_MONO="JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 fonts() {   # $1 = ui | mono ; ne remplace que les polices XadupiOS (pas un choix perso)
     local cur; cur=$(kreadconfig6 --file kdeglobals --group General --key font)
-    case "$cur" in ""|Inter,*|"JetBrains Mono,"*) ;; *) return 0;; esac
-    local f=Inter; [ "$1" = mono ] && f="JetBrains Mono"
+    case "$cur" in ""|Inter,*|"JetBrains Mono,"*|Roboto,*) ;; *) return 0;; esac
+    local f=Inter; [ "$1" = mono ] && f="JetBrains Mono"; [ "$1" = pixel ] && f=Roboto
     kwriteconfig6 --file kdeglobals --group General --key font "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     kwriteconfig6 --file kdeglobals --group General --key menuFont "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     kwriteconfig6 --file kdeglobals --group General --key toolBarFont "$f,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
@@ -103,23 +106,35 @@ kickoff_icon() {   # icône du menu démarrer (Breeze n'a pas le chat XadupiOS)
 apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     local n="$1" s; s=$(sname "$n")
     kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
-    if [[ "$n" == Moderne* ]]; then
+    if [[ "$n" == Moderne* || "$n" == Pixel* ]]; then
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
-        fonts ui
+        if [[ "$n" == Pixel* ]]; then fonts pixel; else fonts ui; fi
         [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = XadupiModerne ] || plasma-apply-desktoptheme XadupiModerne >/dev/null 2>&1 || true
         # Identité propre : icônes Moderne, écran de démarrage Moderne, fond Moderne.
         # Les choix « terminal » sont gardés pour y revenir.
         local st="$HOME/.config/xadupi/terminal-look"; mkdir -p "${st%/*}"
         local ic; ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
-        case "$ic" in breeze*|Xadupi-Moderne*) ;; *) echo "icons=$ic" > "$st";; esac
+        case "$ic" in breeze*|Xadupi-Moderne*|Xadupi-Pixel) ;; *) echo "icons=$ic" > "$st";; esac
         local dk=Xadupi-Moderne; [ "$n" = ModerneSombre ] && dk=Xadupi-Moderne-Sombre
         [ -d "/usr/share/icons/$dk" ] || { dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark; }
-        [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
+        [[ "$n" == Pixel* ]] || [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         # Écran de chargement de session assorti au boot Plymouth « xadupi-moderne »
         [ -s "$HOME/.config/xadupi/ksplash" ] || kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash-moderne
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
-        plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
+        if [[ "$n" == Pixel* ]]; then
+            # fond à formes de la couleur choisie (garde le décor Formes/Courbes/Galets déjà choisi)
+            local coul=${n#Pixel}; coul=${coul%Clair}; coul=${coul%Sombre}; local deco=Formes
+            deco=$(grep -osE 'XadupiPixel-(Formes|Courbes|Galets)' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" | head -1 | sed 's/.*-//'); deco=${deco:-Formes}
+            if ! grep -qsE 'Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" || \
+               grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|wallpapers/XadupiOS' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
+                plasma-apply-wallpaperimage "/usr/share/wallpapers/XadupiPixel-$deco-$coul" >/dev/null 2>&1 || true
+            fi
+            pixel_widgets 1
+        else
+            plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
+            pixel_widgets 0
+        fi
         terminal_layout        # (ancienne disposition « dock » : on remet la barre de l'utilisateur)
         kickoff_icon xadupios
         panel_float 1
@@ -130,7 +145,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         # Retour depuis Moderne : icônes, écran de démarrage et fond « terminal »
         local st="$HOME/.config/xadupi/terminal-look" ic
         ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
-        if [[ "$ic" == breeze* || "$ic" == Xadupi-Moderne* ]]; then
+        pixel_widgets 0
+        if [[ "$ic" == breeze* || "$ic" == Xadupi-Moderne* || "$ic" == Xadupi-Pixel ]]; then
             local old; old=$(sed -n 's/^icons=//p' "$st" 2>/dev/null); old=${old:-Xadupi-Slot}
             /usr/lib/plasma-changeicons "$old" >/dev/null 2>&1 || true
         fi
@@ -140,7 +156,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ -s "$HOME/.config/xadupi/ksplash" ] || case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
         # Fond assorti : si le fond actuel est un fond XadupiOS (Moderne ou d'une couleur Terminal), on suit le thème
-        if grep -qsE 'XadupiModerne|XadupiMontagnes|wallpapers/XadupiOS(-(Phosphore|Glace|Cobalt|Neon|Alerte|Mono|AmbreClair|[A-Za-z]+Clair))?/?$' \
+        if grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|wallpapers/XadupiOS(-(Phosphore|Glace|Cobalt|Neon|Alerte|Mono|AmbreClair|[A-Za-z]+Clair))?/?$' \
                 "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
             local w=XadupiOS; [ "$n" = Ambre ] || w="XadupiOS-$n"
             plasma-apply-wallpaperimage "/usr/share/wallpapers/$w" >/dev/null 2>&1 || true
@@ -159,6 +175,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         # sans Klassy : décoration Aurorae du thème (boutons ronds colorés, coins du bas carrés)
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
     fi
+    # Pixel : icônes thématisées et boutons à la forme choisie (après la décoration ci-dessus)
+    [[ "$n" == Pixel* ]] && { xadupi-pixel --apply >/dev/null 2>&1 || true; }
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
     local k="$HOME/.config/kitty"
@@ -170,6 +188,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     fi
     # Applis GTK (Firefox, GIMP…) : thème GTK XadupiOS du même style (couleurs = schéma KDE)
     local gt=XadupiTerminal; [[ "$n" == Moderne* ]] && gt="Xadupi$n"
+    [[ "$n" == Pixel*Clair ]] && gt=XadupiModerneClair; [[ "$n" == Pixel*Sombre ]] && gt=XadupiModerneSombre
     if [ -d "/usr/share/themes/$gt" ]; then
         qdbus6 org.kde.kded6 /modules/gtkconfig org.kde.GtkConfig.setGtkTheme "$gt" >/dev/null 2>&1 || \
             kwriteconfig6 --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name "$gt"
@@ -188,7 +207,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         for _ in $(seq 30); do qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break; sleep 0.5; done
         sleep 2
         case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" in
-            XadupiModerne*) panel_float 1 ;; *) panel_float 0 ;;
+            XadupiModerne*|XadupiPixel*) panel_float 1 ;; *) panel_float 0 ;;
         esac
         # Boîtes de dialogue (fichiers, impression…) des applis via le portail : même chose
         systemctl --user try-restart plasma-xdg-desktop-portal-kde xdg-desktop-portal-gtk 2>/dev/null || true
@@ -197,9 +216,24 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     fi
 }
 
+pixel_widgets() {   # 1 : horloge/ressources XadupiOS -> widgets Pixel (même place) ; 0 : l'inverse
+    [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0
+    local a=org.xadupi.clock b=org.xadupi.pixelclock c=org.xadupi.monitor d=org.xadupi.pixelrings
+    [ "$1" = 1 ] || { local t=$a; a=$b; b=$t; t=$c; c=$d; d=$t; }
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+desktops().forEach(function (k) {
+  [['$a','$b'],['$c','$d']].forEach(function (p) {
+    k.widgets(p[0]).forEach(function (w) {
+      var g = w.geometry; w.remove();
+      if (!k.widgets(p[1]).length) k.addWidget(p[1], g.x, g.y, g.width, g.height);
+    });
+  });
+});" >/dev/null 2>&1 || true
+}
+
 current() {   # variante du jeu de couleurs KDE actif (vide si ce n'est pas un thème Xadupi)
     local c; c=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)
-    case "$c" in XadupiTerminal) echo Ambre ;; XadupiTerminal*) echo "${c#XadupiTerminal}" ;; XadupiModerne*) echo "${c#Xadupi}" ;; esac
+    case "$c" in XadupiTerminal) echo Ambre ;; XadupiTerminal*) echo "${c#XadupiTerminal}" ;; XadupiModerne*|XadupiPixel*) echo "${c#Xadupi}" ;; esac
 }
 
 case "${1:-}" in
@@ -237,7 +271,12 @@ if [ -z "$n" ]; then
       Cobalt "Bleu cobalt" off Neon "Magenta néon" off Alerte "Rouge alerte" off \
       Mono "Gris monochrome" off AmbreClair "Ambre clair" off PhosphoreClair "Vert phosphore clair" off \
       GlaceClair "Cyan glacé clair" off CobaltClair "Bleu cobalt clair" off NeonClair "Magenta néon clair" off \
-      AlerteClair "Rouge alerte clair" off MonoClair "Gris clair" off ModerneClair "Moderne clair (style macOS)" off \
+      AlerteClair "Rouge alerte clair" off MonoClair "Gris clair" off \
+      PixelBleuClair "Pixel bleu clair" off PixelBleuSombre "Pixel bleu sombre" off \
+      PixelVertClair "Pixel vert clair" off PixelVertSombre "Pixel vert sombre" off \
+      PixelRoseClair "Pixel rose clair" off PixelRoseSombre "Pixel rose sombre" off \
+      PixelSableClair "Pixel sable clair" off PixelSableSombre "Pixel sable sombre" off \
+      PixelVioletClair "Pixel violet clair" off PixelVioletSombre "Pixel violet sombre" off ModerneClair "Moderne clair (style macOS)" off \
       ModerneSombre "Moderne sombre (style macOS)" off) || exit 0
 fi
 [[ " ${T[*]} " == *" $n "* ]] || { echo "Thèmes : ${T[*]}"; exit 1; }

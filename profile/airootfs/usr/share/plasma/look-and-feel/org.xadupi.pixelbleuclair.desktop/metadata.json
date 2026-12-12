@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.xadupi.pixelbleuclair.desktop",
+    "Name": "XadupiOS Pixel bleuclair",
+    "Description": "Style Pixel (Material You), version bleuclair",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ],
+    "License": "GPL-3.0",
+    "Version": "1.0",
+    "Website": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

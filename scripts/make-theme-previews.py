@@ -16,6 +16,9 @@ THEMES = {"Ambre": "XadupiTerminal", "Phosphore": "XadupiTerminalPhosphore", "Gl
           "Mono": "XadupiTerminalMono", "ModerneClair": "XadupiModerneClair", "ModerneSombre": "XadupiModerneSombre"}
 for _c in ["Ambre", "Phosphore", "Glace", "Cobalt", "Neon", "Alerte", "Mono"]:
     THEMES[_c + "Clair"] = f"XadupiTerminal{_c}Clair"
+for _c in ["Bleu", "Vert", "Rose", "Sable", "Violet"]:
+    for _m in ["Clair", "Sombre"]:
+        THEMES[f"Pixel{_c}{_m}"] = f"XadupiPixel{_c}{_m}"
 W, H = 480, 300
 
 
@@ -43,7 +46,7 @@ for name, scheme in THEMES.items():
     cp = configparser.ConfigParser(strict=False, interpolation=None)
     cp.optionxform = str
     cp.read(R / "color-schemes" / f"{scheme}.colors")
-    modern = name.startswith("Moderne")
+    modern = name.startswith(("Moderne", "Pixel"))
     win, view = col(cp, "Colors:Window", "BackgroundNormal"), col(cp, "Colors:View", "BackgroundNormal")
     txt, dim = col(cp, "Colors:Window", "ForegroundNormal"), col(cp, "Colors:Window", "ForegroundInactive")
     sel, seltxt = col(cp, "Colors:Selection", "BackgroundNormal"), col(cp, "Colors:Selection", "ForegroundNormal")
@@ -57,7 +60,14 @@ for name, scheme in THEMES.items():
     # fond de bureau
     if modern:
         wp = R / "wallpapers/XadupiMontagnes/contents" / ("images_dark" if "Sombre" in name else "images")
-        bg = Image.open(next(wp.iterdir())).convert("RGB").resize((W, H))
+        if name.startswith("Pixel"):   # fond Formes de la couleur (SVG rendu par rsvg-convert)
+            import subprocess, io
+            coul = name[5:].replace("Clair", "").replace("Sombre", "")
+            svg = R / f"wallpapers/XadupiPixel-Formes-{coul}/contents" / ("images_dark" if "Sombre" in name else "images") / "3840x2160.svg"
+            png = subprocess.run(["rsvg-convert", "-w", str(W), str(svg)], capture_output=True).stdout
+            bg = Image.open(io.BytesIO(png)).convert("RGB").resize((W, H))
+        else:
+            bg = Image.open(next(wp.iterdir())).convert("RGB").resize((W, H))
     else:
         bg = Image.new("RGB", (W, H), (10, 10, 9))
         g = ImageDraw.Draw(bg)
@@ -76,11 +86,17 @@ for name, scheme in THEMES.items():
         g.rounded_rectangle([x0, y0, x1, y1], radius=r, fill=win, outline=tuple(max(0, c - 30) for c in win))
         g.rounded_rectangle([x0, y0, x1, y0 + TB], radius=r, fill=head)
         g.rectangle([x0, y0 + TB - r, x1, y0 + TB], fill=head)
-        for i, c in enumerate(((254, 188, 46), (40, 200, 64), (255, 95, 87))):
+        pix = name.startswith("Pixel")
+        dots = [col(cp, "Colors:Selection", "BackgroundNormal")] * 3 if pix else ((254, 188, 46), (40, 200, 64), (255, 95, 87))
+        if pix:   # pastilles tonales (comme la décoration Aurorae Pixel)
+            a_ = col(cp, "Colors:Selection", "BackgroundNormal"); w_ = win
+            dots = [tuple(round(x + (y - x) * .6) for x, y in zip(a_, w_))] * 3
+        for i, c in enumerate(dots):
             cx = x1 - 58 + i * 20
-            g.ellipse([cx - 6, y0 + TB / 2 - 6, cx + 6, y0 + TB / 2 + 6], fill=c)
+            rr = 8 if pix else 6
+            g.ellipse([cx - rr, y0 + TB / 2 - rr, cx + rr, y0 + TB / 2 + rr], fill=c)
         tw = g.textlength("Documents", font=UIB)
-        g.text(((x0 + x1 - tw) / 2, y0 + 8), "Documents", fill=title, font=UIB)
+        g.text((x0 + 14 if pix else (x0 + x1 - tw) / 2, y0 + 8), "Documents", fill=title, font=UIB)
     else:
         b = 6
         pts = [(x0 + b, y0), (x1, y0), (x1, y1 - b), (x1 - b, y1), (x0, y1), (x0, y0 + b)]
@@ -124,7 +140,7 @@ for name, scheme in THEMES.items():
     g.text((x1 - 180, by + 5), "Annuler", fill=txt, font=UI)
     g.rounded_rectangle([x1 - 100, by, x1 - 16, by + 26], radius=7 if modern else 0,
                         fill=acc if modern else sel, outline=None if modern else acc)
-    g.text((x1 - 72, by + 5), "OK", fill=(255, 255, 255) if modern else acc, font=UIB)
+    g.text((x1 - 72, by + 5), "OK", fill=(seltxt if name.startswith("Pixel") else (255, 255, 255)) if modern else acc, font=UIB)
     OUT.mkdir(parents=True, exist_ok=True)
     im.save(OUT / f"{name}.png", optimize=True)
     print("ok", name)

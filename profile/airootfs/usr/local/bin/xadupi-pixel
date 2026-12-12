@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Thème Pixel : icônes « thématisées » et boutons de fenêtre à la forme choisie.
+   xadupi-pixel --apply            regénère pour le thème Pixel actif (couleur/mode lus dans kdeglobals)
+   xadupi-pixel --forme FORME      Cercle | Carre | Fleur | Goutte (enregistré, puis --apply)
+   xadupi-pixel --formes           liste des formes
+Icônes : ~/.local/share/icons/Xadupi-Pixel (logo de chaque appli en deux tons sur une pastille de la
+couleur du thème). Boutons : ~/.local/share/aurorae/themes/XadupiPixelPerso (copie du thème du système).
+Choix enregistré dans ~/.config/xadupi/pixel-forme."""
+import configparser, glob, hashlib, io, math, os, re, shutil, subprocess, sys
+from pathlib import Path
+
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+FORMES = ["Cercle", "Carre", "Fleur", "Goutte"]
+FCONF = CONF / "xadupi/pixel-forme"
+SIZE = 128
+
+
+def forme_courante():
+    try:
+        f = FCONF.read_text().strip()
+        return f if f in FORMES else "Cercle"
+    except OSError:
+        return "Cercle"
+
+
+def kread(file, group, key):
+    r = subprocess.run(["kreadconfig6", "--file", file, "--group", group, "--key", key], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def shape_path(forme, s, pad=0.0):
+    """Contour (liste de points) de la forme dans un carré de côté s."""
+    c, r = s / 2, s / 2 - pad
+    pts = []
+    for i in range(720):
+        a = 2 * math.pi * i / 720
+        if forme == "Cercle":
+            rr = r
+        elif forme == "Fleur":   # cercle festonné, 8 lobes
+            rr = r * (0.92 + 0.08 * math.cos(8 * a))
+        elif forme == "Carre":   # carré très arrondi (superellipse)
+            n = 4.2
+            rr = r / (abs(math.cos(a)) ** n + abs(math.sin(a)) ** n) ** (1 / n)
+        else:                    # Goutte : cercle avec le coin bas-droit carré
+            if 0 <= a <= math.pi / 2:
+                n = 6
+                rr = r / (abs(math.cos(a)) ** n + abs(math.sin(a)) ** n) ** (1 / n)
+            else:
+                rr = r
+        pts.append((c + rr * math.cos(a), c + rr * math.sin(a)))
+    return pts
+
+
+def colors():
+    """(pastille, symbole, clair?) d'après le schéma KDE actif."""
+    scheme = kread("kdeglobals", "General", "ColorScheme")
+    f = Path("/usr/share/color-schemes") / f"{scheme}.colors"
+    cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+    cp.read(f)
+    rgb = lambda v: tuple(int(x) for x in v.split(",")[:3])
+    acc = rgb(cp["Colors:Selection"]["BackgroundNormal"])
+    bg = rgb(cp["Colors:Window"]["BackgroundNormal"])
+    clair = sum(bg) / 3 > 128
+    mix = lambda a, b, t: tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+    if clair:
+        return mix(acc, (255, 255, 255), 0.72), mix(acc, (0, 0, 0), 0.55), clair, scheme
+    return mix(acc, (20, 20, 28), 0.62), mix(acc, (255, 255, 255), 0.55), clair, scheme
+
+
+# ------------------------------------------------------------------ icônes
+THEMES = ["hicolor", "breeze", "Adwaita", "Xadupi-Moderne"]   # logos d'origine d'abord (sans tuile)
+
+
+def find_icon(name):
+    if name.startswith("/"):
+        return name if os.path.exists(name) else None
+    roots = [DATA / "icons", Path("/usr/share/icons"), DATA / "flatpak/exports/share/icons",
+             Path("/var/lib/flatpak/exports/share/icons")]
+    for t in THEMES:
+        for root in roots:
+            d = root / t
+            if not d.is_dir():
+                continue
+            for pat in ("scalable/apps/{n}.svg", "apps/scalable/{n}.svg", "*/apps/{n}.svg",
+                        "512x512/apps/{n}.png", "256x256/apps/{n}.png", "128x128/apps/{n}.png",
+                        "apps/64/{n}.svg", "apps/48/{n}.svg", "64x64/apps/{n}.png", "48x48/apps/{n}.png"):
+                hits = glob.glob(str(d / pat.format(n=name)))
+                if hits:
+                    return hits[0]
+    for ext in ("svg", "png"):
+        p = Path(f"/usr/share/pixmaps/{name}.{ext}")
+        if p.exists():
+            return str(p)
+    return None
+
+
+def load(path, px):
+    from PIL import Image
+    if path.endswith(".svg") or path.endswith(".svgz"):
+        r = subprocess.run(["rsvg-convert", "-w", str(px), "-h", str(px), "--keep-aspect-ratio", path], capture_output=True)
+        if r.returncode != 0 or not r.stdout:
+            return None
+        return Image.open(io.BytesIO(r.stdout)).convert("RGBA")
+    try:
+        im = Image.open(path).convert("RGBA")
+        im.thumbnail((px, px), Image.LANCZOS)
+        return im
+    except Exception:
+        return None
+
+
+def themed(path, forme, cont, glyph):
+    from PIL import Image, ImageDraw, ImageOps
+    S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
+    inner = round(S * 0.58)
+    src = load(path, inner)
+    if src is None:
+        return None
+    a = src.getchannel("A")
+    g = ImageOps.autocontrast(ImageOps.grayscale(src.convert("RGB")), cutoff=2)
+    # deux tons : sombre -> couleur du symbole, clair -> mélange vers la pastille (garde le dessin)
+    lut = [tuple(round(gc + (cc - gc) * (v / 255) * 0.55) for gc, cc in zip(glyph, cont)) for v in range(256)]
+    col = Image.new("RGBA", src.size)
+    gp, ap = g.load(), a.load(); cp = col.load()
+    for y in range(src.height):
+        for x in range(src.width):
+            cp[x, y] = lut[gp[x, y]] + (ap[x, y],)
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(out).polygon(shape_path(forme, S, S * 0.02), fill=cont + (255,))
+    out.alpha_composite(col, ((S - src.width) // 2, (S - src.height) // 2))
+    return out.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def app_icons():
+    names = set()
+    dirs = [Path("/usr/share/applications"), DATA / "applications", DATA / "flatpak/exports/share/applications",
+            Path("/var/lib/flatpak/exports/share/applications")]
+    for d in dirs:
+        for f in d.glob("*.desktop") if d.is_dir() else []:
+            try:
+                t = f.read_text(errors="ignore")
+            except OSError:
+                continue
+            if re.search(r"^NoDisplay=true", t, re.M):
+                continue
+            m = re.search(r"^Icon=(.+)$", t, re.M)
+            if m:
+                names.add(m.group(1).strip())
+    return sorted(names)
+
+
+def build_icons(forme, cont, glyph, clair):
+    d = DATA / "icons/Xadupi-Pixel"
+    tmp = d.with_name("Xadupi-Pixel.tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "128x128/apps").mkdir(parents=True)
+    base = "Xadupi-Moderne" if clair else "Xadupi-Moderne-Sombre"
+    if not Path(f"/usr/share/icons/{base}").is_dir():
+        base = "breeze" if clair else "breeze-dark"
+    (tmp / "index.theme").write_text(f"""[Icon Theme]
+Name=Xadupi Pixel
+Comment=Icônes d'applis thématisées (couleur et forme du thème Pixel), générées par xadupi-pixel
+Inherits={base},breeze,hicolor
+Directories=128x128/apps
+
+[128x128/apps]
+Size=128
+MinSize=32
+MaxSize=512
+Context=Applications
+Type=Scalable
+""")
+    n = 0
+    for name in app_icons():
+        if name.startswith("/"):
+            continue
+        p = find_icon(name)
+        if not p:
+            continue
+        im = themed(p, forme, cont, glyph)
+        if im is not None:
+            im.save(tmp / f"128x128/apps/{name}.png"); n += 1
+    shutil.rmtree(d, ignore_errors=True)
+    tmp.rename(d)
+    return n
+
+
+# ------------------------------------------------------------------ boutons de fenêtre
+def build_buttons(scheme, forme):
+    src = Path("/usr/share/aurorae/themes") / scheme
+    if not src.is_dir():
+        return None
+    dst = DATA / "aurorae/themes/XadupiPixelPerso"
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    (dst / f"{scheme}rc").rename(dst / "XadupiPixelPersorc")
+    md = (dst / "metadata.desktop").read_text()
+    (dst / "metadata.desktop").write_text(re.sub(r"X-KDE-PluginInfo-Name=.*", "X-KDE-PluginInfo-Name=XadupiPixelPerso", md))
+    pts = shape_path(forme, 18)
+    path = "M" + " L".join(f"{x + 2:.2f},{y + 2:.2f}" for x, y in pts[::6]) + " Z"
+    for f in dst.glob("*.svg"):
+        if f.name == "decoration.svg":
+            continue
+        t = f.read_text()
+        t = re.sub(r'<circle cx="11" cy="11" r="9" fill="([^"]+)"/>', lambda m: f'<path d="{path}" fill="{m.group(1)}"/>', t)
+        f.write_text(t)
+    return "__aurorae__svg__XadupiPixelPerso"
+
+
+def apply():
+    scheme = kread("kdeglobals", "General", "ColorScheme")
+    if not scheme.startswith("XadupiPixel"):
+        print("Le thème actif n'est pas un thème Pixel."); return 1
+    forme = forme_courante()
+    cont, glyph, clair, scheme = colors()
+    deco = build_buttons(scheme, forme)
+    if deco:
+        subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library", "org.kde.kwin.aurorae"])
+        subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", deco])
+        subprocess.run(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"], capture_output=True)
+    n = build_icons(forme, cont, glyph, clair)
+    # changer de thème d'icônes force la relecture (sinon le cache garde les anciennes)
+    cur = kread("kdeglobals", "Icons", "Theme")
+    if cur == "Xadupi-Pixel":
+        subprocess.run(["/usr/lib/plasma-changeicons", "breeze"], capture_output=True)
+    subprocess.run(["/usr/lib/plasma-changeicons", "Xadupi-Pixel"], capture_output=True)
+    print(f"Forme {forme} : {n} icônes et boutons de fenêtre.")
+    return 0
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["--formes"]:
+        print("\n".join(FORMES)); sys.exit(0)
+    if a[:1] == ["--forme"] and len(a) > 1:
+        if a[1] not in FORMES:
+            print("Formes :", ", ".join(FORMES)); sys.exit(1)
+        FCONF.parent.mkdir(parents=True, exist_ok=True); FCONF.write_text(a[1] + "\n")
+        sys.exit(apply())
+    if a[:1] == ["--apply"]:
+        sys.exit(apply())
+    print(__doc__); sys.exit(1)

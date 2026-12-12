@@ -97,6 +97,7 @@ git
 base-devel
 python
 python-pip
+python-pillow
 nodejs
 npm
 code
