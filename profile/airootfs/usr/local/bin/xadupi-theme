@@ -274,6 +274,14 @@ wallpaper_plugin_image() {   # quitter le fond animé Androïde : revenir au fon
         'desktops().forEach(function(d){if(d.wallpaperPlugin=="org.xadupi.androide")d.wallpaperPlugin="org.kde.image"})' >/dev/null 2>&1 || true
     [ "$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin)" = org.xadupi.androide ] && \
         kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
+    # animation de chargement Androïde : on revient à celle du thème (sauf choix fait dans Paramètres)
+    if [ "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" = org.xadupi.splash-androide ] && \
+       ! grep -qs splash-androide "$HOME/.config/xadupi/ksplash"; then
+        rm -f "$HOME/.config/xadupi/ksplash"
+        local sp=org.xadupi.splash
+        case "${n:-}" in Pixel*) sp=org.xadupi.splash-pixel;; Moderne*) sp=org.xadupi.splash-moderne;; esac
+        kwriteconfig6 --file ksplashrc --group KSplash --key Theme "$sp"
+    fi
 }
 pixel_widgets() {   # 1 : horloge/ressources XadupiOS -> widgets Pixel (même place) ; 0 : l'inverse
     [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0
