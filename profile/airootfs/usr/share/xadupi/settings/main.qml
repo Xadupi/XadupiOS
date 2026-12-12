@@ -26,7 +26,7 @@ Kirigami.ApplicationWindow {
     // ce dossier (N.req → N.out / N.err / N.rc). Le moteur « executable » de Plasma
     // ne fonctionne pas hors de plasmashell.
     readonly property var _args: Qt.application.arguments
-    readonly property var cats: ["Apparence", "Réseau", "Matériel", "Sécurité", "Système"]
+    readonly property var cats: ["Personnalisation", "Réseau", "Appareils", "Comptes et sécurité", "Système"]
     readonly property string bridge: _args[_args.length - 1]
     readonly property string startPage: _args[_args.length - 2]
     property var _pending: ({})
@@ -70,47 +70,47 @@ Kirigami.ApplicationWindow {
         const n = String(s).replace("XadupiTerminal", "").replace(/^Xadupi/, "") || "Ambre"
         return m[n] || n
     }
-    readonly property var catIcons: ({ "Apparence": "preferences-desktop-theme", "Réseau": "preferences-system-network",
-                                       "Matériel": "computer", "Sécurité": "security-high", "Système": "preferences-system" })
+    readonly property var catIcons: ({ "Personnalisation": "preferences-desktop-theme", "Réseau": "preferences-system-network",
+                                       "Appareils": "computer", "Comptes et sécurité": "security-high", "Système": "preferences-system" })
 
     // ---------- navigation ----------
     // Entrées du menu, groupées par catégorie (comme Configuration du système).
     // page = page de l'appli ; kcm = module KDE chargé DANS l'appli (objet Kcm, C++) ;
     // cmd = autre application (seulement Discover)
     readonly property var pages: [
-        { cat: "",          name: "Accueil",          icon: "go-home",                         page: homePage },
-        { cat: "Apparence", name: "Thème",            icon: "preferences-desktop-color",       page: themePage },
-        { cat: "Apparence", name: "Flou",             icon: "preferences-desktop-effects",     page: blurPage },
-        { cat: "Apparence", name: "Icônes",           icon: "preferences-desktop-icons",       page: iconsPage },
-        { cat: "Apparence", name: "Fond d'écran",     icon: "preferences-desktop-wallpaper",   page: wallPage },
-        { cat: "Apparence", name: "Bureau",           icon: "preferences-desktop-plasma",      page: deskPage },
-        { cat: "Apparence", name: "Écran de veille",  icon: "preferences-desktop-screensaver", page: ssPage },
-        { cat: "Apparence", name: "Effets du bureau", icon: "preferences-desktop-effects",     kcm: "kcm_kwin_effects" },
-        { cat: "Apparence", name: "Écran de démarrage", icon: "preferences-desktop-splash", page: plymouthPage },
-        { cat: "Réseau",    name: "Connexions",       icon: "preferences-system-network",      kcm: "kcm_networkmanagement" },
-        { cat: "Réseau",    name: "WireGuard",        icon: "network-vpn",                     page: wgPage },
-        { cat: "Réseau",    name: "4G / WWAN",        icon: "network-mobile",                  page: wwanPage },
-        { cat: "Réseau",    name: "Bluetooth",        icon: "preferences-system-bluetooth",    kcm: "kcm_bluetooth" },
-        { cat: "Matériel",  name: "Écrans",           icon: "preferences-desktop-display",     kcm: "kcm_kscreen" },
-        { cat: "Matériel",  name: "Son",              icon: "preferences-desktop-sound",       kcm: "kcm_pulseaudio" },
-        { cat: "Matériel",  name: "Énergie",          icon: "preferences-system-power-management", kcm: "kcm_powerdevilprofilesconfig" },
-        { cat: "Matériel",  name: "Clavier",          icon: "preferences-desktop-keyboard",    kcm: "kcm_keyboard" },
-        { cat: "Matériel",  name: "Souris",           icon: "preferences-desktop-mouse",       kcm: "kcm_mouse" },
-        { cat: "Matériel",  name: "Pavé tactile",     icon: "input-touchpad",                  kcm: "kcm_touchpad" },
-        { cat: "Matériel",  name: "Imprimantes",      icon: "printer",                         kcm: "kcm_printer_manager" },
-        { cat: "Sécurité",  name: "Authentification", icon: "preferences-desktop-user-password", page: authPage },
-        { cat: "Sécurité",  name: "Comptes",          icon: "system-users",                    page: usersPage },
-        { cat: "Sécurité",  name: "Empreintes (KDE)", icon: "fingerprint",                     kcm: "kcm_users" },
-        { cat: "Système",   name: "Snapshots",        icon: "document-save-all",               page: snapPage },
-        { cat: "Système",   name: "Mises à jour",     icon: "system-software-update",          page: updPage },
-        { cat: "Système",   name: "Date et heure",    icon: "preferences-system-time",         kcm: "kcm_clock" },
-        { cat: "Système",   name: "Langue et région", icon: "preferences-desktop-locale",      kcm: "kcm_regionandlang" },
-        { cat: "Système",   name: "Notifications",    icon: "preferences-desktop-notification", kcm: "kcm_notifications" },
-        { cat: "Système",   name: "Démarrage auto",   icon: "system-run",                      kcm: "kcm_autostart" },
-        { cat: "Système",   name: "Applis par défaut", icon: "preferences-desktop-default-applications", kcm: "kcm_componentchooser" },
-        { cat: "Système",   name: "Raccourcis",       icon: "preferences-desktop-keyboard-shortcut", kcm: "kcm_keys" },
-        { cat: "Système",   name: "Tous les réglages", icon: "systemsettings",               page: allPage },
-        { cat: "Système",   name: "À propos",         icon: "help-about",                      page: aboutPage }
+        { cat: "", sub: "", name: "Accueil",          icon: "go-home",                         page: homePage },
+        { cat: "Personnalisation", sub: "Style", name: "Thème",            icon: "preferences-desktop-color",       page: themePage },
+        { cat: "Personnalisation", sub: "Style", name: "Flou",             icon: "preferences-desktop-effects",     page: blurPage },
+        { cat: "Personnalisation", sub: "Style", name: "Icônes",           icon: "preferences-desktop-icons",       page: iconsPage },
+        { cat: "Personnalisation", sub: "Style", name: "Effets du bureau", icon: "preferences-desktop-effects",     kcm: "kcm_kwin_effects" },
+        { cat: "Personnalisation", sub: "Bureau", name: "Fond d'écran",     icon: "preferences-desktop-wallpaper",   page: wallPage },
+        { cat: "Personnalisation", sub: "Bureau", name: "Bureau",           icon: "preferences-desktop-plasma",      page: deskPage },
+        { cat: "Personnalisation", sub: "Bureau", name: "Écran de veille",  icon: "preferences-desktop-screensaver", page: ssPage },
+        { cat: "Personnalisation", sub: "Démarrage", name: "Écran de démarrage", icon: "preferences-desktop-splash", page: plymouthPage },
+        { cat: "Réseau", sub: "Internet", name: "Connexions",       icon: "preferences-system-network",      kcm: "kcm_networkmanagement" },
+        { cat: "Réseau", sub: "Internet", name: "4G / WWAN",        icon: "network-mobile",                  page: wwanPage },
+        { cat: "Réseau", sub: "Internet", name: "WireGuard",        icon: "network-vpn",                     page: wgPage },
+        { cat: "Réseau", sub: "Sans fil", name: "Bluetooth",        icon: "preferences-system-bluetooth",    kcm: "kcm_bluetooth" },
+        { cat: "Appareils", sub: "Affichage et son", name: "Écrans",           icon: "preferences-desktop-display",     kcm: "kcm_kscreen" },
+        { cat: "Appareils", sub: "Affichage et son", name: "Son",              icon: "preferences-desktop-sound",       kcm: "kcm_pulseaudio" },
+        { cat: "Appareils", sub: "Saisie", name: "Clavier",          icon: "preferences-desktop-keyboard",    kcm: "kcm_keyboard" },
+        { cat: "Appareils", sub: "Saisie", name: "Souris",           icon: "preferences-desktop-mouse",       kcm: "kcm_mouse" },
+        { cat: "Appareils", sub: "Saisie", name: "Pavé tactile",     icon: "input-touchpad",                  kcm: "kcm_touchpad" },
+        { cat: "Appareils", sub: "Alimentation et impression", name: "Énergie",          icon: "preferences-system-power-management", kcm: "kcm_powerdevilprofilesconfig" },
+        { cat: "Appareils", sub: "Alimentation et impression", name: "Imprimantes",      icon: "printer",                         kcm: "kcm_printer_manager" },
+        { cat: "Comptes et sécurité", sub: "Comptes", name: "Comptes",          icon: "system-users",                    page: usersPage },
+        { cat: "Comptes et sécurité", sub: "Connexion", name: "Authentification", icon: "preferences-desktop-user-password", page: authPage },
+        { cat: "Comptes et sécurité", sub: "Connexion", name: "Empreintes (KDE)", icon: "fingerprint",                     kcm: "kcm_users" },
+        { cat: "Système", sub: "Maintenance", name: "Mises à jour",     icon: "system-software-update",          page: updPage },
+        { cat: "Système", sub: "Maintenance", name: "Snapshots",        icon: "document-save-all",               page: snapPage },
+        { cat: "Système", sub: "Préférences", name: "Date et heure",    icon: "preferences-system-time",         kcm: "kcm_clock" },
+        { cat: "Système", sub: "Préférences", name: "Langue et région", icon: "preferences-desktop-locale",      kcm: "kcm_regionandlang" },
+        { cat: "Système", sub: "Préférences", name: "Notifications",    icon: "preferences-desktop-notification", kcm: "kcm_notifications" },
+        { cat: "Système", sub: "Préférences", name: "Applis par défaut", icon: "preferences-desktop-default-applications", kcm: "kcm_componentchooser" },
+        { cat: "Système", sub: "Préférences", name: "Démarrage auto",   icon: "system-run",                      kcm: "kcm_autostart" },
+        { cat: "Système", sub: "Préférences", name: "Raccourcis",       icon: "preferences-desktop-keyboard-shortcut", kcm: "kcm_keys" },
+        { cat: "Système", sub: "Plus", name: "Tous les réglages", icon: "systemsettings",               page: allPage },
+        { cat: "Système", sub: "Plus", name: "À propos",         icon: "help-about",                      page: aboutPage }
     ]
     function openEntry(i) {
         const e = pages[i]
@@ -174,11 +174,22 @@ Kirigami.ApplicationWindow {
                 // ListView ne lit les sections que dans un vrai modèle : on passe par un ListModel
                 Component.onCompleted: {
                     const m = Qt.createQmlObject("import QtQuick; ListModel {}", nav)
-                    app.pages.forEach((p, i) => m.append({ cat: p.cat, name: p.name, icon: p.icon, idx: i,
-                                                           ext: !!p.cmd }))
+                    // sous-catégorie affichée au-dessus de son premier élément
+                    app.pages.forEach((p, i) => m.append({ cat: p.cat, name: p.name, icon: p.icon, idx: i, ext: !!p.cmd,
+                                                           sub: (i > 0 && app.pages[i - 1].sub === p.sub && app.pages[i - 1].cat === p.cat) ? "" : (p.sub || "") }))
                     model = m
                 }
-                delegate: QQC2.ItemDelegate {
+                delegate: Column {
+                  width: nav.width
+                  QQC2.Label {
+                    visible: model.sub !== ""
+                    text: model.sub
+                    leftPadding: Kirigami.Units.largeSpacing * 1.5
+                    topPadding: Kirigami.Units.smallSpacing; bottomPadding: 2
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    opacity: 0.6
+                  }
+                  QQC2.ItemDelegate {
                     width: nav.width
                     highlighted: app.current === model.idx
                     icon.name: model.icon
@@ -201,6 +212,7 @@ Kirigami.ApplicationWindow {
                         Kirigami.Icon { visible: model.ext; source: "window-new"; opacity: 0.5; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                     }
                     onClicked: app.openEntry(model.idx)
+                  }
                 }
             }
         }
@@ -322,7 +334,7 @@ Kirigami.ApplicationWindow {
                     minCard: Kirigami.Units.gridUnit * 7
                     Repeater {
                         id: results
-                        model: { const t = search.text.toLowerCase(); return app.pages.map((p, i) => i).filter(i => i > 0 && t && (app.pages[i].name.toLowerCase().includes(t) || app.pages[i].cat.toLowerCase().includes(t))) }
+                        model: { const t = search.text.toLowerCase(); return app.pages.map((p, i) => i).filter(i => i > 0 && t && (app.pages[i].name.toLowerCase().includes(t) || app.pages[i].cat.toLowerCase().includes(t) || (app.pages[i].sub || "").toLowerCase().includes(t))) }
                         delegate: Tile { text: app.pages[modelData].name; iconName: app.pages[modelData].icon; onClicked: app.openEntry(modelData) }
                     }
                 }
@@ -355,14 +367,26 @@ Kirigami.ApplicationWindow {
                                 Layout.fillWidth: true
                                 Repeater {
                                     model: app.pages.map((p, i) => i).filter(i => app.pages[i].cat === cat)
-                                    delegate: QQC2.ItemDelegate {
+                                    delegate: ColumnLayout {
                                         Layout.fillWidth: true
-                                        contentItem: RowLayout {
-                                            Kirigami.Icon { source: app.pages[modelData].icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
-                                            QQC2.Label { text: app.pages[modelData].name; Layout.fillWidth: true; elide: Text.ElideRight }
-                                            Kirigami.Icon { source: "go-next"; opacity: 0.4; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                                        spacing: 0
+                                        readonly property var pg: app.pages[modelData]
+                                        QQC2.Label {
+                                            visible: index === 0 || app.pages[modelData - 1].sub !== pg.sub
+                                            text: pg.sub || ""
+                                            Layout.topMargin: index === 0 ? 0 : Kirigami.Units.smallSpacing
+                                            Layout.leftMargin: Kirigami.Units.smallSpacing
+                                            font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.6
                                         }
-                                        onClicked: app.openEntry(modelData)
+                                        QQC2.ItemDelegate {
+                                            Layout.fillWidth: true
+                                            contentItem: RowLayout {
+                                                Kirigami.Icon { source: pg.icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
+                                                QQC2.Label { text: pg.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                                                Kirigami.Icon { source: "go-next"; opacity: 0.4; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                                            }
+                                            onClicked: app.openEntry(modelData)
+                                        }
                                     }
                                 }
                             }
@@ -400,7 +424,7 @@ Kirigami.ApplicationWindow {
                                    { n: "CobaltClair", l: "Bleu cobalt" }, { n: "NeonClair", l: "Magenta néon" }, { n: "AlerteClair", l: "Rouge alerte" },
                                    { n: "MonoClair", l: "Gris" } ] },
                         { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (plus bas).",
-                          items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].flatMap(c => [ { n: "Pixel" + c + "Clair", l: c + " clair" }, { n: "Pixel" + c + "Sombre", l: c + " sombre" } ]) },
+                          items: [ { n: "PixelBleuClair", l: "Bleu clair" }, { n: "PixelBleuSombre", l: "Bleu sombre" }, { n: "PixelVertClair", l: "Vert clair" }, { n: "PixelVertSombre", l: "Vert sombre" }, { n: "PixelRoseClair", l: "Rose clair" }, { n: "PixelRoseSombre", l: "Rose sombre" }, { n: "PixelSableClair", l: "Sable clair" }, { n: "PixelSableSombre", l: "Sable sombre" }, { n: "PixelVioletClair", l: "Violet clair" }, { n: "PixelVioletSombre", l: "Violet sombre" } ] },
                         { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
                     ]

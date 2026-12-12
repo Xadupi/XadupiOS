@@ -14,6 +14,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSurfaceFormat>
+#include <QTimer>
 #include <KCMultiDialog>
 #include <KPluginMetaData>
 #include <KQuickConfigModule>
@@ -133,6 +134,12 @@ int main(int argc, char **argv)
         };
         if (w->isVisible()) apply();
         QObject::connect(w, &QWindow::visibleChanged, w, [apply](bool v) { if (v) apply(); });
+        // Test : XADUPI_SETTINGS_SHOT=fichier.png [XADUPI_SETTINGS_SHOT_MS=4000] enregistre la fenêtre puis quitte
+        const QString shot = qEnvironmentVariable("XADUPI_SETTINGS_SHOT");
+        if (!shot.isEmpty()) {
+            const int ms = qEnvironmentVariableIntValue("XADUPI_SETTINGS_SHOT_MS");
+            QTimer::singleShot(ms > 0 ? ms : 4000, w, [w, shot] { w->grabWindow().save(shot); QCoreApplication::quit(); });
+        }
     }
     const int rc = app.exec();
     kcm.close();
