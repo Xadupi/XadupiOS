@@ -84,7 +84,7 @@ def buttons(n, p):
 def lnf_fix(n, p):
     d = R / "plasma/look-and-feel" / f"org.xadupi.pixel{n.lower()}.desktop"
     t = (d / "contents/defaults").read_text()
-    t = re.sub(r"\[ksplashrc\]\[KSplash\]\nTheme=.*", "[ksplashrc][KSplash]\nTheme=org.xadupi.splash-moderne", t)
+    t = re.sub(r"\[ksplashrc\]\[KSplash\]\nTheme=.*", "[ksplashrc][KSplash]\nTheme=org.xadupi.splash-pixel", t)
     t = t.replace("[plasmarc][Theme]\nname=XadupiModerne", "[plasmarc][Theme]\nname=XadupiPixel")
     t = t.replace("library=org.kde.breeze\ntheme=Breeze", f"library=org.kde.kwin.aurorae\ntheme=__aurorae__svg__XadupiPixel{n}")
     (d / "contents/defaults").write_text(t)

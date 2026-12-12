@@ -1673,7 +1673,7 @@ Kirigami.ApplicationWindow {
             property bool loadingStore: false
             property string busyTheme: ""
             // même liste que PROTEGES dans xadupi-plymouth
-            readonly property var protectedThemes: ["bgrt", "spinner", "details", "text", "tribar", "fade-in", "glow", "script", "solar", "spinfinity", "xadupi", "xadupi-anim", "xadupi-moderne"]
+            readonly property var protectedThemes: ["bgrt", "spinner", "details", "text", "tribar", "fade-in", "glow", "script", "solar", "spinfinity", "xadupi", "xadupi-anim", "xadupi-moderne", "xadupi-pixel"]
 
             // URL du catalogue JSON de ta boutique sur GitHub
             readonly property string storeUrl: "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store.json"

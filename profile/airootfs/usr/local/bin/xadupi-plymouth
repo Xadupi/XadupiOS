@@ -3,7 +3,7 @@ set -euo pipefail
 
 THEMES_DIR="/usr/share/plymouth/themes"
 # Thèmes fournis par le système ou par XadupiOS : jamais écrasés ni supprimés
-PROTEGES=(bgrt spinner details text tribar fade-in glow script solar spinfinity xadupi xadupi-anim xadupi-moderne)
+PROTEGES=(bgrt spinner details text tribar fade-in glow script solar spinfinity xadupi xadupi-anim xadupi-moderne xadupi-pixel)
 protege() { local t; for t in "${PROTEGES[@]}"; do [ "$1" = "$t" ] && return 0; done; return 1; }
 
 case "${1:-}" in

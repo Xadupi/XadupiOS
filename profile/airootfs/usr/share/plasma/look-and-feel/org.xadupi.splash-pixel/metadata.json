@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "XadupiOS" }],
+        "Description": "Écran de chargement XadupiOS Pixel : chat dans une pastille tonale et points qui ondulent, aux couleurs du thème",
+        "Id": "org.xadupi.splash-pixel",
+        "License": "GPL-2.0-or-later",
+        "Name": "XadupiOS Pixel",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

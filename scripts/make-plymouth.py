@@ -147,6 +147,38 @@ Plymouth.SetBootProgressFunction(on_progress);
 """ + PASSWORD % "1, 1, 1"
 
 
+PIXEL = """# XadupiOS — Pixel (style Material)
+Window.SetBackgroundTopColor(0.07, 0.075, 0.094);
+Window.SetBackgroundBottomColor(0.07, 0.075, 0.094);
+W = Window.GetWidth(); H = Window.GetHeight();
+
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2);
+logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
+
+dot_img = Image("dot.png");
+D = dot_img.GetWidth();
+y0 = H / 2 + logo_img.GetHeight() / 2 + 30;
+for (i = 0; i < 4; i++) { dot[i] = Sprite(); dot[i].SetZ(1); }
+
+ticks = 0;
+fun refresh() {
+    ticks++;
+    for (i = 0; i < 4; i++) {
+        k = Math.Sin(ticks / 9 - i * 0.9);
+        if (k < 0) k = 0;
+        s = Math.Int(D * (0.45 + 0.55 * k));
+        if (s < 2) s = 2;
+        dot[i].SetImage(dot_img.Scale(s, s));
+        dot[i].SetOpacity(0.45 + 0.55 * k);
+        dot[i].SetX(W / 2 + (i - 1.5) * D * 1.6 - s / 2);
+        dot[i].SetY(y0 + D / 2 - s / 2);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "0.75, 0.78, 1"
+
 def main():
     # --- Animation (KDE) ---
     lg = logo(150, AMBRE)
@@ -167,6 +199,24 @@ def main():
            "preview.png": preview((0, 0, 0), [(logo(64, (255, 255, 255)), 240, 115),
                                               (rounded(110, 3, (255, 255, 255), 60), 240, 180),
                                               (pv_fill, 240 - 25, 180)])})
+    # --- Pixel (style Material) : chat dans une pastille tonale, quatre points qui ondulent ---
+    TON, PAST, BG = (192, 200, 255), (52, 58, 92), (18, 19, 24)
+    def pastille(d):
+        im = Image.new("RGBA", (d * SS, d * SS), (0, 0, 0, 0))
+        ImageDraw.Draw(im).ellipse([0, 0, d * SS - 1, d * SS - 1], fill=PAST + (255,))
+        im = im.resize((d, d), Image.LANCZOS)
+        lg = logo(int(d * 0.62), TON)
+        im.alpha_composite(lg, ((d - lg.width) // 2, (d - lg.height) // 2))
+        return im
+    def dot(d, c):
+        im = Image.new("RGBA", (d * SS, d * SS), (0, 0, 0, 0))
+        ImageDraw.Draw(im).ellipse([0, 0, d * SS - 1, d * SS - 1], fill=c + (255,))
+        return im.resize((d, d), Image.LANCZOS)
+    pv = [(pastille(96), 240, 115)] + [(dot(int(12 * k), TON), int(240 + (i - 1.5) * 19), 190)
+                                       for i, k in enumerate((1.0, 0.75, 0.55, 0.45))]
+    write("xadupi-pixel", "XadupiOS Pixel",
+          "Style Material : chat dans une pastille tonale, points qui ondulent", PIXEL,
+          {"logo.png": pastille(170), "dot.png": dot(20, TON), "preview.png": preview(BG, pv)})
     # --- Aperçu du thème existant « xadupi » (logo + barre segmentée à moitié allumée) ---
     x = THEMES / "xadupi"
     if x.is_dir():

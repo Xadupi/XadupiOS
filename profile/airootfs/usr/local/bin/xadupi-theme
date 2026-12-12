@@ -121,7 +121,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ -d "/usr/share/icons/$dk" ] || { dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark; }
         [[ "$n" == Pixel* ]] || [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         # Écran de chargement de session assorti au boot Plymouth « xadupi-moderne »
-        [ -s "$HOME/.config/xadupi/ksplash" ] || kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash-moderne
+        local spl=org.xadupi.splash-moderne; [[ "$n" == Pixel* ]] && spl=org.xadupi.splash-pixel
+        [ -s "$HOME/.config/xadupi/ksplash" ] || kwriteconfig6 --file ksplashrc --group KSplash --key Theme "$spl"
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         if [[ "$n" == Pixel* ]]; then
             # fond à formes de la couleur choisie (garde le décor Pixel déjà choisi)
@@ -154,7 +155,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         terminal_layout
         kickoff_icon start-here-kde
         panel_float 0
-        [ -s "$HOME/.config/xadupi/ksplash" ] || case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne)
+        [ -s "$HOME/.config/xadupi/ksplash" ] || case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne|org.xadupi.splash-pixel)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
         # Fond assorti : si le fond actuel est un fond XadupiOS (Moderne ou d'une couleur Terminal), on suit le thème
         if grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|wallpapers/XadupiOS(-(Phosphore|Glace|Cobalt|Neon|Alerte|Mono|AmbreClair|[A-Za-z]+Clair))?/?$' \

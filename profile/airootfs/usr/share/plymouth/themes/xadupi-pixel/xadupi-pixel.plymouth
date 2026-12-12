@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Pixel
+Description=Style Material : chat dans une pastille tonale, points qui ondulent
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-pixel
+ScriptFile=/usr/share/plymouth/themes/xadupi-pixel/xadupi-pixel.script
