@@ -1,12 +1,10 @@
 # Décoration Klassy du thème Moderne (d'après le préréglage « Eaten Fruits »), copiée par xadupi-theme
 
-# Même opacité active/inactive : au changement de focus, Klassy recalculait la zone floutée de la barre
-# de titre et le flou clignotait autour des fenêtres.
 [TitleBarOpacity]
 TitleBarOpacityActive=50
 ApplyOpacityToHeader=true
 BlurTransparentTitleBars=true
-TitleBarOpacityInactive=50
+TitleBarOpacityInactive=30
 OpaqueMaximizedTitleBars=false
 OverrideTitleBarOpacityActive=false
 OverrideTitleBarOpacityInactive=false
