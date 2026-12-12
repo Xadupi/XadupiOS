@@ -55,7 +55,7 @@ moderne)
     if [ -x /usr/lib/qt6/bin/qml ]; then
         # Images (Paramètres > Écran de veille) : XADUPI_SS_IMAGES = xadupi | fonds | /chemin/dossier
         case "${XADUPI_SS_IMAGES:-xadupi}" in
-            xadupi) set -- /usr/share/wallpapers/XadupiModerne*/contents/images/*.jpg /usr/share/wallpapers/XadupiModerne*/contents/images/*.svg ;;
+            xadupi) set -- /usr/share/wallpapers/XadupiMontagnes/contents/images/*.jpg /usr/share/wallpapers/XadupiModerne*/contents/images/*.svg "$HOME"/.local/share/wallpapers/XadupiModerne*/contents/images/*.svg ;;
             fonds)  # une image par fond d'écran installé (la plus grande)
                 set -- --only
                 for w in /usr/share/wallpapers/*/contents/images "$HOME"/.local/share/wallpapers/*/contents/images; do

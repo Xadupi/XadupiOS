@@ -23,6 +23,7 @@ Section {
     property bool loading: false
     property string busy: ""
     readonly property string base: "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/store/"
+    readonly property string homeList: "${XDG_DATA_HOME:-$HOME/.local/share}/xadupi/store"
     readonly property bool hasCatalog: catalog !== "" && !compact
 
     title: "Boutique"
@@ -37,15 +38,22 @@ Section {
             loading = false
             try { items = code === 0 ? JSON.parse(out) : [] } catch (e) { items = [] }
         })
-        app.run("ls -1A \"" + dest + "\" 2>/dev/null", out => have = out.split("\n").filter(x => x))
+        // paquets « home » (plusieurs dossiers) : leur liste de fichiers est gardée dans ~/.local/share/xadupi/store
+        app.run("ls -1A \"" + dest + "\" 2>/dev/null; ls -1 \"" + homeList + "\" 2>/dev/null | sed -n 's/\\.list$//p'",
+                out => have = out.split("\n").filter(x => x))
     }
     function install(t) {
         if (!/^https:\/\/raw\.githubusercontent\.com\/Xadupi\//.test(t.url) || !/^[A-Za-z0-9._-]+$/.test(t.id)) return
         busy = t.id
         app.toast("Téléchargement de « " + t.name + " »…")
-        app.run("set -e; d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; curl -fsSL --max-time 120 " + app.q(t.url) + " | tar -xz -C \"$d\"; " +
-                "[ -e \"$d/" + t.id + "/" + check + "\" ]; mkdir -p \"" + dest + "\"; rm -rf \"" + dest + "/" + t.id + "\"; " +
-                "cp -r \"$d/" + t.id + "\" \"" + dest + "/\"", (o, code) => {
+        const get = "set -e; d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; curl -fsSL --max-time 120 " + app.q(t.url) + " | tar -xz -C \"$d\"; "
+        const put = t.home
+            // paquet « home » : manifest = chemins relatifs à $HOME, sans « .. » ni chemin absolu
+            ? "m=\"$d/" + t.id + "/manifest\"; [ -s \"$m\" ]; ! grep -qE '(^/|(^|/)\\.\\.(/|$))' \"$m\"; " +
+              "cp -r \"$d/" + t.id + "/home/.\" \"$HOME/\"; mkdir -p \"" + homeList + "\"; cp \"$m\" \"" + homeList + "/" + t.id + ".list\""
+            : "[ -e \"$d/" + t.id + "/" + check + "\" ]; mkdir -p \"" + dest + "\"; rm -rf \"" + dest + "/" + t.id + "\"; " +
+              "cp -r \"$d/" + t.id + "\" \"" + dest + "/\""
+        app.run(get + put, (o, code) => {
             busy = ""
             app.toast(code === 0 ? "« " + t.name + " » installé." : "Installation impossible (réseau ou archive invalide).")
             refresh(); if (code === 0) st.changed()
@@ -53,7 +61,10 @@ Section {
     }
     function remove(t) {
         if (!/^[A-Za-z0-9._-]+$/.test(t.id)) return
-        app.run("rm -rf \"" + dest + "/" + t.id + "\"", () => { app.toast("« " + t.name + " » supprimé."); refresh(); st.changed() })
+        const cmd = t.home
+            ? "l=\"" + homeList + "/" + t.id + ".list\"; grep -vE '(^/|(^|/)\\.\\.(/|$))' \"$l\" | while IFS= read -r f; do [ -n \"$f\" ] && rm -rf \"$HOME/$f\"; done; rm -f \"$l\""
+            : "rm -rf \"" + dest + "/" + t.id + "\""
+        app.run(cmd, () => { app.toast("« " + t.name + " » supprimé."); refresh(); st.changed() })
     }
     Component.onCompleted: refresh()
 

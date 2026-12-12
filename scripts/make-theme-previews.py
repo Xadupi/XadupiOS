@@ -46,6 +46,8 @@ def col(cp, sect, key):
 
 
 for name, scheme in THEMES.items():
+    if not (R / "color-schemes" / f"{scheme}.colors").exists():   # Moderne sorti dans la boutique : vignette déjà faite
+        continue
     cp = configparser.ConfigParser(strict=False, interpolation=None)
     cp.optionxform = str
     cp.read(R / "color-schemes" / f"{scheme}.colors")

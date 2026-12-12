@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "moderne",
+    "name": "Moderne (style macOS)",
+    "home": true,
+    "description": "Coins arrondis, boutons ronds, police Inter, fonds Vagues. 7 couleurs, en clair et en sombre.",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/store/moderne/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/store/moderne.tar.gz"
+  }
+]

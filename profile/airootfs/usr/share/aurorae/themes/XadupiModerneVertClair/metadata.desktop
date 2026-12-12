@@ -1,9 +1,0 @@
-[Desktop Entry]
-Name=Xadupi Moderne VertClair
-Comment=Décoration de fenêtres XadupiOS, style moderne (boutons ronds)
-X-KDE-PluginInfo-Name=XadupiModerneVertClair
-X-KDE-PluginInfo-Author=XadupiOS
-X-KDE-PluginInfo-Version=1.0
-X-KDE-PluginInfo-License=GPL
-X-Plasma-API=javascript
-X-KDE-ServiceTypes=KWin/Decoration

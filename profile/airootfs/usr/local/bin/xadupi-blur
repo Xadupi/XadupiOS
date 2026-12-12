@@ -36,6 +36,19 @@ for d in /usr/share/Kvantum/XadupiTerminal*/ /usr/share/Kvantum/XadupiModerne*/;
         rm -f "$u/$n.kvconfig" "$u/$n.svg"; rmdir "$u" 2>/dev/null || true
     fi
 done
+# Thèmes installés depuis la boutique (Moderne) : le dossier utilisateur EST le thème.
+# On garde l'original à côté (.orig) et on le remet en mode faible.
+for u in "$HOME"/.config/Kvantum/XadupiModerne*/; do
+    [ -d "$u" ] || continue; n=$(basename "$u"); [ -d "/usr/share/Kvantum/$n" ] && continue
+    k="$u$n.kvconfig"; [ -f "$k" ] || continue
+    if [ "$mode" = fort ]; then
+        [ -f "$k.orig" ] || cp "$k" "$k.orig"
+        sed -e "s/^reduce_window_opacity=.*/reduce_window_opacity=58/" \
+            -e "s/^reduce_menu_opacity=.*/reduce_menu_opacity=50/" "$k.orig" > "$k"
+    elif [ -f "$k.orig" ]; then
+        mv -f "$k.orig" "$k"
+    fi
+done
 
 # Thème Plasma (panneaux, menus du bureau) : seulement si on est sur un thème XadupiOS
 pt=$(kreadconfig6 --file plasmarc --group Theme --key name)

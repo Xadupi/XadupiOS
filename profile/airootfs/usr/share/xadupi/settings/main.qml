@@ -516,7 +516,13 @@ Kirigami.ApplicationWindow {
             Component.onCompleted: { app.run("sed -n 's/^Current=//p' /etc/sddm.conf.d/xadupi.conf 2>/dev/null", o => dm = o)
                                      app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", o => {
                                          const m = /^XadupiPixel(Bleu|Vert|Rose|Sable|Violet)/.exec(o.trim()); if (m) pixelCoul = m[1].toLowerCase() })
-                                     load(); loadAutres() }
+                                     load(); loadAutres(); checkModerne() }
+            // Moderne (style macOS) n'est plus dans l'ISO : paquet « moderne » de la boutique
+            property bool moderneOk: false
+            function checkModerne() {
+                app.run("ls /usr/share/color-schemes/XadupiModerneClair.colors ${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/XadupiModerneClair.colors 2>/dev/null | head -1",
+                        o => moderneOk = o !== "")
+            }
             property var autres: []
             property string lnf: ""
             function loadAutres() {
@@ -544,7 +550,7 @@ Kirigami.ApplicationWindow {
                                    { s: "Mono", c: "MonoClair", l: "Gris" } ] },
                         { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (page Icônes).",
                           items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].map(c => ({ s: "Pixel" + c + "Sombre", c: "Pixel" + c + "Clair", l: c })) },
-                        { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
+                        { t: "Moderne", store: true, d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { s: "ModerneSombre", c: "ModerneClair", l: "Bleu" } ].concat(
                                  ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"].map(c => ({ s: "Moderne" + c + "Sombre", c: "Moderne" + c + "Clair", l: c }))) }
                     ]
@@ -552,6 +558,7 @@ Kirigami.ApplicationWindow {
                         id: fam
                         readonly property var grp: modelData
                         readonly property bool actif: grp.items.some(x => x.s === cur || x.c === cur)
+                        visible: !grp.store || moderneOk     // Moderne : installé depuis la boutique
                         property bool clair: actif && cur.endsWith("Clair")
                         onActifChanged: if (actif) clair = cur.endsWith("Clair")
                         title: grp.t; subtitle: grp.d
@@ -609,7 +616,7 @@ Kirigami.ApplicationWindow {
                     kde: [ { knsrc: "lookandfeel.knsrc", label: "thèmes globaux" }, { knsrc: "colorschemes.knsrc", label: "couleurs" },
                            { knsrc: "window-decorations.knsrc", label: "décorations de fenêtres" }, { knsrc: "plasma-themes.knsrc", label: "styles Plasma" },
                            { knsrc: "gtk_themes.knsrc", label: "thèmes GTK" } ]
-                    onChanged: loadAutres()
+                    onChanged: { loadAutres(); checkModerne() }
                 }
                 Section {
                     title: "Écran de connexion"

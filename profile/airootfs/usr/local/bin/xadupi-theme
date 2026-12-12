@@ -185,8 +185,11 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
     local k="$HOME/.config/kitty"
-    if [ -f "/usr/share/xadupi/terminal/kitty-$n.conf" ] && [ -d "$k" ]; then
-        cp "/usr/share/xadupi/terminal/kitty-$n.conf" "$k/xadupi-theme.conf"
+    # couleurs kitty : système, ou dossier personnel (thèmes installés depuis la boutique, ex. Moderne)
+    local kf="/usr/share/xadupi/terminal/kitty-$n.conf"
+    [ -f "$kf" ] || kf="${XDG_DATA_HOME:-$HOME/.local/share}/xadupi/terminal/kitty-$n.conf"
+    if [ -f "$kf" ] && [ -d "$k" ]; then
+        cp "$kf" "$k/xadupi-theme.conf"
         grep -q '^include xadupi-theme.conf' "$k/kitty.conf" 2>/dev/null || \
             printf "\n# Couleurs d'accent du thème choisi (xadupi-theme)\ninclude xadupi-theme.conf\n" >> "$k/kitty.conf"
         pkill -USR1 -x kitty 2>/dev/null || true
@@ -304,11 +307,13 @@ if [ -z "$n" ]; then
       PixelVertClair "Pixel vert clair" off PixelVertSombre "Pixel vert sombre" off \
       PixelRoseClair "Pixel rose clair" off PixelRoseSombre "Pixel rose sombre" off \
       PixelSableClair "Pixel sable clair" off PixelSableSombre "Pixel sable sombre" off \
-      PixelVioletClair "Pixel violet clair" off PixelVioletSombre "Pixel violet sombre" off ModerneClair "Moderne clair (style macOS)" off \
-      ModerneSombre "Moderne sombre (style macOS)" off) || exit 0
+      PixelVioletClair "Pixel violet clair" off PixelVioletSombre "Pixel violet sombre" off) || exit 0
 fi
 [[ " ${T[*]} " == *" $n "* ]] || { echo "Thèmes : ${T[*]}"; exit 1; }
 s=$(sname "$n")
+if [ ! -f "/usr/share/color-schemes/$s.colors" ] && [ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/$s.colors" ]; then
+    echo "Le thème $n n'est pas installé : Paramètres > Thème > Boutique de thèmes." >&2; exit 2
+fi
 plasma-apply-colorscheme "$s"
 apply_extras "$n"
 echo "Thème $n appliqué (les applis déjà ouvertes changeront de widgets au redémarrage)."
