@@ -63,7 +63,7 @@ cp "$S/tab_bar.py" "$K/tab_bar.py"
 grep -q '^include xadupi-theme.conf' "$K/kitty.conf" || \
     printf "\n# Couleurs d'accent du thème choisi (xadupi-theme) : doit rester en dernier\ninclude xadupi-theme.conf\n" >> "$K/kitty.conf"
 # Copies de test du thème Kvantum : la version système suffit maintenant
-rm -rf "$HOME"/.config/Kvantum/XadupiTerminal* "$HOME"/.local/share/color-schemes/XadupiTerminal*.colors \
+rm -rf "$HOME"/.config/Kvantum/XadupiTerminal* "$HOME"/.config/Kvantum/XadupiPixel* "$HOME"/.local/share/color-schemes/XadupiPixel*.colors "$HOME"/.local/share/color-schemes/XadupiTerminal*.colors \
        "$HOME"/.local/share/plasma/systemsettings/externalmodules/xadupi-*.desktop \
        "$HOME"/.local/share/systemsettings/categories/settings-xadupi-*.desktop \
        "$HOME"/.local/share/icons/Xadupi "$HOME"/.local/share/icons/Xadupi-Slot \

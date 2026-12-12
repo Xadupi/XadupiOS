@@ -157,3 +157,4 @@ for coul, h in COULEURS.items():
     wallpapers(coul, h - 232)
 print("ok fonds Pixel")
 import runpy as _r; _r.run_path(str(HERE / "kitty-clair.py"))
+_r.run_path(str(HERE / "pixel-selection.py"))   # sélection tonale foncée (Pixel sombres)
