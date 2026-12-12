@@ -934,6 +934,10 @@ if __name__ == "__main__":
         if a[1] not in FORMES:
             print("Formes :", ", ".join(FORMES)); sys.exit(1)
         FCONF.parent.mkdir(parents=True, exist_ok=True); FCONF.write_text(a[1] + "\n")
+        # les widgets Pixel prennent la même forme
+        js = ("desktops().forEach(function(k){k.widgets().forEach(function(w){if(/xadupi\\.pixel/.test(w.type))"
+              "{w.currentConfigGroup=['General'];w.writeConfig('forme','%s');w.reloadConfig()}})})" % a[1])
+        subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js], capture_output=True)
         sys.exit(apply())
     if a[:1] == ["--apply"]:
         sys.exit(apply())

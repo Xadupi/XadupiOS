@@ -18,28 +18,45 @@ PlasmoidItem {
     Sensors.Sensor { id: ram; sensorId: "memory/physical/usedPercent"; updateRateLimit: 2000 }
     Sensors.Sensor { id: dsk; sensorId: "disk/all/usedPercent"; updateRateLimit: 10000 }
     Sensors.Sensor { id: bat; sensorId: "power/all/chargePercentage"; updateRateLimit: 10000 }
+    Sensors.Sensor { id: tmp; sensorId: "cpu/all/averageTemperature"; updateRateLimit: 3000 }
+    Sensors.Sensor { id: ramU; sensorId: "memory/physical/used"; updateRateLimit: 3000 }
+    Sensors.Sensor { id: ramT; sensorId: "memory/physical/total"; updateRateLimit: 60000 }
+    Sensors.Sensor { id: dn; sensorId: "network/all/download"; updateRateLimit: 1500 }
+    Sensors.Sensor { id: up; sensorId: "network/all/upload"; updateRateLimit: 1500 }
+    Sensors.Sensor { id: upt; sensorId: "os/system/uptime"; updateRateLimit: 60000 }
+    function duree(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h >= 24 ? Math.floor(h / 24) + " j " + h % 24 + " h" : h + " h " + (m < 10 ? "0" : "") + m }
+    function court(t) { return String(t || "").replace(/\s/g, "") }
 
     fullRepresentation: Rectangle {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 5
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 7
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 7
-        radius: Math.min(height / 2, Kirigami.Units.gridUnit * 2.5)
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 12
+        radius: Math.min(height / 2, Kirigami.Units.gridUnit * 2)
         color: root.dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
-        RowLayout {
-            anchors.fill: parent; anchors.margins: Kirigami.Units.largeSpacing * 1.5
+        ColumnLayout {
+          anchors.fill: parent; anchors.margins: Kirigami.Units.largeSpacing * 1.5
+          spacing: Kirigami.Units.largeSpacing
+          RowLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true
             spacing: Kirigami.Units.largeSpacing
             Repeater {
                 model: [
                     { l: "CPU", v: cpu.value, i: "cpu" },
                     { l: "RAM", v: ram.value, i: "memory" },
                     { l: "Disque", v: dsk.value, i: "drive-harddisk" },
-                    { l: "Batterie", v: bat.value, i: "battery-good" }
+                    { l: "Batterie", v: bat.value, i: "battery-good" },
+                    { l: "Temp.", v: tmp.value, i: "temperature", u: "°" }
                 ].filter(x => x.v !== undefined && !isNaN(x.v))
                 Item {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     readonly property real s: Math.min(width, height)
                     readonly property real p: Math.max(0, Math.min(100, modelData.v)) / 100
+                    Forme {   // pastille de la forme choisie derrière chaque anneau
+                        anchors.centerIn: parent; width: parent.s; height: parent.s
+                        forme: Plasmoid.configuration.forme || "Cercle"
+                        couleur: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, root.dark ? 0.12 : 0.1)
+                    }
                     Shape {
                         id: sh
                         anchors.centerIn: parent; width: parent.s; height: parent.s
@@ -60,7 +77,7 @@ PlasmoidItem {
                     }
                     Column {
                         anchors.centerIn: parent
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(modelData.v) + "%"
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(modelData.v) + (modelData.u || "%")
                                color: Kirigami.Theme.textColor; font.family: "Roboto"; font.weight: Font.Medium
                                font.pixelSize: parent.parent.s * 0.22 }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.l
@@ -68,6 +85,30 @@ PlasmoidItem {
                     }
                 }
             }
+        }
+          // pastilles : réseau, mémoire, durée d'allumage
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 2; rowSpacing: Kirigami.Units.smallSpacing; columnSpacing: Kirigami.Units.smallSpacing * 2
+            Repeater {
+                model: [ { g: "↓", t: root.court(dn.formattedValue) }, { g: "↑", t: root.court(up.formattedValue) },
+                         { g: "RAM", t: root.court(ramU.formattedValue) + " / " + root.court(ramT.formattedValue) },
+                         { g: "⏻", t: upt.value ? root.duree(upt.value) : "--" } ]
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: chip.implicitHeight + Kirigami.Units.smallSpacing * 2
+                    radius: height / 2
+                    color: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, root.dark ? 0.16 : 0.12)
+                    Row {
+                        id: chip; anchors.centerIn: parent; spacing: Kirigami.Units.smallSpacing
+                        Text { text: modelData.g; color: root.acc; font.family: "Roboto"; font.weight: Font.Medium
+                               font.pixelSize: Kirigami.Units.gridUnit * 0.8 }
+                        Text { text: modelData.t; color: Kirigami.Theme.textColor; font.family: "Roboto"
+                               font.pixelSize: Kirigami.Units.gridUnit * 0.8 }
+                    }
+                }
+            }
+          }
         }
     }
 }

@@ -241,7 +241,7 @@ desktops().forEach(function (k) {
     if (!k.widgets('org.xadupi.pixelclock').length) {
       var c = k.addWidget('org.xadupi.pixelclock'); parts.push('Applet-' + c.id + ':' + (W - 360) + ',40,300,290,0'); }
     if (!k.widgets('org.xadupi.pixelrings').length) {
-      var r = k.addWidget('org.xadupi.pixelrings'); parts.push('Applet-' + r.id + ':' + (W - 360) + ',350,300,160,0'); }
+      var r = k.addWidget('org.xadupi.pixelrings'); parts.push('Applet-' + r.id + ':' + (W - 400) + ',350,360,240,0'); }
     if (parts.length) {
       k.currentConfigGroup = [];
       var key = 'ItemGeometries-' + W + 'x' + H;

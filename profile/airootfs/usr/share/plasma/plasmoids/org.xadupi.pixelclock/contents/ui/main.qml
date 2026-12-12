@@ -22,6 +22,14 @@ PlasmoidItem {
         Layout.minimumHeight: Kirigami.Units.gridUnit * 12
         Layout.preferredWidth: Kirigami.Units.gridUnit * 14
         Layout.preferredHeight: Kirigami.Units.gridUnit * 18
+        // forme tonale derrière l'heure (choisie dans la configuration du widget)
+        Forme {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: (parent.height - dateBox.height - Kirigami.Units.largeSpacing * 1.5 - height) / 2
+            width: Math.min(parent.width, parent.height - dateBox.height) * 1.0; height: width
+            forme: Plasmoid.configuration.forme || "Cercle"
+            couleur: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, root.dark ? 0.2 : 0.14)
+        }
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
@@ -40,6 +48,7 @@ PlasmoidItem {
                 }
             }
             Rectangle {
+                id: dateBox
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: Kirigami.Units.largeSpacing * 1.5   // la date ne colle pas aux minutes
                 radius: height / 2
