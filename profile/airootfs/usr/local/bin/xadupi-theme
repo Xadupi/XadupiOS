@@ -213,7 +213,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         for _ in $(seq 30); do qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break; sleep 0.5; done
         sleep 2
         case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" in
-            XadupiModerne*|XadupiPixel*) panel_float 1 ;; *) panel_float 0 ;;
+            XadupiModerne*) panel_float 1 ;;
+            XadupiPixel*) panel_float 1   # barre Pixel : 60 px
+                qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "panels().forEach(function(p){if(p.location=='bottom')p.height=60})" >/dev/null 2>&1 || true ;; *) panel_float 0 ;;
         esac
         # Boîtes de dialogue (fichiers, impression…) des applis via le portail : même chose
         systemctl --user try-restart plasma-xdg-desktop-portal-kde xdg-desktop-portal-gtk 2>/dev/null || true
