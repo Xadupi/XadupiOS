@@ -233,6 +233,12 @@ desktops().forEach(function (k) {
       if (!k.widgets(p[1]).length) k.addWidget(p[1], g.x, g.y, g.width, g.height);
     });
   });
+  // thème Pixel sans widget à remplacer : on pose l'horloge et les anneaux en haut à droite
+  if ('$1' == '1') {
+    var W = screenGeometry(k.screen).width;
+    if (!k.widgets('org.xadupi.pixelclock').length) k.addWidget('org.xadupi.pixelclock', W - 380, 60, 320, 300);
+    if (!k.widgets('org.xadupi.pixelrings').length) k.addWidget('org.xadupi.pixelrings', W - 380, 380, 320, 170);
+  }
 });" >/dev/null 2>&1 || true
 }
 

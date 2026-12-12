@@ -32,7 +32,7 @@ install -Dm644 "$SRC/usr/share/libalpm/hooks/xadupi-grub-trim.hook" /usr/share/l
 for f in xadupi-theme xadupi-pixel xadupi-screensaver xadupi-screensaver-launch xadupi-install xadupi-cleanup-live xadupi-grub-trim xadupi-face-setup xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-settings xadupi-plymouth xadupi-ir-run xadupi-users xadupi-lockscreen xadupi-update; do
     install -Dm755 "$SRC/usr/local/bin/$f" "/usr/local/bin/$f"
 done
-for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes sddm/themes; do
+for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes sddm/themes plasma/plasmoids; do
     mkdir -p "/usr/share/$d"; cp -r "$SRC/usr/share/$d/." "/usr/share/$d/"
 done
 rm -rf /usr/share/icons/Xadupi /usr/share/icons/Xadupi-Slot
@@ -68,13 +68,15 @@ rm -rf "$HOME"/.config/Kvantum/XadupiTerminal* "$HOME"/.local/share/color-scheme
        "$HOME"/.local/share/systemsettings/categories/settings-xadupi-*.desktop \
        "$HOME"/.local/share/icons/Xadupi "$HOME"/.local/share/icons/Xadupi-Slot \
        "$HOME"/.local/share/plasma/look-and-feel/org.xadupi.*.desktop \
-       "$HOME"/.local/share/plasma/desktoptheme/XadupiOS
+       "$HOME"/.local/share/plasma/desktoptheme/XadupiOS "$HOME"/.local/share/plasma/desktoptheme/XadupiPixel \
+       "$HOME"/.local/share/plasma/plasmoids/org.xadupi.*
 # Flou : réapplique le choix (fort/faible) après le nettoyage des copies Kvantum
 [ -f "$HOME/.config/xadupi/blur" ] && /usr/local/bin/xadupi-blur "$(cat "$HOME/.config/xadupi/blur")" --quiet || true
 # Ré-applique le thème courant (couleurs du texte moins orange, terminal, Kvantum)
 cur=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
 plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true   # force la relecture du schéma modifié
 cur=${cur#XadupiTerminal}; /usr/local/bin/xadupi-theme "${cur:-Ambre}"
+systemctl --user reset-failed plasma-plasmashell 2>/dev/null || true
 systemctl --user restart plasma-plasmashell 2>/dev/null || true
 pgrep -f "xadupi-theme --watch" >/dev/null || (setsid /usr/local/bin/xadupi-theme --watch >/dev/null 2>&1 &)
 echo ">> Terminé. Ferme et rouvre les applications pour voir le nouveau style."
