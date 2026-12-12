@@ -6,6 +6,7 @@
 
 Source : assets/logo-blanc.webp. Sortie : profile/airootfs/usr/share/plymouth/themes/<id>/
 """
+import math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -511,6 +512,45 @@ Plymouth.SetRefreshFunction(refresh);
 """ + PASSWORD % "0.47, 0.75, 1.0"
 
 
+ANDROIDE = r"""# XadupiOS Androïde
+Window.SetBackgroundTopColor(0.03, 0.06, 0.08);
+Window.SetBackgroundBottomColor(0.01, 0.02, 0.03);
+W = Window.GetWidth(); H = Window.GetHeight();
+ring_img = Image("ring.png"); ring = Sprite(ring_img);
+hex = Sprite(Image("hex.png"));
+hex.SetX(W / 2 - hex.GetImage().GetWidth() / 2); hex.SetY(H * 0.42 - hex.GetImage().GetHeight() / 2);
+track = Sprite(Image("track.png")); fill_img = Image("fill.png"); fill = Sprite();
+track.SetX(W / 2 - 120); track.SetY(H * 0.42 + 150); track.SetOpacity(1);
+fill.SetX(W / 2 - 120); fill.SetY(H * 0.42 + 150);
+label = Sprite(Image.Text("I N I T I A L I S A T I O N", 0.25, 0.71, 0.91));
+label.SetX(W / 2 - label.GetImage().GetWidth() / 2); label.SetY(H * 0.42 + 115);
+ticks = 0; progress = 0;
+fun refresh() {
+    ticks++;
+    r = ring_img.Rotate(ticks * 0.035);
+    ring.SetImage(r);
+    ring.SetX(W / 2 - r.GetWidth() / 2); ring.SetY(H * 0.42 - r.GetHeight() / 2);
+    hex.SetOpacity(0.55 + 0.45 * Math.Sin(ticks * 0.06));
+    label.SetOpacity(0.6 + 0.4 * Math.Sin(ticks * 0.03));
+    w = Math.Int(240 * progress); if (w < 2) w = 2;
+    fill.SetImage(fill_img.Scale(w, 2));
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, p) { progress = p; }
+Plymouth.SetBootProgressFunction(on_progress);
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 0.85, 0.93, 0.97));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2); prompt.SetY(H * 0.78); prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);
+"""
+
+
 def store():
     import json, tarfile, io
     STORE.mkdir(exist_ok=True)
@@ -587,6 +627,32 @@ def store():
     build("cercles", "Cercles", "Cercles colorés qui grandissent et s'effacent, sur fond nuit", GEN_CIRCLES,
           {"circle.png": ring_img(200, 3, (120, 190, 255)),
            "preview.png": preview((8, 10, 20), [(ring_img(60, 2, (120, 190, 255)), 240, 135), (ring_img(110, 2, (120, 190, 255), 110), 240, 135), (ring_img(160, 2, (120, 190, 255), 50), 240, 135)])})
+
+    # Androïde : hexagone qui pulse, anneau segmenté qui tourne, barre fine et « INITIALISATION » (création originale)
+    GLACE = (63, 182, 232)
+    def hexa_img(r, w, color, fill_a=0):
+        S2 = 4; n = (2 * r + 2 * w) * S2
+        im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+        c = n / 2
+        pts = [(c + r * S2 * math.cos(math.radians(60 * i + 30)), c + r * S2 * math.sin(math.radians(60 * i + 30))) for i in range(6)]
+        if fill_a: dr.polygon(pts, fill=color + (fill_a,))
+        dr.line(pts + [pts[0]], fill=color + (255,), width=w * S2, joint="curve")
+        return im.resize((n // S2, n // S2), Image.LANCZOS)
+    def seg_ring(r, w, color, n_seg=24, gap=5):
+        S2 = 4; n = (2 * r + 2 * w) * S2
+        im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+        box = [w * S2, w * S2, n - w * S2, n - w * S2]
+        step = 360 / n_seg
+        for i in range(n_seg):
+            a = int(255 * (0.25 + 0.75 * i / (n_seg - 1)))   # segments de plus en plus lumineux
+            dr.arc(box, i * step, (i + 1) * step - gap, fill=color + (a,), width=w * S2)
+        return im.resize((n // S2, n // S2), Image.LANCZOS)
+    hx, rg = hexa_img(34, 3, GLACE, 40), seg_ring(78, 4, GLACE)
+    pv = preview((7, 12, 17), [(seg_ring(52, 3, GLACE), 240, 120), (hexa_img(22, 2, GLACE, 40), 240, 120)])
+    dr = ImageDraw.Draw(pv); dr.text((202, 196), "INITIALISATION", fill=GLACE)
+    dr.rectangle([180, 214, 300, 215], fill=(30, 60, 76)); dr.rectangle([180, 214, 250, 215], fill=GLACE)
+    build("xadupi-androide", "XadupiOS Androïde", "Hexagone qui pulse, anneau segmenté et initialisation (thème Androïde)", ANDROIDE,
+          {"hex.png": hx, "ring.png": rg, "track.png": rounded(240, 2, GLACE, 60), "fill.png": rounded(240, 2, GLACE), "preview.png": pv})
 
     (ROOT / "plymouth-store.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
     print("Boutique :", ", ".join(e["id"] for e in entries))

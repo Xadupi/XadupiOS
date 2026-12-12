@@ -47,5 +47,12 @@
     "description": "Cercles colorés qui grandissent et s'effacent, sur fond nuit",
     "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/cercles/preview.png",
     "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/cercles.tar.gz"
+  },
+  {
+    "id": "xadupi-androide",
+    "name": "XadupiOS Androïde",
+    "description": "Hexagone qui pulse, anneau segmenté et initialisation (thème Androïde)",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-androide/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-androide.tar.gz"
   }
 ]

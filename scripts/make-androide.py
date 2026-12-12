@@ -70,7 +70,7 @@ def buttons(n, p):
 def lnf_fix(n, p):
     d = R / "plasma/look-and-feel" / f"org.xadupi.androide{n.lower()}.desktop"
     t = (d / "contents/defaults").read_text()
-    t = re.sub(r"\[ksplashrc\]\[KSplash\]\nTheme=.*", "[ksplashrc][KSplash]\nTheme=org.xadupi.splash-moderne", t)
+    t = re.sub(r"\[ksplashrc\]\[KSplash\]\nTheme=.*", "[ksplashrc][KSplash]\nTheme=org.xadupi.splash-androide", t)
     t = t.replace("library=org.kde.breeze\ntheme=Breeze", f"library=org.kde.kwin.aurorae\ntheme=__aurorae__svg__XadupiAndroide{n}")
     t = t.replace("ButtonsOnRight=IAX", "ButtonsOnRight=IAX")
     mode = "Sombre" if p["dark"] else "Clair"
@@ -191,6 +191,13 @@ shutil.copy(A / "wallpaper-main.xml", wp / "contents/config/main.xml")
                 "Description": "Affichage d'analyse animé avec les données du système", "Icon": "preferences-desktop-wallpaper",
                 "Authors": [{"Name": "XadupiOS"}], "License": "CC-BY-SA-4.0", "Version": "1.0"},
     "X-Plasma-API-Minimum-Version": "6.0"}, ensure_ascii=False, indent=2))
+sp = R / "plasma/look-and-feel/org.xadupi.splash-androide"
+shutil.rmtree(sp, ignore_errors=True); (sp / "contents/splash").mkdir(parents=True)
+shutil.copy(A / "Splash.qml", sp / "contents/splash/Splash.qml")
+(sp / "metadata.json").write_text(json.dumps({"KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {"Id": "org.xadupi.splash-androide", "Name": "XadupiOS Androïde (chargement)",
+                "Description": "Anneau segmenté, hexagone et initialisation", "Authors": [{"Name": "XadupiOS"}],
+                "License": "GPL-3.0", "Version": "1.0"}, "X-Plasma-APIVersion": "2"}, ensure_ascii=False, indent=2))
 ss = R / "xadupi/screensaver-androide"
 shutil.rmtree(ss, ignore_errors=True); ss.mkdir(parents=True)
 shutil.copy(A / "Hud.qml", ss / "Hud.qml"); shutil.copy(A / "screensaver-main.qml", ss / "main.qml")
@@ -208,6 +215,7 @@ pack("androide", "Androïde",
       ("color-schemes/XadupiAndroide*.colors", ".local/share/color-schemes"),
       ("aurorae/themes/XadupiAndroide*", ".local/share/aurorae/themes"),
       ("plasma/look-and-feel/org.xadupi.androide*", ".local/share/plasma/look-and-feel"),
+      ("plasma/look-and-feel/org.xadupi.splash-androide", ".local/share/plasma/look-and-feel"),
       ("wallpapers/XadupiAndroide*", ".local/share/wallpapers"),
       ("xadupi/terminal/kitty-Androide*.conf", ".local/share/xadupi/terminal"),
       ("konsole/XadupiAndroide*.colorscheme", ".local/share/konsole"),

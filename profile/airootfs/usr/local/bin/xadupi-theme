@@ -243,6 +243,8 @@ androide_fond() {   # fond animé d'analyse (il affiche l'heure et les ressource
     if [ -d "$u/plasma/wallpapers/org.xadupi.androide" ] && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
         qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
             'desktops().forEach(function(d){d.wallpaperPlugin="org.xadupi.androide"})' >/dev/null 2>&1 || true
+        # écran de verrouillage : le même affichage animé derrière le champ du mot de passe
+        kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.xadupi.androide
         androide_widgets 1
     else
         plasma-apply-wallpaperimage "$u/wallpapers/XadupiAndroide-$m" >/dev/null 2>&1 || true
@@ -270,6 +272,8 @@ wallpaper_plugin_image() {   # quitter le fond animé Androïde : revenir au fon
     [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
         'desktops().forEach(function(d){if(d.wallpaperPlugin=="org.xadupi.androide")d.wallpaperPlugin="org.kde.image"})' >/dev/null 2>&1 || true
+    [ "$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin)" = org.xadupi.androide ] && \
+        kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
 }
 pixel_widgets() {   # 1 : horloge/ressources XadupiOS -> widgets Pixel (même place) ; 0 : l'inverse
     [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0

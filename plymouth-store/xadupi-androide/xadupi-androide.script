@@ -1,0 +1,36 @@
+# XadupiOS Androïde
+Window.SetBackgroundTopColor(0.03, 0.06, 0.08);
+Window.SetBackgroundBottomColor(0.01, 0.02, 0.03);
+W = Window.GetWidth(); H = Window.GetHeight();
+ring_img = Image("ring.png"); ring = Sprite(ring_img);
+hex = Sprite(Image("hex.png"));
+hex.SetX(W / 2 - hex.GetImage().GetWidth() / 2); hex.SetY(H * 0.42 - hex.GetImage().GetHeight() / 2);
+track = Sprite(Image("track.png")); fill_img = Image("fill.png"); fill = Sprite();
+track.SetX(W / 2 - 120); track.SetY(H * 0.42 + 150); track.SetOpacity(1);
+fill.SetX(W / 2 - 120); fill.SetY(H * 0.42 + 150);
+label = Sprite(Image.Text("I N I T I A L I S A T I O N", 0.25, 0.71, 0.91));
+label.SetX(W / 2 - label.GetImage().GetWidth() / 2); label.SetY(H * 0.42 + 115);
+ticks = 0; progress = 0;
+fun refresh() {
+    ticks++;
+    r = ring_img.Rotate(ticks * 0.035);
+    ring.SetImage(r);
+    ring.SetX(W / 2 - r.GetWidth() / 2); ring.SetY(H * 0.42 - r.GetHeight() / 2);
+    hex.SetOpacity(0.55 + 0.45 * Math.Sin(ticks * 0.06));
+    label.SetOpacity(0.6 + 0.4 * Math.Sin(ticks * 0.03));
+    w = Math.Int(240 * progress); if (w < 2) w = 2;
+    fill.SetImage(fill_img.Scale(w, 2));
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, p) { progress = p; }
+Plymouth.SetBootProgressFunction(on_progress);
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 0.85, 0.93, 0.97));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2); prompt.SetY(H * 0.78); prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Androïde
+Description=Hexagone qui pulse, anneau segmenté et initialisation (thème Androïde)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-androide
+ScriptFile=/usr/share/plymouth/themes/xadupi-androide/xadupi-androide.script
