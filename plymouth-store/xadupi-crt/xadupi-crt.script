@@ -1,0 +1,43 @@
+# XadupiOS — Terminal CRT
+Window.SetBackgroundTopColor(0.02, 0.016, 0.0);
+Window.SetBackgroundBottomColor(0.02, 0.016, 0.0);
+W = Window.GetWidth(); H = Window.GetHeight();
+lines = Sprite(Image("scanlines.png").Scale(W, H)); lines.SetZ(10);
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2); logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
+txt = Sprite(); txt.SetY(H / 2 + logo_img.GetHeight() / 2 + 10);
+cur_img = Image("cursor.png"); cur = Sprite(cur_img);
+ticks = 0; shown = -1;
+msg = "> DEMARRAGE DE XADUPIOS";
+fun refresh() {
+    ticks++;
+    n = Math.Int(ticks / 4); if (n > 22) n = 22;
+    if (n != shown) {
+        s = ""; i = 0;
+        # Plymouth n'a pas de sous-chaîne : on reconstruit lettre par lettre
+        while (i < n) { s = s + msg.CharAt(i); i++; }
+        if (s == "") s = " ";
+        txt.SetImage(Image.Text(s, 1.0, 0.69, 0.0, 1, "Monospace 16"));
+        txt.SetX(W / 2 - 130);
+        shown = n;
+    }
+    cur.SetX(W / 2 - 130 + txt.GetImage().GetWidth() + 4); cur.SetY(txt.GetY() + 2);
+    if (Math.Int(ticks / 25) % 2 == 0) cur.SetOpacity(1); else cur.SetOpacity(0);
+    logo.SetOpacity(0.92 + 0.08 * Math.Sin(ticks * 1.7));   # léger scintillement
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 1.0, 0.69, 0.0));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

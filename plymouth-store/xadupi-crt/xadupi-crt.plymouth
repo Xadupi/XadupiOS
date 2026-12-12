@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Terminal CRT
+Description=Texte tapé à la machine, curseur et lignes de balayage
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-crt
+ScriptFile=/usr/share/plymouth/themes/xadupi-crt/xadupi-crt.script

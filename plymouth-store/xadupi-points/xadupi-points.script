@@ -1,0 +1,35 @@
+# XadupiOS — Points
+Window.SetBackgroundTopColor(0.07, 0.08, 0.10);
+Window.SetBackgroundBottomColor(0.07, 0.08, 0.10);
+W = Window.GetWidth(); H = Window.GetHeight();
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2); logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
+dot_img = Image("dot.png"); D = dot_img.GetWidth();
+y0 = H / 2 + logo_img.GetHeight() / 2 + 20;
+for (i = 0; i < 3; i++) { dot[i] = Sprite(dot_img); dot[i].SetX(W / 2 + (i - 1) * D * 2 - D / 2); dot[i].SetY(y0); }
+ticks = 0;
+fun refresh() {
+    ticks++;
+    for (i = 0; i < 3; i++) {
+        s = Math.Sin(ticks / 8 - i * 0.9);
+        if (s < 0) s = 0;
+        dot[i].SetY(y0 - s * D);
+        dot[i].SetOpacity(0.4 + 0.6 * s);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 0.36, 0.85, 1.0));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

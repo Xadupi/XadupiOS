@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Cercles
+Description=Cercles colorés qui grandissent et s'effacent, sur fond nuit
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/cercles
+ScriptFile=/usr/share/plymouth/themes/cercles/cercles.script

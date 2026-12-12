@@ -1,1 +1,51 @@
-[]
+[
+  {
+    "id": "xadupi-pulsation",
+    "name": "XadupiOS Pulsation",
+    "description": "Logo ambre et halo qui respire",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-pulsation/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-pulsation.tar.gz"
+  },
+  {
+    "id": "xadupi-points",
+    "name": "XadupiOS Points",
+    "description": "Logo cyan et trois points qui rebondissent",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-points/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-points.tar.gz"
+  },
+  {
+    "id": "xadupi-crt",
+    "name": "XadupiOS Terminal CRT",
+    "description": "Texte tapé à la machine, curseur et lignes de balayage",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-crt/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/xadupi-crt.tar.gz"
+  },
+  {
+    "id": "anneau",
+    "name": "Anneau",
+    "description": "Simple anneau blanc qui tourne sur fond noir",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/anneau/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/anneau.tar.gz"
+  },
+  {
+    "id": "barre-minimale",
+    "name": "Barre minimale",
+    "description": "Fine barre grise, rien d'autre",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/barre-minimale/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/barre-minimale.tar.gz"
+  },
+  {
+    "id": "aurore",
+    "name": "Aurore",
+    "description": "Dégradé violet → vert et trois points qui s'allument tour à tour",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/aurore/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/aurore.tar.gz"
+  },
+  {
+    "id": "cercles",
+    "name": "Cercles",
+    "description": "Cercles colorés qui grandissent et s'effacent, sur fond nuit",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/cercles/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store/cercles.tar.gz"
+  }
+]

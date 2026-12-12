@@ -259,3 +259,270 @@ def classic_previews():
 
 if __name__ == "__main__":
     main()
+
+
+# ===================== Boutique (plymouth-store/) =====================
+# Thèmes NON installés par défaut : archives tar.gz servies par raw.githubusercontent.com,
+# listées dans plymouth-store.json, installées par « xadupi-plymouth install <id> <url> ».
+STORE = ROOT / "plymouth-store"
+RAW = "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/plymouth-store"
+
+PULSE = """# XadupiOS — Pulsation
+Window.SetBackgroundTopColor(0.03, 0.03, 0.05);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+W = Window.GetWidth(); H = Window.GetHeight();
+logo_img = Image("logo.png"); glow_img = Image("glow.png");
+glow = Sprite(glow_img); logo = Sprite(logo_img); logo.SetZ(1);
+glow.SetX(W / 2 - glow_img.GetWidth() / 2); glow.SetY(H / 2 - glow_img.GetHeight() / 2);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2); logo.SetY(H / 2 - logo_img.GetHeight() / 2);
+ticks = 0;
+fun refresh() {
+    ticks++;
+    a = (Math.Sin(ticks / 25) + 1) / 2;         # respiration ~3 s
+    glow.SetOpacity(0.25 + 0.75 * a);
+    logo.SetOpacity(0.75 + 0.25 * a);
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "1.0, 0.69, 0.0"
+
+POINTS = """# XadupiOS — Points
+Window.SetBackgroundTopColor(0.07, 0.08, 0.10);
+Window.SetBackgroundBottomColor(0.07, 0.08, 0.10);
+W = Window.GetWidth(); H = Window.GetHeight();
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2); logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
+dot_img = Image("dot.png"); D = dot_img.GetWidth();
+y0 = H / 2 + logo_img.GetHeight() / 2 + 20;
+for (i = 0; i < 3; i++) { dot[i] = Sprite(dot_img); dot[i].SetX(W / 2 + (i - 1) * D * 2 - D / 2); dot[i].SetY(y0); }
+ticks = 0;
+fun refresh() {
+    ticks++;
+    for (i = 0; i < 3; i++) {
+        s = Math.Sin(ticks / 8 - i * 0.9);
+        if (s < 0) s = 0;
+        dot[i].SetY(y0 - s * D);
+        dot[i].SetOpacity(0.4 + 0.6 * s);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "0.36, 0.85, 1.0"
+
+CRT = """# XadupiOS — Terminal CRT
+Window.SetBackgroundTopColor(0.02, 0.016, 0.0);
+Window.SetBackgroundBottomColor(0.02, 0.016, 0.0);
+W = Window.GetWidth(); H = Window.GetHeight();
+lines = Sprite(Image("scanlines.png").Scale(W, H)); lines.SetZ(10);
+logo_img = Image("logo.png");
+logo = Sprite(logo_img);
+logo.SetX(W / 2 - logo_img.GetWidth() / 2); logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
+txt = Sprite(); txt.SetY(H / 2 + logo_img.GetHeight() / 2 + 10);
+cur_img = Image("cursor.png"); cur = Sprite(cur_img);
+ticks = 0; shown = -1;
+msg = "> DEMARRAGE DE XADUPIOS";
+fun refresh() {
+    ticks++;
+    n = Math.Int(ticks / 4); if (n > 22) n = 22;
+    if (n != shown) {
+        s = ""; i = 0;
+        # Plymouth n'a pas de sous-chaîne : on reconstruit lettre par lettre
+        while (i < n) { s = s + msg.CharAt(i); i++; }
+        if (s == "") s = " ";
+        txt.SetImage(Image.Text(s, 1.0, 0.69, 0.0, 1, "Monospace 16"));
+        txt.SetX(W / 2 - 130);
+        shown = n;
+    }
+    cur.SetX(W / 2 - 130 + txt.GetImage().GetWidth() + 4); cur.SetY(txt.GetY() + 2);
+    if (Math.Int(ticks / 25) % 2 == 0) cur.SetOpacity(1); else cur.SetOpacity(0);
+    logo.SetOpacity(0.92 + 0.08 * Math.Sin(ticks * 1.7));   # léger scintillement
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "1.0, 0.69, 0.0"
+
+
+def dot_img(d, color):
+    im = Image.new("RGBA", (d * SS, d * SS), (0, 0, 0, 0))
+    ImageDraw.Draw(im).ellipse([0, 0, d * SS - 1, d * SS - 1], fill=color + (255,))
+    return im.resize((d, d), Image.LANCZOS)
+
+
+def ring_img(d, w, color, alpha=255):
+    im = Image.new("RGBA", (d * SS, d * SS), (0, 0, 0, 0))
+    ImageDraw.Draw(im).ellipse([w * SS, w * SS, d * SS - w * SS, d * SS - w * SS], outline=color + (alpha,), width=w * SS)
+    return im.resize((d, d), Image.LANCZOS)
+
+
+def gradient_img(w, h, stops):
+    """Dégradé diagonal entre plusieurs couleurs."""
+    im = Image.new("RGB", (w, h))
+    px = im.load()
+    n = len(stops) - 1
+    for y in range(h):
+        for x in range(w):
+            k = (x / w + y / h) / 2 * n
+            i = min(int(k), n - 1); f = k - i
+            a, b = stops[i], stops[i + 1]
+            px[x, y] = tuple(int(a[j] + (b[j] - a[j]) * f) for j in range(3))
+    return im.convert("RGBA")
+
+
+def preview_on(bg, parts):
+    im = bg.copy()
+    for img, cx, cy in parts:
+        im.alpha_composite(img, (int(cx - img.width / 2), int(cy - img.height / 2)))
+    return im.convert("RGB")
+
+
+GEN_RING = """# Anneau
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+W = Window.GetWidth(); H = Window.GetHeight();
+ring_img = Image("ring.png"); ring = Sprite(ring_img);
+ticks = 0;
+fun refresh() {
+    ticks++;
+    r = ring_img.Rotate(ticks * 0.12);
+    ring.SetImage(r);
+    ring.SetX(W / 2 - r.GetWidth() / 2); ring.SetY(H / 2 - r.GetHeight() / 2);
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "1, 1, 1"
+
+GEN_BAR = """# Barre minimale
+Window.SetBackgroundTopColor(0.047, 0.047, 0.047);
+Window.SetBackgroundBottomColor(0.047, 0.047, 0.047);
+W = Window.GetWidth(); H = Window.GetHeight();
+track_img = Image("track.png"); fill_img = Image("fill.png");
+BW = track_img.GetWidth(); BH = track_img.GetHeight();
+track = Sprite(track_img); track.SetX(W / 2 - BW / 2); track.SetY(H / 2);
+fill = Sprite(); fill.SetX(W / 2 - BW / 2); fill.SetY(H / 2); fill.SetZ(1);
+progress = 0; ticks = 0; shown = -1;
+fun refresh() {
+    ticks++;
+    p = progress; t = ticks / 1000; if (t > p) p = t; if (p > 1) p = 1;
+    w = Math.Int(p * BW); if (w < BH) w = BH;
+    if (w != shown) { fill.SetImage(fill_img.Scale(w, BH)); shown = w; }
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, p) { progress = p; }
+Plymouth.SetBootProgressFunction(on_progress);
+""" + PASSWORD % "0.8, 0.8, 0.8"
+
+GEN_AURORE = """# Aurore
+W = Window.GetWidth(); H = Window.GetHeight();
+bg = Sprite(Image("bg.png").Scale(W, H)); bg.SetZ(-10);
+dot_img = Image("dot.png"); D = dot_img.GetWidth();
+for (i = 0; i < 3; i++) { dot[i] = Sprite(dot_img); dot[i].SetX(W / 2 + (i - 1) * D * 2.5 - D / 2); dot[i].SetY(H / 2); }
+ticks = 0;
+fun refresh() {
+    ticks++;
+    k = Math.Int(ticks / 20) % 3;
+    for (i = 0; i < 3; i++) { if (i == k) dot[i].SetOpacity(1); else dot[i].SetOpacity(0.3); }
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "1, 1, 1"
+
+GEN_CIRCLES = """# Cercles
+Window.SetBackgroundTopColor(0.03, 0.04, 0.08);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.02);
+W = Window.GetWidth(); H = Window.GetHeight();
+c_img = Image("circle.png"); N = 3;
+for (i = 0; i < N; i++) c[i] = Sprite();
+ticks = 0;
+fun refresh() {
+    ticks++;
+    for (i = 0; i < N; i++) {
+        f = ((ticks + i * 40) % 120) / 120;      # 0 → 1 en ~2,4 s, décalés
+        s = Math.Int(20 + f * c_img.GetWidth());
+        c[i].SetImage(c_img.Scale(s, s));
+        c[i].SetX(W / 2 - s / 2); c[i].SetY(H / 2 - s / 2);
+        c[i].SetOpacity(1 - f);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+""" + PASSWORD % "0.47, 0.75, 1.0"
+
+
+def store():
+    import json, tarfile, io
+    STORE.mkdir(exist_ok=True)
+    CYAN = (92, 217, 255)
+    entries = []
+
+    def build(theme, name, desc, script, images):
+        d = STORE / theme
+        d.mkdir(exist_ok=True)
+        for f, im in images.items():
+            im.save(d / f)
+        (d / f"{theme}.plymouth").write_text(
+            f"[Plymouth Theme]\nName={name}\nDescription={desc}\nModuleName=script\n\n"
+            f"[script]\nImageDir=/usr/share/plymouth/themes/{theme}\n"
+            f"ScriptFile=/usr/share/plymouth/themes/{theme}/{theme}.script\n")
+        (d / f"{theme}.script").write_text(script)
+        # archive reproductible (dates fixes) : un dossier racine, retiré par --strip-components=1
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz", format=tarfile.GNU_FORMAT) as tf:
+            for f in sorted(d.iterdir()):
+                ti = tf.gettarinfo(f, f"{theme}/{f.name}")
+                ti.mtime = 0; ti.uid = ti.gid = 0; ti.uname = ti.gname = "root"
+                with open(f, "rb") as fh:
+                    tf.addfile(ti, fh)
+        (STORE / f"{theme}.tar.gz").write_bytes(buf.getvalue())
+        entries.append({"id": theme, "name": name, "description": desc,
+                        "preview": f"{RAW}/{theme}/preview.png", "url": f"{RAW}/{theme}.tar.gz"})
+
+    # Pulsation : logo ambre + halo qui respire
+    lg = logo(150, AMBRE)
+    g = Image.new("RGBA", (300, 300), (0, 0, 0, 0))
+    ImageDraw.Draw(g).ellipse([70, 70, 230, 230], fill=AMBRE + (110,))
+    from PIL import ImageFilter
+    g = g.filter(ImageFilter.GaussianBlur(28))
+    pv = preview((5, 5, 8), [(g.resize((160, 160)), 240, 135), (logo(80, AMBRE), 240, 135)])
+    build("xadupi-pulsation", "XadupiOS Pulsation", "Logo ambre et halo qui respire", PULSE,
+          {"logo.png": lg, "glow.png": g, "preview.png": pv})
+
+    # Points : logo cyan + trois points qui sautent
+    dot = Image.new("RGBA", (14 * SS, 14 * SS), (0, 0, 0, 0))
+    ImageDraw.Draw(dot).ellipse([0, 0, 14 * SS - 1, 14 * SS - 1], fill=CYAN + (255,))
+    dot = dot.resize((14, 14), Image.LANCZOS)
+    small = dot.resize((9, 9), Image.LANCZOS)
+    pv = preview((18, 20, 26), [(logo(70, CYAN), 240, 110), (small, 222, 180), (small, 240, 174), (small, 258, 180)])
+    build("xadupi-points", "XadupiOS Points", "Logo cyan et trois points qui rebondissent", POINTS,
+          {"logo.png": logo(140, CYAN), "dot.png": dot, "preview.png": pv})
+
+    # Terminal CRT : texte tapé, curseur clignotant, lignes de balayage
+    sl = Image.new("RGBA", (4, 4), (0, 0, 0, 0))
+    for x in range(4):
+        sl.putpixel((x, 0), (0, 0, 0, 110)); sl.putpixel((x, 1), (0, 0, 0, 60))
+    cursor = Image.new("RGBA", (10, 18), AMBRE + (255,))
+    pv = preview((5, 4, 0), [(logo(80, AMBRE), 240, 105)])
+    dr = ImageDraw.Draw(pv)
+    dr.text((175, 165), "> DEMARRAGE DE XADUPIOS", fill=AMBRE)
+    dr.rectangle([322, 165, 328, 175], fill=AMBRE)
+    for y in range(0, 270, 3):
+        dr.line([(0, y), (480, y)], fill=(0, 0, 0))
+    build("xadupi-crt", "XadupiOS Terminal CRT", "Texte tapé à la machine, curseur et lignes de balayage", CRT,
+          {"logo.png": logo(140, AMBRE), "scanlines.png": sl, "cursor.png": cursor, "preview.png": pv})
+
+    # ---- Thèmes généraux (sans logo) ----
+    build("anneau", "Anneau", "Simple anneau blanc qui tourne sur fond noir", GEN_RING,
+          {"ring.png": arc_ring(48, 4, (255, 255, 255)),
+           "preview.png": preview((0, 0, 0), [(arc_ring(36, 3, (255, 255, 255)), 240, 135)])})
+    build("barre-minimale", "Barre minimale", "Fine barre grise, rien d'autre", GEN_BAR,
+          {"track.png": rounded(260, 4, (255, 255, 255), 50), "fill.png": rounded(260, 4, (200, 200, 200)),
+           "preview.png": preview((12, 12, 12), [(rounded(160, 3, (255, 255, 255), 50), 240, 135), (rounded(70, 3, (200, 200, 200)), 240 - 45, 135)])})
+    aur = gradient_img(480, 270, [(40, 20, 90), (10, 90, 120), (20, 140, 100)])
+    pdots = [(dot_img(8, (255, 255, 255)), 222 + 18 * i, 135) for i in range(3)]
+    build("aurore", "Aurore", "Dégradé violet → vert et trois points qui s'allument tour à tour", GEN_AURORE,
+          {"bg.png": aur, "dot.png": dot_img(12, (255, 255, 255)),
+           "preview.png": preview_on(aur, pdots)})
+    build("cercles", "Cercles", "Cercles colorés qui grandissent et s'effacent, sur fond nuit", GEN_CIRCLES,
+          {"circle.png": ring_img(200, 3, (120, 190, 255)),
+           "preview.png": preview((8, 10, 20), [(ring_img(60, 2, (120, 190, 255)), 240, 135), (ring_img(110, 2, (120, 190, 255), 110), 240, 135), (ring_img(160, 2, (120, 190, 255), 50), 240, 135)])})
+
+    (ROOT / "plymouth-store.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
+    print("Boutique :", ", ".join(e["id"] for e in entries))
+
+
+if __name__ == "__main__":
+    store()

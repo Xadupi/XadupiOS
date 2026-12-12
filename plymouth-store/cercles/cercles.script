@@ -1,0 +1,32 @@
+# Cercles
+Window.SetBackgroundTopColor(0.03, 0.04, 0.08);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.02);
+W = Window.GetWidth(); H = Window.GetHeight();
+c_img = Image("circle.png"); N = 3;
+for (i = 0; i < N; i++) c[i] = Sprite();
+ticks = 0;
+fun refresh() {
+    ticks++;
+    for (i = 0; i < N; i++) {
+        f = ((ticks + i * 40) % 120) / 120;      # 0 → 1 en ~2,4 s, décalés
+        s = Math.Int(20 + f * c_img.GetWidth());
+        c[i].SetImage(c_img.Scale(s, s));
+        c[i].SetX(W / 2 - s / 2); c[i].SetY(H / 2 - s / 2);
+        c[i].SetOpacity(1 - f);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 0.47, 0.75, 1.0));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

@@ -1,0 +1,27 @@
+# Anneau
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+W = Window.GetWidth(); H = Window.GetHeight();
+ring_img = Image("ring.png"); ring = Sprite(ring_img);
+ticks = 0;
+fun refresh() {
+    ticks++;
+    r = ring_img.Rotate(ticks * 0.12);
+    ring.SetImage(r);
+    ring.SetX(W / 2 - r.GetWidth() / 2); ring.SetY(H / 2 - r.GetHeight() / 2);
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 1, 1, 1));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

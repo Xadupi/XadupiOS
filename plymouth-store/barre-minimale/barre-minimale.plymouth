@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Barre minimale
+Description=Fine barre grise, rien d'autre
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/barre-minimale
+ScriptFile=/usr/share/plymouth/themes/barre-minimale/barre-minimale.script

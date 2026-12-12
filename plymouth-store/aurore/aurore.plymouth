@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Aurore
+Description=Dégradé violet → vert et trois points qui s'allument tour à tour
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/aurore
+ScriptFile=/usr/share/plymouth/themes/aurore/aurore.script

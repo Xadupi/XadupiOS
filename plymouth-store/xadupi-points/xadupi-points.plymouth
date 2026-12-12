@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Points
+Description=Logo cyan et trois points qui rebondissent
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-points
+ScriptFile=/usr/share/plymouth/themes/xadupi-points/xadupi-points.script

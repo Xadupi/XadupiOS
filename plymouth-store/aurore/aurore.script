@@ -1,0 +1,26 @@
+# Aurore
+W = Window.GetWidth(); H = Window.GetHeight();
+bg = Sprite(Image("bg.png").Scale(W, H)); bg.SetZ(-10);
+dot_img = Image("dot.png"); D = dot_img.GetWidth();
+for (i = 0; i < 3; i++) { dot[i] = Sprite(dot_img); dot[i].SetX(W / 2 + (i - 1) * D * 2.5 - D / 2); dot[i].SetY(H / 2); }
+ticks = 0;
+fun refresh() {
+    ticks++;
+    k = Math.Int(ticks / 20) % 3;
+    for (i = 0; i < 3; i++) { if (i == k) dot[i].SetOpacity(1); else dot[i].SetOpacity(0.3); }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Mot de passe (disque chiffré)
+prompt = Sprite();
+fun on_password(text, bullets) {
+    s = text + " ";
+    for (i = 0; i < bullets; i++) s = s + "•";
+    prompt.SetImage(Image.Text(s, 1, 1, 1));
+    prompt.SetX(W / 2 - prompt.GetImage().GetWidth() / 2);
+    prompt.SetY(H * 0.80);
+    prompt.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { prompt.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);

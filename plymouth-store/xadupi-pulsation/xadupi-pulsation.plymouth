@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=XadupiOS Pulsation
+Description=Logo ambre et halo qui respire
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/xadupi-pulsation
+ScriptFile=/usr/share/plymouth/themes/xadupi-pulsation/xadupi-pulsation.script
