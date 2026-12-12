@@ -161,7 +161,7 @@ TASKS_PIX = [("normal", 0, "dot:.9", H), ("hover", .16, 0, H), ("focus", .34, "l
 viewitem("XadupiPixel", 14, TASKS_PIX, 4, "tasks.svg", "normal-hint")
 for base, op in (("translucent", .62), ("solid", .97), ("", .92)):
     root = _px / base if base else _px
-    rounded_bg(root / "dialogs/background.svg", 24, op)
+    rounded_bg(root / "dialogs/background.svg", 16, op, marge=14)   # notifications : la croix reste dans l'arrondi
     rounded_bg(root / "widgets/panel-background.svg", 24, op, marge=8)
     rounded_bg(root / "widgets/tooltip.svg", 14, op)
     rounded_bg(root / "widgets/background.svg", 28, op * .8)
@@ -229,7 +229,7 @@ def tasks_inset(path, r, p, states, marge=4):
         g("bottom", r, R + S, M, R, f(f'<rect width="{M}" height="{r}" {fill}/>') + mk)
         out.append(f'<rect id="{name}-hint-stretch-borders" width="1" height="1" fill="none"/>')
         x0 += 2 * r + M + 20
-    for k, v in (("top", p + marge), ("bottom", p + marge), ("left", marge), ("right", marge)):
+    for k, v in (("top", p + 1), ("bottom", p + 1), ("left", 1), ("right", 1)):
         out.append(f'<rect id="normal-hint-{k}-margin" width="{v}" height="{v}" fill="none"/>')
     path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{x0}" height="{2 * R + S}">' + CSS
                     + "".join(out) + "</svg>\n")

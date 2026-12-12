@@ -33,7 +33,7 @@ PlasmoidItem {
                     text: modelData
                     color: index === 0 ? root.acc : root.acc2
                     font.family: "Roboto"; font.weight: Font.Medium
-                    font.pixelSize: Math.min(parent.height * 0.42, parent.width * 0.62)
+                    font.pixelSize: Math.min(parent.height * 0.38, parent.width * 0.6)
                     lineHeight: 0.85
                     verticalAlignment: Text.AlignVCenter
                     style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, root.dark ? 0.35 : 0.06)
@@ -41,7 +41,7 @@ PlasmoidItem {
             }
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.topMargin: Kirigami.Units.largeSpacing * 1.5   // la date ne colle pas aux minutes
                 radius: height / 2
                 implicitHeight: dateTxt.implicitHeight + Kirigami.Units.largeSpacing
                 implicitWidth: dateTxt.implicitWidth + Kirigami.Units.largeSpacing * 3

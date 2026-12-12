@@ -51,6 +51,7 @@ Rectangle {
                font.family: root.ui; font.pixelSize: root.s * 260; font.weight: Font.Normal }
         Text { text: Qt.formatTime(clk.now, "mm"); color: config.onsurface
                font.family: root.ui; font.pixelSize: root.s * 260; font.weight: Font.Light }
+        Item { width: 1; height: 140 * root.s }   // écart entre les minutes et la date
         Rectangle {
             width: dt.implicitWidth + 40 * root.s; height: 52 * root.s; radius: height / 2; color: config.container
             Text { id: dt; anchors.centerIn: parent; color: config.oncontainer; font.family: root.ui; font.pixelSize: 22 * root.s

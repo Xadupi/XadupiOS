@@ -928,9 +928,11 @@ Kirigami.ApplicationWindow {
             }
             readonly property string conf: "~/.config/xadupi/screensaver.conf"
             readonly property var styles: [
-                { k: "auto", t: "Automatique", d: "Suit le thème : Terminal avec un thème Terminal, Moderne avec un thème Moderne." },
+                { k: "auto", t: "Automatique", d: "Suit le thème : Terminal, Moderne ou Pixel selon le thème choisi." },
                 { k: "terminal", t: "Terminal", d: "Console de labo ambre : horloge, processus, journal, logo 3D." },
-                { k: "moderne", t: "Moderne", d: "Style macOS : photo Montagnes, grande heure, date." } ]
+                { k: "moderne", t: "Moderne", d: "Style macOS : photo Montagnes, grande heure, date." },
+                { k: "pixel", t: "Pixel", d: "Style Material : formes colorées qui dérivent, heure empilée en deux tons." },
+                { k: "off", t: "Désactivé", d: "Pas d'écran de veille : l'écran s'éteint seulement selon les réglages d'énergie." } ]
             readonly property string envf: "~/.config/plasma-workspace/env/xadupi-screensaver.sh"
             Component.onCompleted: {
                 app.run("sed -n 's/^XADUPI_SS_STYLE=\\([a-z]*\\).*/\\1/p' " + conf + " 2>/dev/null", o => ss = o || "auto")
@@ -1016,14 +1018,14 @@ Kirigami.ApplicationWindow {
                     title: "Essayer"
                     subtitle: "Une touche ou un mouvement de souris ferme l'écran de veille."
                     RowLayout {
-                        QQC2.Button { text: "Tester maintenant"; icon.name: "media-playback-start"; onClicked: app.run("setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
+                        QQC2.Button { text: "Tester maintenant"; icon.name: "media-playback-start"; enabled: ss !== "off"
+                                      onClicked: app.run("setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
                         QQC2.Button { text: "Démo « erreur »"; icon.name: "dialog-warning"; onClicked: app.run("XADUPI_SS_DEMO=erreur setsid xadupi-screensaver-launch >/dev/null 2>&1 &") }
                     }
                 }
                 Kirigami.InlineMessage {
                     Layout.fillWidth: true; visible: true; type: Kirigami.MessageType.Information
-                    text: "Pour le désactiver : Démarrage auto > « Écran de veille XadupiOS »."
-                    actions: [ Kirigami.Action { text: "Démarrage auto"; icon.name: "system-run"; onTriggered: app.openByName("Démarrage auto") } ]
+                    text: "Pour le désactiver, choisis « Désactivé » dans le style ci-dessus."
                 }
             }
         }

@@ -394,18 +394,18 @@ def tile(style, forme, cont, glyph, S):
     d = ImageDraw.Draw(out)
     if style == "moderne":
         m = Image.new("L", (S, S), 0)
-        ImageDraw.Draw(m).polygon(shape_path("Carre", S, S * 0.12), fill=255)
+        ImageDraw.Draw(m).polygon(shape_path("Carre", S, S * 0.05), fill=255)
         top, bot = mix(cont, (255, 255, 255), 0.18), mix(cont, (0, 0, 0), 0.22)
         grad = Image.new("RGBA", (1, S))
         for y in range(S):
             grad.putpixel((0, y), mix(top, bot, y / S) + (255,))
         out.paste(grad.resize((S, S)), (0, 0), m)
     elif style == "terminal":
-        pad = S * 0.12
+        pad = S * 0.06
         d.rounded_rectangle((pad, pad, S - pad, S - pad), radius=S * 0.08, fill=TERM_BG + (255,),
                             outline=glyph + (255,), width=max(2, round(S * 0.022)))
     else:
-        d.polygon(shape_path(forme, S, S * 0.1), fill=cont + (255,))
+        d.polygon(shape_path(forme, S, S * 0.04), fill=cont + (255,))
     return out
 
 
@@ -413,7 +413,7 @@ def symbol_icon(sym, style, forme, cont, glyph):
     from PIL import Image, ImageDraw, ImageFilter
     S = SIZE * 2
     out = tile(style, forme, cont, glyph, S)
-    font = ms_font(style, round(S * (0.42 if style != "terminal" else 0.42)))
+    font = ms_font(style, round(S * 0.46))
     if font is None:
         return None
     ch = ms_char(sym)
@@ -445,7 +445,7 @@ def symbolic_icon(path, style, forme, cont, glyph):
     with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as tf:
         tf.write(t2)
     try:
-        src = load(tf.name, round(S * 0.42))
+        src = load(tf.name, round(S * 0.46))
     finally:
         os.unlink(tf.name)
     if src is None or not src.getchannel("A").getbbox():
@@ -470,7 +470,7 @@ def logo_glyph(path, style, forme, cont, glyph):
     if not bb:
         return None
     m = m.crop(bb)
-    k = S * 0.52 / max(m.size)
+    k = S * 0.58 / max(m.size)
     m = m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS)
     out = tile(style, forme, cont, glyph, S)
     fg = Image.new("RGBA", m.size, ((255, 255, 255) if style == "moderne" else glyph) + (255,))
@@ -489,7 +489,7 @@ TERM_BG = (16, 16, 16)
 def themed(path, forme, cont, glyph, style="pixel"):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
-    inner = round(S * 0.48)
+    inner = round(S * 0.54)
     src = load(path, inner * 2)
     if src is None:
         return None
@@ -864,6 +864,13 @@ def style_of(scheme):
     return None
 
 
+def tasks_serrees():
+    """Liste des tâches serrée (icônes en pastille : l'espacement par défaut laisse de grands vides)."""
+    js2 = ("panels().forEach(function(p){p.widgets().forEach(function(w){if(/icontasks|taskmanager/.test(w.type))"
+           "{w.currentConfigGroup=['General'];w.writeConfig('iconSpacing',0);w.reloadConfig()}})})")
+    subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js2], capture_output=True)
+
+
 def apply_icons():
     """Thèmes Moderne et Terminal : toutes les icônes KDE dans le style du thème (couleur d'accent)."""
     scheme = kread("kdeglobals", "General", "ColorScheme")
@@ -886,6 +893,8 @@ def apply_icons():
     if kread("kdeglobals", "Icons", "Theme") == nom:
         subprocess.run(["/usr/lib/plasma-changeicons", "breeze"], capture_output=True)
     subprocess.run(["/usr/lib/plasma-changeicons", nom], capture_output=True)
+    if style == "moderne":
+        tasks_serrees()
     print(f"Style {style} : {n} icônes.")
     return 0
 
@@ -912,6 +921,7 @@ def apply():
     js = ("panels().forEach(function(p){p.widgets().forEach(function(w){if(/kickoff|kicker|xadupi\\.menu/.test(w.type))"
           "{w.currentConfigGroup=['General'];w.writeConfig('icon','xadupios-pixel');w.reloadConfig()}})})")
     subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js], capture_output=True)
+    tasks_serrees()
     print(f"Forme {forme} : {n} icônes et boutons de fenêtre.")
     return 0
 
