@@ -202,6 +202,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     xadupi-lockscreen --apply >/dev/null 2>&1 || true   # verrouillage « auto » : suit le thème
     # Les menus du bureau et de la barre (plasmashell) ne relisent Kvantum qu'au redémarrage
     if [ "$old" != "$s" ] && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
+        # plusieurs thèmes choisis à la suite : systemd bloquait Plasma (« start-limit-hit », bureau disparu)
+        systemctl --user reset-failed plasma-plasmashell 2>/dev/null || true
         systemctl --user restart plasma-plasmashell 2>/dev/null || true
         # la barre flottante (Moderne) / collée (Terminal) se perdait avec ce redémarrage : on la remet
         for _ in $(seq 30); do qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break; sleep 0.5; done

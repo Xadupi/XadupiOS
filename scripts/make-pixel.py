@@ -154,3 +154,4 @@ for coul, h in COULEURS.items():
         print("ok XadupiPixel" + n)
     wallpapers(coul, h - 232)
 print("ok fonds Pixel")
+import runpy as _r; _r.run_path(str(HERE / "kitty-clair.py"))

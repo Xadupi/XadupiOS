@@ -209,6 +209,28 @@ def build_buttons(scheme, forme):
     return "__aurorae__svg__XadupiPixelPerso"
 
 
+KLASSY = Path("/usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.klassy.so")
+
+
+def build_klassy(forme):
+    """Klassy (si installé) : coins de fenêtre tous arrondis ; boutons couleur d'accent, à la forme
+    choisie (Klassy ne sait faire que cercle et carré arrondi : fleur et goutte -> cercle)."""
+    src = Path("/usr/share/xadupi/klassy/klassyrc")
+    if not KLASSY.exists() or not src.exists():
+        return False
+    t = src.read_text()
+    shape = "ShapeSmallRoundedSquare" if forme == "Carre" else "ShapeSmallCircle"
+    rep = {"ButtonShape": shape, "ButtonBackgroundColorsActive": "Accent", "ButtonBackgroundColorsInactive": "Accent",
+           "ButtonBackgroundOpacityActive": "35", "ButtonBackgroundOpacityInactive": "18", "WindowCornerRadius": "18"}
+    for k, v in rep.items():
+        t = re.sub(rf"^{k}=.*$", f"{k}={v}", t, flags=re.M)
+    d = CONF / "klassy"; d.mkdir(parents=True, exist_ok=True)
+    (d / "klassyrc").write_text(t)
+    for k, v in (("library", "org.kde.klassy"), ("theme", "Klassy")):
+        subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", k, v])
+    return True
+
+
 def apply():
     scheme = kread("kdeglobals", "General", "ColorScheme")
     if not scheme.startswith("XadupiPixel"):
@@ -216,7 +238,9 @@ def apply():
     forme = forme_courante()
     cont, glyph, clair, scheme = colors()
     deco = build_buttons(scheme, forme)
-    if deco:
+    if build_klassy(forme):
+        subprocess.run(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"], capture_output=True)
+    elif deco:
         subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library", "org.kde.kwin.aurorae"])
         subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", deco])
         subprocess.run(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"], capture_output=True)

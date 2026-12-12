@@ -196,3 +196,4 @@ for n in ["Ambre", *VARIANTS]:
                 px[x, y] = light(px[x, y])
         im.save(p, quality=90)
 print("ok variantes claires")
+import runpy, pathlib; runpy.run_path(str(pathlib.Path(__file__).resolve().parent / "kitty-clair.py"))
