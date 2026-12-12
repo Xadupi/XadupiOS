@@ -198,7 +198,7 @@ def pill_bg(path, r, p, op, S=20, marge=8):
 
 for base, op in (("translucent", .62), ("solid", .97), ("", .92)):
     root = _px / base if base else _px
-    pill_bg(root / "widgets/panel-background.svg", 24, 6, op)
+    pill_bg(root / "widgets/panel-background.svg", 24, 3, op)
 
 
 def tasks_inset(path, r, p, states, marge=4):
@@ -229,13 +229,13 @@ def tasks_inset(path, r, p, states, marge=4):
         g("bottom", r, R + S, M, R, f(f'<rect width="{M}" height="{r}" {fill}/>') + mk)
         out.append(f'<rect id="{name}-hint-stretch-borders" width="1" height="1" fill="none"/>')
         x0 += 2 * r + M + 20
-    for k, v in (("top", p + 1), ("bottom", p + 1), ("left", 1), ("right", 1)):
+    for k, v in (("top", p + 1), ("bottom", p + 1), ("left", 0), ("right", 0)):
         out.append(f'<rect id="normal-hint-{k}-margin" width="{v}" height="{v}" fill="none"/>')
     path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{x0}" height="{2 * R + S}">' + CSS
                     + "".join(out) + "</svg>\n")
     print("ok", path.relative_to(D))
 
 
-tasks_inset(_px / "widgets/tasks.svg", 14, 6,
+tasks_inset(_px / "widgets/tasks.svg", 14, 3,
             [("normal", 0, "dot:.9", H), ("hover", .16, "", H), ("focus", .34, "line:1", H),
              ("minimized", 0, "line:.45", T), ("attention", .45, "", N), ("progress", .3, "", H)])

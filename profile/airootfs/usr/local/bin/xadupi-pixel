@@ -405,7 +405,7 @@ def tile(style, forme, cont, glyph, S):
         d.rounded_rectangle((pad, pad, S - pad, S - pad), radius=S * 0.08, fill=TERM_BG + (255,),
                             outline=glyph + (255,), width=max(2, round(S * 0.022)))
     else:
-        d.polygon(shape_path(forme, S, S * 0.04), fill=cont + (255,))
+        d.polygon(shape_path(forme, S, S * 0.005), fill=cont + (255,))
     return out
 
 

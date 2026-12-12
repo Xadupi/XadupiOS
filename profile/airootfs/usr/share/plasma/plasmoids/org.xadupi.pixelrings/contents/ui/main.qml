@@ -5,12 +5,24 @@ import QtQuick.Shapes
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.ksysguard.sensors as Sensors
 
 PlasmoidItem {
     id: root
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
+
+    // forme choisie ici = forme du thème Pixel (icônes, boutons, autres widgets) : xadupi-pixel --forme
+    Plasma5Support.DataSource { id: exe; engine: "executable"; onNewData: (src) => disconnectSource(src) }
+    Connections {
+        target: Plasmoid.configuration
+        function onFormeChanged() {
+            const f = Plasmoid.configuration.forme
+            if (/^(Cercle|Carre|Fleur|Goutte)$/.test(f))
+                exe.connectSource("[ \"$(cat ~/.config/xadupi/pixel-forme 2>/dev/null)\" = " + f + " ] || xadupi-pixel --forme " + f)
+        }
+    }
     readonly property color acc: Kirigami.Theme.highlightColor
     readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
 
@@ -61,18 +73,32 @@ PlasmoidItem {
                         id: sh
                         anchors.centerIn: parent; width: parent.s; height: parent.s
                         preferredRendererType: Shape.CurveRenderer
+                        readonly property string forme: Plasmoid.configuration.forme || "Cercle"
+                        // contour de la forme (rayon 0.42), en partant du haut, sens horaire ; frac = part tracée
+                        function contour(frac) {
+                            const c = width / 2, r = width * 0.42, n = 240, pts = []
+                            const fin = Math.max(1, Math.round(n * frac))
+                            for (let i = 0; i <= fin; i++) {
+                                const a = -Math.PI / 2 + 2 * Math.PI * i / n
+                                let rr = r
+                                if (forme === "Fleur") rr = r * (0.9 + 0.1 * Math.cos(8 * (a + Math.PI / 2)))
+                                else if (forme === "Carre" || (forme === "Goutte" && a >= 0 && a <= Math.PI / 2)) {
+                                    const k = forme === "Carre" ? 4.2 : 6
+                                    rr = r / Math.pow(Math.pow(Math.abs(Math.cos(a)), k) + Math.pow(Math.abs(Math.sin(a)), k), 1 / k)
+                                }
+                                pts.push(Qt.point(c + rr * Math.cos(a), c + rr * Math.sin(a)))
+                            }
+                            return pts
+                        }
                         ShapePath {
                             strokeColor: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, 0.22); strokeWidth: sh.width * 0.1
-                            fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                            PathAngleArc { centerX: sh.width / 2; centerY: sh.height / 2
-                                radiusX: sh.width * 0.42; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
+                            fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                            PathPolyline { path: sh.width > 0 ? sh.contour(1) : [] }
                         }
                         ShapePath {
                             strokeColor: root.acc; strokeWidth: sh.width * 0.1
-                            fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                            PathAngleArc { centerX: sh.width / 2; centerY: sh.height / 2
-                                radiusX: sh.width * 0.42; radiusY: radiusX; startAngle: -90
-                                sweepAngle: 360 * Math.max(0.01, sh.parent.p) }
+                            fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                            PathPolyline { path: sh.width > 0 ? sh.contour(Math.max(0.01, sh.parent.p)) : [] }
                         }
                     }
                     Column {
