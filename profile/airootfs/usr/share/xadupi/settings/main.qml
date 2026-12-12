@@ -524,63 +524,49 @@ Kirigami.ApplicationWindow {
                     icon: "preferences-desktop-color"; title: "Thème"
                     subtitle: "Couleurs, fenêtres, boutons, applis GTK, terminaux et Konsole. Les applis déjà ouvertes changent de style quand on les relance."
                 }
+                // un thème = une section ; ses versions claire et sombre ensemble (choix Sombre / Clair)
                 Repeater {
                     model: [
-                        { t: "Terminal", d: "Console de labo : fond noir, liserés lumineux, police à chasse fixe. Choisis la couleur des accents.",
-                          items: [ { n: "Ambre", l: "Ambre" }, { n: "Phosphore", l: "Vert phosphore" }, { n: "Glace", l: "Cyan glacé" },
-                                   { n: "Cobalt", l: "Bleu cobalt" }, { n: "Neon", l: "Magenta néon" }, { n: "Alerte", l: "Rouge alerte" },
-                                   { n: "Mono", l: "Gris" } ] },
-                        { t: "Terminal clair", d: "Le même style console sur fond clair, avec son fond d'écran assorti.",
-                          items: [ { n: "AmbreClair", l: "Ambre" }, { n: "PhosphoreClair", l: "Vert phosphore" }, { n: "GlaceClair", l: "Cyan glacé" },
-                                   { n: "CobaltClair", l: "Bleu cobalt" }, { n: "NeonClair", l: "Magenta néon" }, { n: "AlerteClair", l: "Rouge alerte" },
-                                   { n: "MonoClair", l: "Gris" } ] },
-                        { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (plus bas).",
-                          items: [ { n: "PixelBleuClair", l: "Bleu clair" }, { n: "PixelBleuSombre", l: "Bleu sombre" }, { n: "PixelVertClair", l: "Vert clair" }, { n: "PixelVertSombre", l: "Vert sombre" }, { n: "PixelRoseClair", l: "Rose clair" }, { n: "PixelRoseSombre", l: "Rose sombre" }, { n: "PixelSableClair", l: "Sable clair" }, { n: "PixelSableSombre", l: "Sable sombre" }, { n: "PixelVioletClair", l: "Violet clair" }, { n: "PixelVioletSombre", l: "Violet sombre" } ] },
+                        { t: "Terminal", d: "Console de labo : liserés lumineux, police à chasse fixe, fond noir ou clair. Choisis la couleur des accents.",
+                          items: [ { s: "Ambre", c: "AmbreClair", l: "Ambre" }, { s: "Phosphore", c: "PhosphoreClair", l: "Vert phosphore" },
+                                   { s: "Glace", c: "GlaceClair", l: "Cyan glacé" }, { s: "Cobalt", c: "CobaltClair", l: "Bleu cobalt" },
+                                   { s: "Neon", c: "NeonClair", l: "Magenta néon" }, { s: "Alerte", c: "AlerteClair", l: "Rouge alerte" },
+                                   { s: "Mono", c: "MonoClair", l: "Gris" } ] },
+                        { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (page Icônes).",
+                          items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].map(c => ({ s: "Pixel" + c + "Sombre", c: "Pixel" + c + "Clair", l: c })) },
                         { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
-                          items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
+                          items: [ { s: "ModerneSombre", c: "ModerneClair", l: "Moderne" } ] }
                     ]
                     delegate: Section {
+                        id: fam
                         readonly property var grp: modelData
+                        readonly property bool actif: grp.items.some(x => x.s === cur || x.c === cur)
+                        property bool clair: actif && cur.endsWith("Clair")
+                        onActifChanged: if (actif) clair = cur.endsWith("Clair")
                         title: grp.t; subtitle: grp.d
+                        function appliquer(it) {
+                            const n = clair ? it.c : it.s
+                            cur = n
+                            app.run("xadupi-theme " + n, (o, code, err) => app.toast(code === 0
+                                ? "Thème " + grp.t + " " + (grp.items.length > 1 ? it.l.toLowerCase() + " " : "") + (clair ? "clair" : "sombre") + " appliqué. Relance les applis pour leurs widgets."
+                                : "Échec : " + (err || o)))
+                        }
+                        RowLayout {
+                            QQC2.ButtonGroup { id: mode }
+                            QQC2.Button { text: "Sombre"; icon.name: "weather-clear-night"; checkable: true; checked: !fam.clair; QQC2.ButtonGroup.group: mode
+                                onClicked: { fam.clair = false; const it = fam.grp.items.find(x => x.c === cur); if (it) fam.appliquer(it) } }
+                            QQC2.Button { text: "Clair"; icon.name: "weather-clear"; checkable: true; checked: fam.clair; QQC2.ButtonGroup.group: mode
+                                onClicked: { fam.clair = true; const it = fam.grp.items.find(x => x.s === cur); if (it) fam.appliquer(it) } }
+                        }
                         CardGrid {
                             Repeater {
-                                model: grp.items
+                                model: fam.grp.items
                                 delegate: ChoiceCard {
                                     title: modelData.l
-                                    image: Qt.resolvedUrl("themes/" + modelData.n + ".png")
+                                    image: Qt.resolvedUrl("themes/" + (fam.clair ? modelData.c : modelData.s) + ".png")
                                     ratio: 300 / 480
-                                    selected: cur === modelData.n
-                                    onClicked: {
-                                        cur = modelData.n
-                                        app.run("xadupi-theme " + modelData.n,
-                                                (o, code, err) => app.toast(code === 0 ? "Thème " + grp.t + " " + modelData.l.toLowerCase() + " appliqué. Relance les applis pour leurs widgets."
-                                                                                       : "Échec : " + (err || o)))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Section {
-                    id: formeSec
-                    title: "Forme (thème Pixel)"
-                    subtitle: "Forme des pastilles d'icônes et des boutons de fenêtre. Les icônes sont refaites dans la couleur du thème (quelques secondes)."
-                    visible: cur.startsWith("Pixel")
-                    property string forme: "Cercle"
-                    Component.onCompleted: app.run("cat ~/.config/xadupi/pixel-forme 2>/dev/null", o => forme = o.trim() || "Cercle")
-                    CardGrid {
-                        minCard: Kirigami.Units.gridUnit * 7
-                        Repeater {
-                            model: [ { k: "Cercle", l: "Cercle" }, { k: "Carre", l: "Carré arrondi" }, { k: "Fleur", l: "Fleur" }, { k: "Goutte", l: "Goutte" } ]
-                            delegate: ChoiceCard {
-                                title: modelData.l
-                                image: Qt.resolvedUrl("art/forme-" + modelData.k + ".png")
-                                ratio: 1
-                                selected: formeSec.forme === modelData.k
-                                onClicked: {
-                                    formeSec.forme = modelData.k
-                                    app.toast("Création des icônes " + modelData.l.toLowerCase() + "…")
-                                    app.run("xadupi-pixel --forme " + modelData.k, (o, code, err) => app.toast(code === 0 ? o.trim() : "Échec : " + (err || o)))
+                                    selected: cur === modelData.s || cur === modelData.c
+                                    onClicked: fam.appliquer(modelData)
                                 }
                             }
                         }
@@ -726,6 +712,30 @@ Kirigami.ApplicationWindow {
                 RowLayout {
                     QQC2.Button { text: "Installer un pack (archive)…"; icon.name: "list-add"; onClicked: ip.installPack() }
                     QQC2.Button { text: "Trouver des icônes en ligne"; icon.name: "internet-web-browser"; onClicked: Qt.openUrlExternally("https://www.pling.com/browse?cat=132&ord=rating") }
+                }
+                Section {
+                    id: formeSec
+                    title: "Forme des icônes (thème Pixel)"
+                    subtitle: "Forme des pastilles d'icônes, des boutons de fenêtre et des widgets Pixel. Les icônes sont refaites dans la couleur du thème (quelques secondes)."
+                    property string forme: "Cercle"
+                    Component.onCompleted: app.run("cat ~/.config/xadupi/pixel-forme 2>/dev/null", o => forme = o.trim() || "Cercle")
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 7
+                        Repeater {
+                            model: [ { k: "Cercle", l: "Cercle" }, { k: "Carre", l: "Carré arrondi" }, { k: "Fleur", l: "Fleur" }, { k: "Goutte", l: "Goutte" } ]
+                            delegate: ChoiceCard {
+                                title: modelData.l
+                                image: Qt.resolvedUrl("art/forme-" + modelData.k + ".png")
+                                ratio: 1
+                                selected: formeSec.forme === modelData.k
+                                onClicked: {
+                                    formeSec.forme = modelData.k
+                                    app.toast("Création des icônes " + modelData.l.toLowerCase() + "…")
+                                    app.run("xadupi-pixel --forme " + modelData.k, (o, code, err) => app.toast(code === 0 ? o.trim() : "Échec : " + (err || o)))
+                                }
+                            }
+                        }
+                    }
                 }
                 CardGrid {
                     minCard: Kirigami.Units.gridUnit * 13
