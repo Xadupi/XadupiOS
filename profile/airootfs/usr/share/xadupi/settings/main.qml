@@ -26,7 +26,7 @@ Kirigami.ApplicationWindow {
     // ce dossier (N.req → N.out / N.err / N.rc). Le moteur « executable » de Plasma
     // ne fonctionne pas hors de plasmashell.
     readonly property var _args: Qt.application.arguments
-    readonly property var cats: ["Personnalisation", "Réseau", "Appareils", "Comptes et sécurité", "Système"]
+    readonly property var cats: ["Personnalisation", "Fenêtres et bureau", "Réseau", "Écrans et son", "Périphériques", "Accessibilité", "Applications", "Comptes et sécurité", "Système"]
     readonly property string bridge: _args[_args.length - 1]
     readonly property string startPage: _args[_args.length - 2]
     property var _pending: ({})
@@ -70,47 +70,89 @@ Kirigami.ApplicationWindow {
         const n = String(s).replace("XadupiTerminal", "").replace(/^Xadupi/, "") || "Ambre"
         return m[n] || n
     }
-    readonly property var catIcons: ({ "Personnalisation": "preferences-desktop-theme", "Réseau": "preferences-system-network",
-                                       "Appareils": "computer", "Comptes et sécurité": "security-high", "Système": "preferences-system" })
+    readonly property var catIcons: ({ "Personnalisation": "preferences-desktop-theme", "Fenêtres et bureau": "preferences-system-windows",
+        "Réseau": "preferences-system-network", "Écrans et son": "preferences-desktop-display", "Périphériques": "input-keyboard",
+        "Accessibilité": "preferences-desktop-accessibility", "Applications": "applications-other",
+        "Comptes et sécurité": "security-high", "Système": "preferences-system" })
 
     // ---------- navigation ----------
     // Entrées du menu, groupées par catégorie (comme Configuration du système).
     // page = page de l'appli ; kcm = module KDE chargé DANS l'appli (objet Kcm, C++) ;
     // cmd = autre application (seulement Discover)
     readonly property var pages: [
-        { cat: "", sub: "", name: "Accueil",          icon: "go-home",                         page: homePage },
-        { cat: "Personnalisation", sub: "Style", name: "Thème",            icon: "preferences-desktop-color",       page: themePage },
-        { cat: "Personnalisation", sub: "Style", name: "Flou",             icon: "preferences-desktop-effects",     page: blurPage },
-        { cat: "Personnalisation", sub: "Style", name: "Icônes",           icon: "preferences-desktop-icons",       page: iconsPage },
-        { cat: "Personnalisation", sub: "Style", name: "Effets du bureau", icon: "preferences-desktop-effects",     kcm: "kcm_kwin_effects" },
-        { cat: "Personnalisation", sub: "Bureau", name: "Fond d'écran",     icon: "preferences-desktop-wallpaper",   page: wallPage },
-        { cat: "Personnalisation", sub: "Bureau", name: "Bureau",           icon: "preferences-desktop-plasma",      page: deskPage },
-        { cat: "Personnalisation", sub: "Bureau", name: "Écran de veille",  icon: "preferences-desktop-screensaver", page: ssPage },
-        { cat: "Personnalisation", sub: "Démarrage", name: "Écran de démarrage", icon: "preferences-desktop-splash", page: plymouthPage },
-        { cat: "Réseau", sub: "Internet", name: "Connexions",       icon: "preferences-system-network",      kcm: "kcm_networkmanagement" },
-        { cat: "Réseau", sub: "Internet", name: "4G / WWAN",        icon: "network-mobile",                  page: wwanPage },
-        { cat: "Réseau", sub: "Internet", name: "WireGuard",        icon: "network-vpn",                     page: wgPage },
-        { cat: "Réseau", sub: "Sans fil", name: "Bluetooth",        icon: "preferences-system-bluetooth",    kcm: "kcm_bluetooth" },
-        { cat: "Appareils", sub: "Affichage et son", name: "Écrans",           icon: "preferences-desktop-display",     kcm: "kcm_kscreen" },
-        { cat: "Appareils", sub: "Affichage et son", name: "Son",              icon: "preferences-desktop-sound",       kcm: "kcm_pulseaudio" },
-        { cat: "Appareils", sub: "Saisie", name: "Clavier",          icon: "preferences-desktop-keyboard",    kcm: "kcm_keyboard" },
-        { cat: "Appareils", sub: "Saisie", name: "Souris",           icon: "preferences-desktop-mouse",       kcm: "kcm_mouse" },
-        { cat: "Appareils", sub: "Saisie", name: "Pavé tactile",     icon: "input-touchpad",                  kcm: "kcm_touchpad" },
-        { cat: "Appareils", sub: "Alimentation et impression", name: "Énergie",          icon: "preferences-system-power-management", kcm: "kcm_powerdevilprofilesconfig" },
-        { cat: "Appareils", sub: "Alimentation et impression", name: "Imprimantes",      icon: "printer",                         kcm: "kcm_printer_manager" },
-        { cat: "Comptes et sécurité", sub: "Comptes", name: "Comptes",          icon: "system-users",                    page: usersPage },
+        { cat: "", sub: "", name: "Accueil",         icon: "go-home",                        page: homePage },
+        { cat: "Personnalisation", sub: "Style", name: "Thème",           icon: "preferences-desktop-color",      page: themePage },
+        { cat: "Personnalisation", sub: "Style", name: "Flou",            icon: "preferences-desktop-effects",    page: blurPage },
+        { cat: "Personnalisation", sub: "Style", name: "Icônes",          icon: "preferences-desktop-icons",      page: iconsPage },
+        { cat: "Personnalisation", sub: "Style", name: "Couleurs", icon: "preferences-desktop-color", kcm: "kcm_colors" },
+        { cat: "Personnalisation", sub: "Style", name: "Polices", icon: "preferences-desktop-font", kcm: "kcm_fonts" },
+        { cat: "Personnalisation", sub: "Style", name: "Curseur", icon: "preferences-desktop-cursors", kcm: "kcm_cursortheme" },
+        { cat: "Personnalisation", sub: "Bureau", name: "Fond d'écran",    icon: "preferences-desktop-wallpaper",  page: wallPage },
+        { cat: "Personnalisation", sub: "Bureau", name: "Bureau",          icon: "preferences-desktop-plasma",     page: deskPage },
+        { cat: "Personnalisation", sub: "Bureau", name: "Écran de veille", icon: "preferences-desktop-screensaver", page: ssPage },
+        { cat: "Personnalisation", sub: "Démarrage et sons", name: "Écran de démarrage", icon: "preferences-desktop-splash", page: plymouthPage },
+        { cat: "Personnalisation", sub: "Démarrage et sons", name: "Sons du système", icon: "preferences-desktop-sound", kcm: "kcm_soundtheme" },
+        { cat: "Fenêtres et bureau", sub: "Fenêtres", name: "Comportement des fenêtres", icon: "preferences-system-windows-actions", kcm: "kcm_kwinoptions" },
+        { cat: "Fenêtres et bureau", sub: "Fenêtres", name: "Règles des fenêtres", icon: "preferences-system-windows-actions", kcm: "kcm_kwinrules" },
+        { cat: "Fenêtres et bureau", sub: "Fenêtres", name: "Changement de fenêtre", icon: "preferences-system-tabbox", kcm: "kcm_kwintabbox" },
+        { cat: "Fenêtres et bureau", sub: "Espace de travail", name: "Bureaux virtuels", icon: "preferences-desktop-virtual", kcm: "kcm_kwin_virtualdesktops" },
+        { cat: "Fenêtres et bureau", sub: "Espace de travail", name: "Activités", icon: "preferences-activities", kcm: "kcm_activities" },
+        { cat: "Fenêtres et bureau", sub: "Espace de travail", name: "Bords de l'écran", icon: "preferences-desktop-screen-edges", kcm: "kcm_kwinscreenedges" },
+        { cat: "Fenêtres et bureau", sub: "Espace de travail", name: "Comportement général", icon: "preferences-desktop", kcm: "kcm_workspace" },
+        { cat: "Fenêtres et bureau", sub: "Effets", name: "Effets du bureau", icon: "preferences-desktop-effects",    kcm: "kcm_kwin_effects" },
+        { cat: "Fenêtres et bureau", sub: "Effets", name: "Animations", icon: "preferences-desktop-animations", kcm: "kcm_animations" },
+        { cat: "Fenêtres et bureau", sub: "Effets", name: "Scripts KWin", icon: "preferences-system-windows-script-test", kcm: "kcm_kwin_scripts" },
+        { cat: "Réseau", sub: "Internet", name: "Connexions",      icon: "preferences-system-network",     kcm: "kcm_networkmanagement" },
+        { cat: "Réseau", sub: "Internet", name: "4G / WWAN",       icon: "network-mobile",                 page: wwanPage },
+        { cat: "Réseau", sub: "Internet", name: "Point d'accès", icon: "network-wireless-hotspot", kcm: "kcm_mobile_hotspot" },
+        { cat: "Réseau", sub: "Sécurité et accès", name: "WireGuard",       icon: "network-vpn",                    page: wgPage },
+        { cat: "Réseau", sub: "Sécurité et accès", name: "Proxy", icon: "preferences-system-network-proxy", kcm: "kcm_proxy" },
+        { cat: "Réseau", sub: "Sécurité et accès", name: "Bureau à distance", icon: "krfb", kcm: "kcm_krdpserver" },
+        { cat: "Réseau", sub: "Sans fil", name: "Bluetooth",       icon: "preferences-system-bluetooth",   kcm: "kcm_bluetooth" },
+        { cat: "Écrans et son", sub: "Affichage", name: "Écrans",          icon: "preferences-desktop-display",    kcm: "kcm_kscreen" },
+        { cat: "Écrans et son", sub: "Affichage", name: "Éclairage nocturne", icon: "redshift-status-on", kcm: "kcm_nightlight" },
+        { cat: "Écrans et son", sub: "Audio", name: "Son",             icon: "preferences-desktop-sound",      kcm: "kcm_pulseaudio" },
+        { cat: "Périphériques", sub: "Saisie", name: "Clavier",         icon: "preferences-desktop-keyboard",   kcm: "kcm_keyboard" },
+        { cat: "Périphériques", sub: "Saisie", name: "Souris",          icon: "preferences-desktop-mouse",      kcm: "kcm_mouse" },
+        { cat: "Périphériques", sub: "Saisie", name: "Pavé tactile",    icon: "input-touchpad",                 kcm: "kcm_touchpad" },
+        { cat: "Périphériques", sub: "Saisie", name: "Écran tactile", icon: "input-touchscreen", kcm: "kcm_touchscreen" },
+        { cat: "Périphériques", sub: "Saisie", name: "Tablette graphique", icon: "input-tablet", kcm: "kcm_tablet" },
+        { cat: "Périphériques", sub: "Saisie", name: "Manettes", icon: "input-gamepad", kcm: "kcm_gamecontroller" },
+        { cat: "Périphériques", sub: "Branchements", name: "Imprimantes",     icon: "printer",                        kcm: "kcm_printer_manager" },
+        { cat: "Périphériques", sub: "Branchements", name: "Supports amovibles", icon: "drive-removable-media", kcm: "kcm_device_automounter" },
+        { cat: "Périphériques", sub: "Branchements", name: "Actions des périphériques", icon: "device-notifier", kcm: "kcm_solid_actions" },
+        { cat: "Périphériques", sub: "Branchements", name: "Thunderbolt", icon: "preferences-desktop-thunderbolt", kcm: "kcm_bolt" },
+        { cat: "Périphériques", sub: "Alimentation", name: "Énergie",         icon: "preferences-system-power-management", kcm: "kcm_powerdevilprofilesconfig" },
+        { cat: "Accessibilité", sub: "Aides", name: "Accessibilité", icon: "preferences-desktop-accessibility", kcm: "kcm_access" },
+        { cat: "Accessibilité", sub: "Aides", name: "Clavier virtuel", icon: "input-keyboard-virtual", kcm: "kcm_virtualkeyboard" },
+        { cat: "Applications", sub: "Choix", name: "Applis par défaut", icon: "preferences-desktop-default-applications", kcm: "kcm_componentchooser" },
+        { cat: "Applications", sub: "Choix", name: "Associations de fichiers", icon: "preferences-desktop-filetype-association", kcm: "kcm_filetypes" },
+        { cat: "Applications", sub: "Choix", name: "Autorisations des applis", icon: "preferences-security", kcm: "kcm_app-permissions" },
+        { cat: "Applications", sub: "Démarrage", name: "Démarrage auto",  icon: "system-run",                     kcm: "kcm_autostart" },
+        { cat: "Applications", sub: "Démarrage", name: "Services d'arrière-plan", icon: "preferences-system-session-services", kcm: "kcm_kded" },
+        { cat: "Applications", sub: "Démarrage", name: "Session", icon: "system-log-out", kcm: "kcm_smserver" },
+        { cat: "Applications", sub: "Recherche et fichiers", name: "Recherche de fichiers", icon: "baloo", kcm: "kcm_baloofile" },
+        { cat: "Applications", sub: "Recherche et fichiers", name: "Recherche du menu", icon: "preferences-desktop-search", kcm: "kcm_plasmasearch" },
+        { cat: "Applications", sub: "Recherche et fichiers", name: "Fichiers récents", icon: "document-open-recent", kcm: "kcm_recentFiles" },
+        { cat: "Applications", sub: "Recherche et fichiers", name: "Dossiers personnels", icon: "folder-home", kcm: "kcm_desktoppaths" },
+        { cat: "Applications", sub: "Recherche et fichiers", name: "Correcteur orthographique", icon: "tools-check-spelling", kcm: "kcm_spellchecking" },
+        { cat: "Comptes et sécurité", sub: "Comptes", name: "Comptes",         icon: "system-users",                   page: usersPage },
+        { cat: "Comptes et sécurité", sub: "Comptes", name: "Comptes en ligne", icon: "applications-internet", kcm: "kcm_kaccounts" },
         { cat: "Comptes et sécurité", sub: "Connexion", name: "Authentification", icon: "preferences-desktop-user-password", page: authPage },
-        { cat: "Comptes et sécurité", sub: "Connexion", name: "Empreintes (KDE)", icon: "fingerprint",                     kcm: "kcm_users" },
-        { cat: "Système", sub: "Maintenance", name: "Mises à jour",     icon: "system-software-update",          page: updPage },
-        { cat: "Système", sub: "Maintenance", name: "Snapshots",        icon: "document-save-all",               page: snapPage },
-        { cat: "Système", sub: "Préférences", name: "Date et heure",    icon: "preferences-system-time",         kcm: "kcm_clock" },
-        { cat: "Système", sub: "Préférences", name: "Langue et région", icon: "preferences-desktop-locale",      kcm: "kcm_regionandlang" },
-        { cat: "Système", sub: "Préférences", name: "Notifications",    icon: "preferences-desktop-notification", kcm: "kcm_notifications" },
-        { cat: "Système", sub: "Préférences", name: "Applis par défaut", icon: "preferences-desktop-default-applications", kcm: "kcm_componentchooser" },
-        { cat: "Système", sub: "Préférences", name: "Démarrage auto",   icon: "system-run",                      kcm: "kcm_autostart" },
-        { cat: "Système", sub: "Préférences", name: "Raccourcis",       icon: "preferences-desktop-keyboard-shortcut", kcm: "kcm_keys" },
-        { cat: "Système", sub: "Plus", name: "Tous les réglages", icon: "systemsettings",               page: allPage },
-        { cat: "Système", sub: "Plus", name: "À propos",         icon: "help-about",                      page: aboutPage }
+        { cat: "Comptes et sécurité", sub: "Connexion", name: "Empreintes (KDE)", icon: "fingerprint",                    kcm: "kcm_users" },
+        { cat: "Comptes et sécurité", sub: "Connexion", name: "Verrouillage de l'écran", icon: "preferences-desktop-user-password", kcm: "kcm_screenlocker" },
+        { cat: "Comptes et sécurité", sub: "Protection", name: "Pare-feu", icon: "security-high", kcm: "kcm_firewall" },
+        { cat: "Comptes et sécurité", sub: "Protection", name: "Portefeuille KDE", icon: "kwalletmanager", kcm: "kcm_kwallet" },
+        { cat: "Comptes et sécurité", sub: "Protection", name: "Retours d'utilisation", icon: "preferences-desktop-feedback", kcm: "kcm_feedback" },
+        { cat: "Système", sub: "Maintenance", name: "Mises à jour",    icon: "system-software-update",         page: updPage },
+        { cat: "Système", sub: "Maintenance", name: "Snapshots",       icon: "document-save-all",              page: snapPage },
+        { cat: "Système", sub: "Maintenance", name: "Sauvegardes", icon: "kup", kcm: "kcm_kup" },
+        { cat: "Système", sub: "Préférences", name: "Date et heure",   icon: "preferences-system-time",        kcm: "kcm_clock" },
+        { cat: "Système", sub: "Préférences", name: "Langue et région", icon: "preferences-desktop-locale",     kcm: "kcm_regionandlang" },
+        { cat: "Système", sub: "Préférences", name: "Notifications",   icon: "preferences-desktop-notification", kcm: "kcm_notifications" },
+        { cat: "Système", sub: "Préférences", name: "Raccourcis",      icon: "preferences-desktop-keyboard-shortcut", kcm: "kcm_keys" },
+        { cat: "Système", sub: "Plus", name: "Tous les réglages", icon: "systemsettings",              page: allPage },
+        { cat: "Système", sub: "Plus", name: "À propos",        icon: "help-about",                     page: aboutPage }
     ]
     // stack = true : ouvert depuis une page de catégorie -> empilé (bouton retour vers la catégorie)
     function openEntry(i, stack) {
@@ -170,11 +212,15 @@ Kirigami.ApplicationWindow {
     }
     property int current: 0
     readonly property var catDesc: ({
-        "Personnalisation": "Thème, flou, icônes, fond d'écran, widgets, écran de veille et écrans de démarrage.",
-        "Réseau": "Wi-Fi et câble, 4G, VPN WireGuard et Bluetooth.",
-        "Appareils": "Écrans, son, clavier, souris, pavé tactile, énergie et imprimantes.",
-        "Comptes et sécurité": "Comptes de l'ordinateur, visage, empreintes et mot de passe.",
-        "Système": "Mises à jour, snapshots, date, langue, notifications, applis par défaut et raccourcis." })
+        "Personnalisation": "Thème, flou, icônes, couleurs, polices, curseur, fond d'écran, widgets, écran de veille, démarrage et sons.",
+        "Fenêtres et bureau": "Comportement des fenêtres, bureaux virtuels, activités, bords de l'écran, effets et animations.",
+        "Réseau": "Wi-Fi et câble, 4G, point d'accès, VPN WireGuard, proxy, bureau à distance et Bluetooth.",
+        "Écrans et son": "Écrans, éclairage nocturne et son.",
+        "Périphériques": "Clavier, souris, pavé tactile, tablette, manettes, imprimantes, clés USB et énergie.",
+        "Accessibilité": "Aides visuelles, sonores et de saisie, clavier virtuel.",
+        "Applications": "Applis par défaut, types de fichiers, autorisations, démarrage auto, recherche et dossiers.",
+        "Comptes et sécurité": "Comptes, visage, empreintes, verrouillage, pare-feu et mots de passe enregistrés.",
+        "Système": "Mises à jour, snapshots, sauvegardes, date, langue, notifications et raccourcis." })
     function catSubs(c) { const r = []; pages.forEach(p => { if (p.cat === c && p.sub && r.indexOf(p.sub) < 0) r.push(p.sub) }); return r }
 
     globalDrawer: Kirigami.GlobalDrawer {
@@ -235,8 +281,9 @@ Kirigami.ApplicationWindow {
         run("cat ~/.config/xadupi/blur 2>/dev/null", o => opacityBg = (o === "fort") ? 0.5 : 0.72)
         const i = startPage ? pages.findIndex(p => p.name.toLowerCase().startsWith(startPage.toLowerCase())) : -1
         const c = startPage ? cats.find(x => x.toLowerCase().startsWith(startPage.toLowerCase())) : undefined
-        if (c) openCat(c)
-        else if (startPage.startsWith("kcm_")) openKcm(startPage)
+        if (startPage.startsWith("kcm_")) openKcm(startPage)
+        else if (i > 0 && (!c || pages[i].name.toLowerCase() === startPage.toLowerCase() || c.toLowerCase() !== startPage.toLowerCase())) openEntry(i)
+        else if (c) openCat(c)
         else if (i > 0) openEntry(i)
         else currentCat = ""
     }
