@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Thème XadupiOS complet : couleurs, décoration, widgets Kvantum, terminaux.
 #   xadupi-theme [Ambre|Phosphore|Glace|Cobalt|Neon|Alerte|Mono|ModerneClair|ModerneSombre]
+#                (+ <Couleur>Clair pour les thèmes Terminal clairs, ex. AmbreClair)
 #                (sans argument : fenêtre de choix). Moderne = style macOS : coins arrondis,
 #                boutons de fenêtre ronds (à droite), police Inter.
 #   xadupi-theme --sync     aligne Kvantum/terminaux sur le jeu de couleurs KDE actuel
 #                           (lancé automatiquement quand on choisit un thème global XadupiOS)
 #   xadupi-theme --watch    surveille les changements (service de session)
 #   xadupi-theme --icons    choix du pack d'icônes
-T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono ModerneClair ModerneSombre)
+T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono ModerneClair ModerneSombre
+   AmbreClair PhosphoreClair GlaceClair CobaltClair NeonClair AlerteClair MonoClair)
 # Nom des fichiers de thème (schéma, Kvantum, Aurorae) et du schéma Konsole d'une variante
 sname() { case "$1" in Ambre) echo XadupiTerminal;; Moderne*) echo "Xadupi$1";; *) echo "XadupiTerminal$1";; esac; }
 kname() { case "$1" in Ambre) echo XadupiAmber;; Moderne*) echo "Xadupi$1";; *) echo "XadupiAmber$1";; esac; }
@@ -137,7 +139,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         panel_float 0
         [ -s "$HOME/.config/xadupi/ksplash" ] || case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
-        if grep -rqsE 'XadupiModerne|XadupiMontagnes' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
+        # Fond assorti : si le fond actuel est un fond XadupiOS (Moderne ou d'une couleur Terminal), on suit le thème
+        if grep -qsE 'XadupiModerne|XadupiMontagnes|wallpapers/XadupiOS(-(Phosphore|Glace|Cobalt|Neon|Alerte|Mono|AmbreClair|[A-Za-z]+Clair))?/?$' \
+                "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
             local w=XadupiOS; [ "$n" = Ambre ] || w="XadupiOS-$n"
             plasma-apply-wallpaperimage "/usr/share/wallpapers/$w" >/dev/null 2>&1 || true
         fi
@@ -231,7 +235,9 @@ if [ -z "$n" ]; then
   n=$(kdialog --title "Thème XadupiOS" --radiolist "Couleur du thème :" \
       Ambre "Ambre (origine)" on Phosphore "Vert phosphore" off Glace "Cyan glacé" off \
       Cobalt "Bleu cobalt" off Neon "Magenta néon" off Alerte "Rouge alerte" off \
-      Mono "Gris monochrome" off ModerneClair "Moderne clair (style macOS)" off \
+      Mono "Gris monochrome" off AmbreClair "Ambre clair" off PhosphoreClair "Vert phosphore clair" off \
+      GlaceClair "Cyan glacé clair" off CobaltClair "Bleu cobalt clair" off NeonClair "Magenta néon clair" off \
+      AlerteClair "Rouge alerte clair" off MonoClair "Gris clair" off ModerneClair "Moderne clair (style macOS)" off \
       ModerneSombre "Moderne sombre (style macOS)" off) || exit 0
 fi
 [[ " ${T[*]} " == *" $n "* ]] || { echo "Thèmes : ${T[*]}"; exit 1; }

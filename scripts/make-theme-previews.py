@@ -14,6 +14,8 @@ OUT = R / "xadupi/settings/themes"
 THEMES = {"Ambre": "XadupiTerminal", "Phosphore": "XadupiTerminalPhosphore", "Glace": "XadupiTerminalGlace",
           "Cobalt": "XadupiTerminalCobalt", "Neon": "XadupiTerminalNeon", "Alerte": "XadupiTerminalAlerte",
           "Mono": "XadupiTerminalMono", "ModerneClair": "XadupiModerneClair", "ModerneSombre": "XadupiModerneSombre"}
+for _c in ["Ambre", "Phosphore", "Glace", "Cobalt", "Neon", "Alerte", "Mono"]:
+    THEMES[_c + "Clair"] = f"XadupiTerminal{_c}Clair"
 W, H = 480, 300
 
 

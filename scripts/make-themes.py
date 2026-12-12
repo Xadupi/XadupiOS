@@ -130,3 +130,69 @@ for n, (h, l) in VARIANTS.items():
         "Id": f"XadupiOS-{n}", "Name": f"XadupiOS Terminal {n}", "License": "CC-BY-SA-4.0",
         "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
 print("ok fonds d'écran")
+
+# ---- Variantes CLAIRES de chaque couleur (<Couleur>Clair) : même dessin, luminosité inversée.
+# Gris et textes : clair <-> sombre ; accents : assombris pour rester lisibles sur fond clair.
+def light(rgb):
+    r, g, b = (c / 255 for c in rgb)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    if l < 0.3 or l > 0.72 or s < 0.2:
+        l = 0.97 - l * 0.92 if l < 0.5 else max(0.08, 1.02 - l)
+        s = min(s, 0.35)
+    else:
+        l = max(0.2, min(0.34, l * 0.55))
+    return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
+
+def lightmap(text):
+    text = re.sub(r"#([0-9a-fA-F]{6})\b", lambda m: "#%02x%02x%02x" % light(
+        tuple(int(m[1][i:i + 2], 16) for i in (0, 2, 4))), text)
+    return re.sub(r"(?<![\d,])(\d{1,3}),(\d{1,3}),(\d{1,3})(?![\d,])",
+                  lambda m: "%d,%d,%d" % light(tuple(int(x) for x in m.groups())), text)
+
+for n in ["Ambre", *VARIANTS]:
+    src = BASE if n == "Ambre" else f"{BASE}{n}"
+    full = f"{BASE}{n}Clair"
+    t = (R / "color-schemes" / f"{src}.colors").read_text()
+    t = re.sub(r"^Name=.*$", f"Name=Xadupi Terminal {n} clair", lightmap(t), flags=re.M)
+    (R / "color-schemes" / f"{full}.colors").write_text(t)
+    for sub in ("aurorae/themes", "Kvantum"):
+        d = R / sub / full
+        shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+        for f in (R / sub / src).iterdir():
+            t = f.read_text()
+            if f.suffix in (".svg", ".kvconfig"):
+                t = lightmap(t)
+            t = t.replace(f"X-KDE-PluginInfo-Name={src}", f"X-KDE-PluginInfo-Name={full}")
+            t = re.sub(r"^Name=Xadupi Terminal.*$", f"Name=Xadupi Terminal {n} clair", t, flags=re.M)
+            (d / f.name.replace(src, full)).write_text(t)
+    kt = (TD / f"kitty-{n}.conf").read_text()
+    (TD / f"kitty-{n}Clair.conf").write_text(lightmap(kt))
+    ko = (SKEL / ".local/share/konsole/XadupiAmber.colorscheme").read_text() if n == "Ambre" \
+        else (KD / f"XadupiAmber{n}.colorscheme").read_text()
+    (KD / f"XadupiAmber{n}Clair.colorscheme").write_text(
+        re.sub(r"^Description=.*$", f"Description=Xadupi {n} clair", lightmap(ko), flags=re.M))
+    # fond d'écran assorti
+    wsrc = "XadupiOS" if n == "Ambre" else f"XadupiOS-{n}"
+    d = WP / f"XadupiOS-{n}Clair"
+    shutil.rmtree(d, ignore_errors=True); (d / "contents/images").mkdir(parents=True)
+    # bandes CRT : noires à 38 % sur fond sombre, beaucoup trop marquées sur fond clair
+    (d / "contents/images/3840x2160.svg").write_text(lightmap((WP / wsrc / "contents/images/3840x2160.svg").read_text())
+        .replace('fill="#000" fill-opacity=".38"', 'fill="#000" fill-opacity=".06"'))
+    (d / "metadata.json").write_text(json.dumps({"KPlugin": {
+        "Id": d.name, "Name": f"XadupiOS Terminal {n} clair", "License": "CC-BY-SA-4.0",
+        "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
+    # thème global
+    ld = LNF / f"org.xadupi.{n.lower()}clair.desktop"
+    shutil.rmtree(ld, ignore_errors=True); shutil.copytree(LNF / f"org.xadupi.{n.lower()}.desktop", ld)
+    md = json.loads((ld / "metadata.json").read_text())
+    md["KPlugin"].update(Id=ld.name, Name=f"XadupiOS {n} clair", Description=f"Thème complet XadupiOS clair, couleur {LABELS[n]}")
+    (ld / "metadata.json").write_text(json.dumps(md, ensure_ascii=False, indent=2))
+    (ld / "contents/defaults").write_text((ld / "contents/defaults").read_text().replace(src + "\n", full + "\n")
+        )
+    for p in (ld / "contents/previews").iterdir():
+        im = Image.open(p).convert("RGB"); px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                px[x, y] = light(px[x, y])
+        im.save(p, quality=90)
+print("ok variantes claires")

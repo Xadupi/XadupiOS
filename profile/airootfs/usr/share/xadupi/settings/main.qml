@@ -395,6 +395,10 @@ Kirigami.ApplicationWindow {
                           items: [ { n: "Ambre", l: "Ambre" }, { n: "Phosphore", l: "Vert phosphore" }, { n: "Glace", l: "Cyan glacé" },
                                    { n: "Cobalt", l: "Bleu cobalt" }, { n: "Neon", l: "Magenta néon" }, { n: "Alerte", l: "Rouge alerte" },
                                    { n: "Mono", l: "Gris" } ] },
+                        { t: "Terminal clair", d: "Le même style console sur fond clair, avec son fond d'écran assorti.",
+                          items: [ { n: "AmbreClair", l: "Ambre" }, { n: "PhosphoreClair", l: "Vert phosphore" }, { n: "GlaceClair", l: "Cyan glacé" },
+                                   { n: "CobaltClair", l: "Bleu cobalt" }, { n: "NeonClair", l: "Magenta néon" }, { n: "AlerteClair", l: "Rouge alerte" },
+                                   { n: "MonoClair", l: "Gris" } ] },
                         { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { n: "ModerneClair", l: "Clair" }, { n: "ModerneSombre", l: "Sombre" } ] }
                     ]

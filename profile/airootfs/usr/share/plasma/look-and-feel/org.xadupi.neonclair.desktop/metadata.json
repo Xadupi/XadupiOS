@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.xadupi.neonclair.desktop",
+    "Name": "XadupiOS Neon clair",
+    "Description": "Thème complet XadupiOS clair, couleur magenta néon",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ],
+    "License": "GPL-3.0",
+    "Version": "1.0",
+    "Website": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Xadupi Terminal Ambre clair
+Comment=Décoration de fenêtres XadupiOS, style console de labo
+X-KDE-PluginInfo-Name=XadupiTerminalAmbreClair
+X-KDE-PluginInfo-Author=XadupiOS
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL
+X-Plasma-API=javascript
+X-KDE-ServiceTypes=KWin/Decoration
