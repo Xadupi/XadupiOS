@@ -26,3 +26,50 @@ kwriteconfig6 --file $w --group Greeter --group Wallpaper --group org.kde.image 
 kwriteconfig6 --file $w --group Greeter --group LnF --group General --key alwaysShowClock true
 kwriteconfig6 --file $w --group Greeter --group LnF --group General --key showMediaControls "$([ $style = moderne ] && echo true || echo false)"
 echo "Écran de verrouillage : $style"
+
+# --- Photo de profil visible dès le premier écran (au repos) ---
+# KDE ne montre l'avatar qu'après un mouvement de souris. On génère un paquet shell
+# « org.xadupi.lockscreen » qui ne contient QUE lockscreen/, copié depuis Plasma et
+# complété d'un avatar affiché au repos. Seul l'écran de verrouillage l'utilise :
+# la variable PLASMA_DEFAULT_SHELL n'est donnée qu'à KWin (qui lance kscreenlocker_greet),
+# pas à plasmashell. Régénéré à chaque appel si Plasma a été mis à jour.
+SYS=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
+PKG="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.xadupi.lockscreen"
+DROP="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/plasma-kwin_wayland.service.d/xadupi-lockscreen.conf"
+if [ -f "$SYS/LockScreenUi.qml" ] && { [ ! -f "$PKG/contents/lockscreen/LockScreenUi.qml" ] || [ "$SYS/LockScreenUi.qml" -nt "$PKG/contents/lockscreen/LockScreenUi.qml" ] || [ "$0" -nt "$PKG/metadata.json" ]; }; then
+    tmp="$PKG.tmp"; rm -rf "$tmp"; mkdir -p "$tmp/contents"
+    cp -r "$SYS" "$tmp/contents/"
+    printf '{"KPackageStructure":"Plasma/Shell","KPlugin":{"Id":"org.xadupi.lockscreen","Name":"XadupiOS écran de verrouillage"},"X-Plasma-APIVersion":"2"}\n' > "$tmp/metadata.json"
+    python3 - "$tmp/contents/lockscreen/LockScreenUi.qml" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+anchor = "        DropShadow {\n            id: clockShadow"
+if anchor not in s:
+    sys.exit("point d'insertion introuvable")
+avatar = '''        // XadupiOS : photo de profil visible au repos, sous l'horloge (disparaît quand le bloc de connexion apparaît)
+        UserDelegate {
+            id: idleAvatar
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(parent.height * 0.62)
+            width: Kirigami.Units.gridUnit * 14
+            height: Kirigami.Units.gridUnit * 10
+            avatarPath: kscreenlocker_userImage !== ""
+                ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
+            iconSource: "user-identity"
+            name: kscreenlocker_userName
+            needsPassword: true
+            opacity: lockScreenRoot.uiVisible ? 0 : 1
+            Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.veryLongDuration; easing.type: Easing.InOutQuad } }
+        }
+
+'''
+s = s.replace(anchor, avatar + anchor, 1)
+open(p, "w").write(s)
+PY
+    if [ $? -eq 0 ]; then rm -rf "$PKG"; mv "$tmp" "$PKG"; else rm -rf "$tmp"; fi
+fi
+if [ -f "$PKG/contents/lockscreen/LockScreenUi.qml" ]; then
+    mkdir -p "${DROP%/*}"
+    printf '[Service]\nEnvironment=PLASMA_DEFAULT_SHELL=org.xadupi.lockscreen\n' > "$DROP.t"
+    cmp -s "$DROP.t" "$DROP" && rm -f "$DROP.t" || { mv "$DROP.t" "$DROP"; systemctl --user daemon-reload 2>/dev/null || true; }
+fi
