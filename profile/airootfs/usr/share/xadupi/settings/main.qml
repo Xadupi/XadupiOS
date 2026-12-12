@@ -511,7 +511,12 @@ Kirigami.ApplicationWindow {
             title: "Thème"
             property string cur: ""
             property string dm: ""
-            Component.onCompleted: { app.run("sed -n 's/^Current=//p' /etc/sddm.conf.d/xadupi.conf 2>/dev/null", o => dm = o); load() }
+            // couleur du thème Pixel actif (sinon bleu) pour l'écran de connexion Pixel
+            property string pixelCoul: "bleu"
+            Component.onCompleted: { app.run("sed -n 's/^Current=//p' /etc/sddm.conf.d/xadupi.conf 2>/dev/null", o => dm = o)
+                                     app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", o => {
+                                         const m = /^XadupiPixel(Bleu|Vert|Rose|Sable|Violet)/.exec(o.trim()); if (m) pixelCoul = m[1].toLowerCase() })
+                                     load() }
             function load() { app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre") }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
@@ -587,12 +592,13 @@ Kirigami.ApplicationWindow {
                     CardGrid {
                         Repeater {
                             model: [ { k: "xadupi", t: "Terminal", d: "Carte ambre, logo chat, police à chasse fixe." },
-                                     { k: "xadupi-moderne", t: "Moderne", d: "Style macOS : fond flouté, grande heure, photo ronde." } ]
+                                     { k: "xadupi-moderne", t: "Moderne", d: "Style macOS : fond flouté, grande heure, photo ronde." },
+                                     { k: "xadupi-pixel-" + pixelCoul, t: "Pixel", d: "Style Material : grande heure en deux tons, carte arrondie, couleur du thème Pixel." } ]
                             delegate: ChoiceCard {
                                 title: modelData.t; description: modelData.d
-                                image: Qt.resolvedUrl("art/sddm-" + (modelData.k === "xadupi" ? "terminal" : "moderne") + ".png")
+                                image: Qt.resolvedUrl("art/sddm-" + (modelData.k === "xadupi" ? "terminal" : modelData.k.startsWith("xadupi-pixel") ? "pixel" : "moderne") + ".png")
                                 ratio: 270 / 480
-                                selected: dm === modelData.k
+                                selected: dm === modelData.k || (modelData.t === "Pixel" && dm.startsWith("xadupi-pixel"))
                                 onClicked: app.run("pkexec sed -i 's/^Current=.*/Current=" + modelData.k + "/' /etc/sddm.conf.d/xadupi.conf",
                                                    (o, code, err) => { if (code === 0) { dm = modelData.k; app.toast("Écran de connexion « " + modelData.t + " » choisi.") }
                                                                        else app.toast(err || "Annulé") })

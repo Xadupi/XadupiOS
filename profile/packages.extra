@@ -98,6 +98,8 @@ base-devel
 python
 python-pip
 python-pillow
+python-fonttools
+ttf-material-symbols-variable
 ufw
 nodejs
 npm

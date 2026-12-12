@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=XadupiOS Pixel Rose
+Description=Écran de connexion XadupiOS, style Pixel (Material), couleur rose
+Author=XadupiOS
+License=GPL-3.0
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

@@ -177,7 +177,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__$s"
     fi
     # Pixel : icônes thématisées et boutons à la forme choisie (après la décoration ci-dessus)
-    [[ "$n" == Pixel* ]] && { xadupi-pixel --apply >/dev/null 2>&1 || true; }
+    # toutes les icônes KDE au style du thème (Pixel : icônes + boutons de fenêtre à la forme choisie)
+    if [[ "$n" == Pixel* ]]; then xadupi-pixel --apply >/dev/null 2>&1 || true
+    else xadupi-pixel --icons >/dev/null 2>&1 || true; fi
     local old; old=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
     kwriteconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme "$s"
     local k="$HOME/.config/kitty"

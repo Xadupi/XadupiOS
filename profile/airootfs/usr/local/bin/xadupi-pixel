@@ -3,6 +3,7 @@
    xadupi-pixel --apply            regénère pour le thème Pixel actif (couleur/mode lus dans kdeglobals)
    xadupi-pixel --forme FORME      Cercle | Carre | Fleur | Goutte (enregistré, puis --apply)
    xadupi-pixel --formes           liste des formes
+   xadupi-pixel --icons            toutes les icônes KDE au style du thème actif (Pixel, Moderne, Terminal)
 Icônes : ~/.local/share/icons/Xadupi-Pixel (logo de chaque appli en deux tons sur une pastille de la
 couleur du thème). Boutons : ~/.local/share/aurorae/themes/XadupiPixelPerso (copie du thème du système).
 Choix enregistré dans ~/.config/xadupi/pixel-forme."""
@@ -13,6 +14,8 @@ HOME = Path.home()
 DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
 FORMES = ["Cercle", "Carre", "Fleur", "Goutte"]
+CONTEXTS = {"apps": "Applications", "preferences": "Preferences", "categories": "Categories",
+            "devices": "Devices", "places": "Places"}
 FCONF = CONF / "xadupi/pixel-forme"
 SIZE = 128
 
@@ -69,6 +72,200 @@ def colors():
     return mix(acc, (16, 16, 24), 0.72), mix(acc, (255, 255, 255), 0.7), clair, scheme
 
 
+# ------------------------------------------------------------------ symboles Material (police libre de Google, Apache 2.0)
+MS_DIR = Path("/usr/share/fonts/TTF")
+# nom d'icône KDE (regex, testées dans l'ordre) -> symbole Material Symbols
+SYM = [
+    (r"user-home|folder-home|^home$", "home"),
+    (r"headphone|headset", "headphones"),
+    # applis KDE et système connues
+    (r"systemsettings|preferences-system$|^configure$|settings$", "settings"),
+    (r"org\.kde\.dolphin|system-file-manager|^file-manager|nautilus|thunar", "folder_open"),
+    (r"konsole|terminal|kitty|alacritty|xterm|foot$", "terminal"),
+    (r"org\.kde\.kate|kwrite|text-editor|accessories-text|gedit|mousepad", "edit_note"),
+    (r"discover|software-store|plasmadiscover|system-software-install|package-manager", "shopping_bag"),
+    (r"spectacle|screenshot", "screenshot_region"),
+    (r"kcalc|calculator", "calculate"),
+    (r"gwenview|image-viewer|eog$|photos|shotwell|digikam", "photo_library"),
+    (r"okular|document-viewer|evince|pdf", "picture_as_pdf"),
+    (r"ark$|archive-manager|file-roller|utilities-archiver", "folder_zip"),
+    (r"kclock|alarm|clock", "schedule"),
+    (r"calendar|korganizer|merkuro", "calendar_month"),
+    (r"kmail|^mail|mail-client", "mail"),
+    (r"contacts|kaddressbook", "contacts"),
+    (r"camera|kamoso|cheese|snapshot", "photo_camera"),
+    (r"elisa|music|rhythmbox|audio-player|juk|amarok|lollypop", "music_note"),
+    (r"haruna|dragonplayer|totem|video-player", "smart_display"),
+    (r"ksysguard|system-monitor|plasma-systemmonitor|htop|btop|resources", "monitoring"),
+    (r"partitionmanager|gparted|disk", "hard_drive"),
+    (r"kinfocenter|help-about|hwinfo", "info"),
+    (r"help-browser|khelpcenter|help", "help"),
+    (r"kwalletmanager|wallet|keyring|seahorse|password", "key"),
+    (r"krfb|krdc|remote", "screen_share"),
+    (r"kdeconnect|phone", "smartphone"),
+    (r"bluetooth|bluedevil", "bluetooth"),
+    (r"printer|print", "print"),
+    (r"scanner|skanlite|skanpage", "scanner"),
+    (r"kolourpaint|^draw", "brush"),
+    
+    
+    (r"web-browser|konqueror|falkon|browser$", "public"),
+    (r"input-gaming|joystick|gamepad|^games?$|applications-games", "sports_esports"),
+    (r"konversation|neochat|^chat$|im-client|internet-chat", "chat"),
+    (r"kdevelop|^code$|applications-development", "code"),
+    (r"virt-manager|gnome-boxes", "dns"),
+    (r"maps|marble", "map"),
+    (r"weather", "partly_cloudy_day"),
+    (r"notes|knotes|journal", "sticky_note_2"),
+    (r"office|libreoffice-startcenter", "description"),
+    (r"writer|wordprocessor|libreoffice-writer", "article"),
+    (r"calc|spreadsheet|libreoffice-calc", "table_chart"),
+    (r"impress|presentation|libreoffice-impress", "slideshow"),
+    (r"ktorrent", "downloading"),
+    (r"filelight|baobab|disk-usage", "donut_large"),
+    (r"kcharselect|character", "glyphs"),
+    (r"klipper|clipboard", "content_paste"),
+    (r"kmag|magnif|zoom", "zoom_in"),
+    (r"kmousetool|mouse", "mouse"),
+    (r"kmouth|orca|accessib|a11y", "accessibility_new"),
+    (r"timer|chronom", "timer"),
+    (r"ktimer|stopwatch", "timer"),
+    (r"xadupi-settings|org\.xadupi\.settings", "tune"),
+    # appareils
+    (r"computer-laptop|laptop", "laptop"),
+    (r"computer|pc", "computer"),
+    (r"smartphone|phone|pda", "smartphone"),
+    (r"headphone|headset", "headphones"),
+    (r"microphone|audio-input", "mic"),
+    (r"camera-photo|camera-web", "photo_camera"),
+    (r"drive-optical|cdrom|media-optical", "album"),
+    (r"drive-removable|usb|media-flash", "usb"),
+    (r"drive|harddisk|ssd|nvme", "hard_drive"),
+    (r"memory|ram", "memory"),
+    (r"cpu|processor", "memory_alt"),
+    (r"gpu|graphics", "developer_board"),
+    (r"router|modem", "router"),
+    (r"tv|television", "tv"),
+    (r"watch", "watch"),
+    (r"input-mouse", "mouse"),
+    # emplacements
+    (r"user-home|folder-home|^home", "home"),
+    (r"user-desktop|folder-desktop", "desktop_windows"),
+    (r"download", "download"),
+    (r"folder-documents|document", "description"),
+    (r"folder-pictures|folder-image|picture", "image"),
+    (r"folder-music|music", "music_note"),
+    (r"folder-videos|folder-video|video", "movie"),
+    (r"folder-games", "sports_esports"),
+    (r"folder-cloud|cloud|nextcloud|dropbox", "cloud"),
+    (r"folder-network|network-server|server|smb|nfs|remote", "dns"),
+    (r"folder-git|git", "commit"),
+    (r"folder-templates|template", "draft"),
+    (r"folder-public|share", "folder_shared"),
+    (r"folder-root|root", "folder_special"),
+    (r"folder-locked|encrypted", "lock"),
+    (r"bookmark|favorite|starred", "star"),
+    (r"recent|history", "history"),
+    (r"user-trash|trash", "delete"),
+    (r"folder", "folder"),
+    # réglages (preferences-*)
+    (r"desktop-color|color|colour|palette", "palette"),
+    (r"wallpaper|background", "wallpaper"),
+    (r"desktop-theme|theme|look-and-feel|appearance|plasma", "format_paint"),
+    (r"font", "text_fields"),
+    (r"icons?$|desktop-icons", "apps"),
+    (r"cursor|pointer", "arrow_selector_tool"),
+    (r"notification", "notifications"),
+    (r"sound|audio|volume|speaker|multimedia", "volume_up"),
+    (r"display|screen|monitor|video-display", "desktop_windows"),
+    (r"night|redshift", "nightlight"),
+    (r"power|energy|battery|ac-adapter", "battery_charging_full"),
+    (r"keyboard|input-key", "keyboard"),
+    (r"touchpad", "touch_app"),
+    (r"tablet", "stylus"),
+    (r"touchscreen|touch", "touch_app"),
+    (r"network|wired|ethernet|internet", "lan"),
+    (r"wireless|wifi|wlan", "wifi"),
+    (r"proxy", "vpn_lock"),
+    (r"vpn|wireguard", "vpn_key"),
+    (r"firewall|security|shield", "shield"),
+    (r"user|account|people|identity", "account_circle"),
+    (r"locale|language|region|translat", "translate"),
+    (r"date|time", "schedule"),
+    (r"search|baloo|krunner", "search"),
+    (r"shortcut|hotkey|keys", "keyboard_command_key"),
+    (r"virtual-desktop|workspace|desktop-virtual", "view_carousel"),
+    (r"activit", "dashboard"),
+    (r"window|kwin|tabbox|task-switch", "select_window"),
+    (r"effect|animation|desktop-effects", "auto_awesome"),
+    (r"edge|corner", "picture_in_picture_alt"),
+    (r"lock|screenlock|session", "lock"),
+    (r"login|sddm|splash|startup|autostart", "login"),
+    (r"default-applications|filetypes|mime|application", "apps"),
+    (r"remove|uninstall|trash|delete", "delete"),
+    (r"backup|kup|snapshot|restore", "backup"),
+    (r"update|upgrade|refresh", "system_update"),
+    (r"privacy|feedback", "privacy_tip"),
+    (r"storage|removable|media|automount|drive", "usb"),
+    (r"thunderbolt", "bolt"),
+    (r"camera|webcam", "videocam"),
+    (r"gaming|controller", "sports_esports"),
+    (r"emoji|emoticon", "mood"),
+    (r"spell", "spellcheck"),
+    (r"kded|services|service|daemon|system", "settings_applications"),
+    # catégories
+    (r"applications-internet", "public"),
+    (r"applications-graphics", "brush"),
+    (r"applications-multimedia", "play_circle"),
+    (r"applications-office", "work"),
+    (r"applications-development", "code"),
+    (r"applications-education|science", "school"),
+    (r"applications-utilities|utilities", "handyman"),
+    (r"applications-accessories", "build"),
+    (r"applications-other|other", "category"),
+]
+
+
+def ms_font(style, px):
+    """Police Material Symbols (Rounded pour Pixel/Moderne, Sharp pour Terminal), remplie."""
+    from PIL import ImageFont
+    nom = {"terminal": "Sharp"}.get(style, "Rounded")
+    f = MS_DIR / f"MaterialSymbols{nom}[FILL,GRAD,opsz,wght].ttf"
+    if not f.exists():
+        return None
+    font = ImageFont.truetype(str(f), px)
+    try:   # axes : FILL, GRAD, opsz, wght
+        font.set_variation_by_axes([0 if style == "terminal" else 1, 0, 48, 500 if style == "terminal" else 400])
+    except Exception:
+        pass
+    return font
+
+
+_CMAP = None
+
+
+def ms_char(sym):
+    """Caractère du symbole (le nom du glyphe = nom du symbole dans la table cmap)."""
+    global _CMAP
+    if _CMAP is None:
+        _CMAP = {}
+        try:
+            from fontTools.ttLib import TTFont
+            f = MS_DIR / "MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
+            _CMAP = {v: chr(k) for k, v in TTFont(str(f), lazy=True).getBestCmap().items()}
+        except Exception:
+            pass
+    return _CMAP.get(sym)
+
+
+def symbol_for(name):
+    n = name.lower()
+    for rx, sym in SYM:
+        if re.search(rx, n) and ms_char(sym):
+            return sym
+    return None
+
+
 # ------------------------------------------------------------------ icônes
 THEMES = ["hicolor", "breeze", "Adwaita", "Xadupi-Moderne"]   # logos d'origine d'abord (sans tuile)
 
@@ -111,7 +308,81 @@ def load(path, px):
         return None
 
 
-def themed(path, forme, cont, glyph):
+def duo(src, a, g, cont, glyph):
+    """Deux tons rapides (ImageOps.colorize) : le symbole prend la couleur la plus contrastée ;
+    les parties du logo proches de la pastille s'en rapprochent un peu (garde le relief)."""
+    from PIL import ImageOps
+    mid = tuple(round(x + (y - x) * 0.4) for x, y in zip(glyph, cont))
+    gl = sum(glyph) / 3 > sum(cont) / 3
+    col = ImageOps.colorize(g, black=mid if gl else glyph, white=glyph if gl else mid).convert("RGBA")
+    col.putalpha(a)
+    return col
+
+
+def tinted(path, cont, glyph):
+    """Sans pastille (dossiers, emplacements) : le dessin en deux tons de la couleur du thème."""
+    from PIL import Image, ImageOps
+    src = load(path, SIZE)
+    if src is None:
+        return None
+    g = ImageOps.autocontrast(ImageOps.grayscale(src.convert("RGB")), cutoff=2)
+    # dossiers : corps en couleur de pastille, détails en couleur de symbole
+    gl = sum(glyph) / 3 > sum(cont) / 3
+    col = ImageOps.colorize(g, black=cont if gl else glyph, white=glyph if gl else cont).convert("RGBA")
+    col.putalpha(src.getchannel("A"))
+    out = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    out.alpha_composite(col, ((SIZE - col.width) // 2, (SIZE - col.height) // 2))
+    return out
+
+
+def tile(style, forme, cont, glyph, S):
+    """Fond de l'icône selon le style. Pixel : pastille tonale à la forme choisie ; Moderne : carré très
+    arrondi en dégradé (accent) ; Terminal : carré à petits coins, fond sombre, liseré d'accent."""
+    from PIL import Image, ImageDraw
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    if style == "moderne":
+        m = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(m).polygon(shape_path("Carre", S, S * 0.06), fill=255)
+        top, bot = mix(cont, (255, 255, 255), 0.18), mix(cont, (0, 0, 0), 0.22)
+        grad = Image.new("RGBA", (1, S))
+        for y in range(S):
+            grad.putpixel((0, y), mix(top, bot, y / S) + (255,))
+        out.paste(grad.resize((S, S)), (0, 0), m)
+    elif style == "terminal":
+        pad = S * 0.07
+        d.rounded_rectangle((pad, pad, S - pad, S - pad), radius=S * 0.08, fill=TERM_BG + (255,),
+                            outline=glyph + (255,), width=max(2, round(S * 0.022)))
+    else:
+        d.polygon(shape_path(forme, S, S * 0.02), fill=cont + (255,))
+    return out
+
+
+def symbol_icon(sym, style, forme, cont, glyph):
+    from PIL import Image, ImageDraw, ImageFilter
+    S = SIZE * 2
+    out = tile(style, forme, cont, glyph, S)
+    font = ms_font(style, round(S * (0.5 if style != "terminal" else 0.52)))
+    if font is None:
+        return None
+    ch = ms_char(sym)
+    fg = (255, 255, 255) if style == "moderne" else glyph
+    lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).text((S / 2, S / 2), ch, font=font, fill=fg + (255,), anchor="mm")
+    if style == "terminal":   # léger halo, comme le texte du terminal
+        out.alpha_composite(lay.filter(ImageFilter.GaussianBlur(S * 0.03)))
+    out.alpha_composite(lay)
+    return out.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def mix(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+TERM_BG = (16, 16, 16)
+
+
+def themed(path, forme, cont, glyph, style="pixel"):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
     inner = round(S * 0.6)
@@ -122,16 +393,8 @@ def themed(path, forme, cont, glyph):
     g = ImageOps.autocontrast(ImageOps.grayscale(src.convert("RGB")), cutoff=2)
     # le symbole prend la couleur la plus contrastée ; seules les parties du logo qui ressemblent
     # à la pastille (claires sur fond clair, sombres sur fond sombre) s'en rapprochent un peu
-    gl = sum(glyph) / 3 > sum(cont) / 3          # symbole plus clair que la pastille ?
-    lut = [tuple(round(gc + (cc - gc) * ((1 - v / 255) if gl else (v / 255)) * 0.4) for gc, cc in zip(glyph, cont))
-           for v in range(256)]
-    col = Image.new("RGBA", src.size)
-    gp, ap = g.load(), a.load(); cp = col.load()
-    for y in range(src.height):
-        for x in range(src.width):
-            cp[x, y] = lut[gp[x, y]] + (ap[x, y],)
-    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(out).polygon(shape_path(forme, S, S * 0.02), fill=cont + (255,))
+    col = duo(src, a, g, TERM_BG if style == "terminal" else cont, glyph)
+    out = tile(style, forme, cont, glyph, S)
     out.alpha_composite(col, ((S - src.width) // 2, (S - src.height) // 2))
     return out.resize((SIZE, SIZE), Image.LANCZOS)
 
@@ -154,42 +417,68 @@ def app_icons():
     return sorted(names)
 
 
-def build_icons(forme, cont, glyph, clair):
-    d = DATA / "icons/Xadupi-Pixel"
-    tmp = d.with_name("Xadupi-Pixel.tmp")
+ICON_THEME = {"pixel": "Xadupi-Pixel", "moderne": "Xadupi-Moderne-Auto", "terminal": "Xadupi-Terminal-Auto"}
+
+
+def build_icons(forme, cont, glyph, clair, style="pixel"):
+    nom = ICON_THEME[style]
+    d = DATA / f"icons/{nom}"
+    tmp = d.with_name(f"{nom}.tmp")
     shutil.rmtree(tmp, ignore_errors=True)
-    (tmp / "128x128/apps").mkdir(parents=True)
+    for c in CONTEXTS:
+        (tmp / f"128x128/{c}").mkdir(parents=True)
     base = "Xadupi-Moderne" if clair else "Xadupi-Moderne-Sombre"
+    if style == "terminal":
+        base = "Xadupi"
     if not Path(f"/usr/share/icons/{base}").is_dir():
         base = "breeze" if clair else "breeze-dark"
     (tmp / "index.theme").write_text(f"""[Icon Theme]
-Name=Xadupi Pixel
-Comment=Icônes d'applis thématisées (couleur et forme du thème Pixel), générées par xadupi-pixel
+Name={nom.replace("-", " ")}
+Comment=Toutes les icônes KDE au style {style} (symboles Material), générées par xadupi-pixel
 Inherits={base},breeze,hicolor
-Directories=128x128/apps
-
-[128x128/apps]
+Directories={",".join(f"128x128/{c}" for c in CONTEXTS)}
+""" + "".join(f"""
+[128x128/{c}]
 Size=128
-MinSize=32
+MinSize=16
 MaxSize=512
-Context=Applications
+Context={ctx}
 Type=Scalable
-""")
+""" for c, ctx in CONTEXTS.items()))
     n = 0
     logo = find_icon("xadupios")
     if logo:   # icône du menu démarrer : le chat XadupiOS dans la forme et la couleur du thème
-        im = themed(logo, forme, cont, glyph)
+        im = themed(logo, forme, cont, glyph, style)
         if im is not None:
-            im.save(tmp / "128x128/apps/xadupios-pixel.png")
+            im.save(tmp / f"128x128/apps/xadupios-{style}.png")
+    done = set()
+    def put(ctx, name, path, pastille=True):
+        nonlocal n
+        if name in done:
+            return
+        sym = symbol_for(name)
+        if sym:      # vrai symbole Material (comme sur les Pixel)
+            im = symbol_icon(sym, style, forme, cont, glyph)
+        elif not path or (style == "moderne" and ctx == "apps"):
+            return   # Moderne : les applis gardent leur vrai logo en couleur
+        else:
+            im = themed(path, forme, cont, glyph, style) if pastille else tinted(path, cont, glyph)
+        if im is not None:
+            im.save(tmp / f"128x128/{ctx}/{name}.png"); done.add(name); n += 1
     for name in app_icons():
-        if name.startswith("/"):
-            continue
-        p = find_icon(name)
-        if not p:
-            continue
-        im = themed(p, forme, cont, glyph)
-        if im is not None:
-            im.save(tmp / f"128x128/apps/{name}.png"); n += 1
+        if not name.startswith("/"):
+            put("apps", name, find_icon(name))
+    # toutes les icônes KDE (Breeze) : applis, réglages, catégories, appareils (pastille), emplacements (teinte)
+    breeze = Path("/usr/share/icons/breeze")
+    for ctx, sub in (("apps", "apps/48"), ("preferences", "preferences/32"), ("categories", "categories/32"),
+                     ("devices", "devices/64"), ("places", "places/64")):
+        bd = breeze / sub
+        for f in sorted(bd.glob("*.svg")) if bd.is_dir() else []:
+            put(ctx, f.stem, str(f.resolve()), pastille=(ctx != "places"))
+    # emplacements absents de Breeze 64 mais demandés par Dolphin (raccourcis)
+    for name, ctx in (("folder-games", "places"), ("folder-git", "places")):
+        put(ctx, name, None)
+    assert d.parent == DATA / "icons" and d.name in ICON_THEME.values()   # garde-fou
     shutil.rmtree(d, ignore_errors=True)
     tmp.rename(d)
     return n
@@ -239,6 +528,42 @@ def build_klassy(forme):
     return True
 
 
+def style_of(scheme):
+    if scheme.startswith("XadupiPixel"):
+        return "pixel"
+    if scheme.startswith("XadupiModerne"):
+        return "moderne"
+    if scheme.startswith("XadupiTerminal") or scheme == "Xadupi":
+        return "terminal"
+    return None
+
+
+def apply_icons():
+    """Thèmes Moderne et Terminal : toutes les icônes KDE dans le style du thème (couleur d'accent)."""
+    scheme = kread("kdeglobals", "General", "ColorScheme")
+    style = style_of(scheme)
+    if style in (None, "pixel"):
+        return apply()
+    global TERM_BG
+    cont, glyph, clair, scheme = colors()
+    cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+    cp.read(Path("/usr/share/color-schemes") / f"{scheme}.colors")
+    acc = tuple(int(x) for x in cp["Colors:Selection"]["BackgroundNormal"].split(",")[:3])
+    if style == "moderne":
+        cont, glyph = acc, (255, 255, 255)
+    if style == "terminal" and clair:   # Terminal clair : carreau clair, symbole d'accent (déjà assombri)
+        TERM_BG = (246, 243, 238)
+    if style == "terminal":
+        cont, glyph = TERM_BG, acc
+    n = build_icons("Carre", cont, glyph, clair, style)
+    nom = ICON_THEME[style]
+    if kread("kdeglobals", "Icons", "Theme") == nom:
+        subprocess.run(["/usr/lib/plasma-changeicons", "breeze"], capture_output=True)
+    subprocess.run(["/usr/lib/plasma-changeicons", nom], capture_output=True)
+    print(f"Style {style} : {n} icônes.")
+    return 0
+
+
 def apply():
     scheme = kread("kdeglobals", "General", "ColorScheme")
     if not scheme.startswith("XadupiPixel"):
@@ -276,4 +601,6 @@ if __name__ == "__main__":
         sys.exit(apply())
     if a[:1] == ["--apply"]:
         sys.exit(apply())
+    if a[:1] == ["--icons"]:      # thème actif quel qu'il soit (Pixel, Moderne, Terminal)
+        sys.exit(apply_icons())
     print(__doc__); sys.exit(1)
