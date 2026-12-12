@@ -199,3 +199,43 @@ def pill_bg(path, r, p, op, S=20, marge=8):
 for base, op in (("translucent", .62), ("solid", .97), ("", .92)):
     root = _px / base if base else _px
     pill_bg(root / "widgets/panel-background.svg", 24, 6, op)
+
+
+def tasks_inset(path, r, p, states, marge=4):
+    """tasks.svg dont les pastilles laissent une marge transparente p en haut et en bas : la liste des tâches
+    remplit toute l'épaisseur de la barre, la pastille reste ainsi dans la barre « pilule » (pill_bg)."""
+    R, M, S = r + p, 40, 20
+    out = []
+    x0 = 0
+    for name, fill_op, mark, cls in states:
+        fill = f'class="{cls}" fill="currentColor" fill-opacity="{fill_op}"'
+        def g(suf, x, y, w, h, body):
+            out.append(f'<g id="{name}-{suf}" transform="translate({x0 + x},{y})"><rect width="{w}" height="{h}" fill="none"/>{body}</g>')
+        f = (lambda b: b) if fill_op else (lambda b: "")
+        g("topleft", 0, 0, r, R, f(f'<path d="M{r},{R} L0,{R} A{r},{r} 0 0 1 {r},{p} Z" {fill}/>'))
+        g("top", r, 0, M, R, f(f'<rect y="{p}" width="{M}" height="{r}" {fill}/>'))
+        g("topright", r + M, 0, r, R, f(f'<path d="M0,{R} L0,{p} A{r},{r} 0 0 1 {r},{R} Z" {fill}/>'))
+        g("left", 0, R, r, S, f(f'<rect width="{r}" height="{S}" {fill}/>'))
+        g("center", r, R, M, S, f(f'<rect width="{M}" height="{S}" {fill}/>'))
+        g("right", r + M, R, r, S, f(f'<rect width="{r}" height="{S}" {fill}/>'))
+        g("bottomleft", 0, R + S, r, R, f(f'<path d="M{r},0 L{r},{r} A{r},{r} 0 0 1 0,0 Z" {fill}/>'))
+        g("bottomright", r + M, R + S, r, R, f(f'<path d="M0,0 L{r},0 A{r},{r} 0 0 1 0,{r} Z" {fill}/>'))
+        mk = ""
+        if mark:
+            kind, o = mark.split(":")
+            mc = f'class="{cls}" fill="currentColor" fill-opacity="{o}"'
+            mk = (f'<circle cx="{M / 2}" cy="{r - 3}" r="2" {mc}/>' if kind == "dot"
+                  else f'<rect x="{M / 2 - 8}" y="{r - 3.5}" width="16" height="2.5" rx="1.25" {mc}/>')
+        g("bottom", r, R + S, M, R, f(f'<rect width="{M}" height="{r}" {fill}/>') + mk)
+        out.append(f'<rect id="{name}-hint-stretch-borders" width="1" height="1" fill="none"/>')
+        x0 += 2 * r + M + 20
+    for k, v in (("top", p + marge), ("bottom", p + marge), ("left", marge), ("right", marge)):
+        out.append(f'<rect id="normal-hint-{k}-margin" width="{v}" height="{v}" fill="none"/>')
+    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{x0}" height="{2 * R + S}">' + CSS
+                    + "".join(out) + "</svg>\n")
+    print("ok", path.relative_to(D))
+
+
+tasks_inset(_px / "widgets/tasks.svg", 14, 6,
+            [("normal", 0, "dot:.9", H), ("hover", .16, "", H), ("focus", .34, "line:1", H),
+             ("minimized", 0, "line:.45", T), ("attention", .45, "", N), ("progress", .3, "", H)])

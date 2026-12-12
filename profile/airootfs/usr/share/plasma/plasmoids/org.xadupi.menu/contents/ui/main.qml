@@ -79,7 +79,8 @@ PlasmoidItem {
         onClicked: root.expanded = !root.expanded
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: parent.height * 0.95; height: width   // même taille que les icônes de la barre des tâches
+            // la barre « pilule » a une marge transparente : icône à la taille de celles des tâches
+            width: parent.height * 0.62; height: width
             roundToIconSize: false
             source: Plasmoid.icon
             active: parent.containsMouse || root.expanded
