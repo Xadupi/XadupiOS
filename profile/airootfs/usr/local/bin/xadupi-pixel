@@ -426,6 +426,39 @@ def symbol_icon(sym, style, forme, cont, glyph):
     return out.resize((SIZE, SIZE), Image.LANCZOS)
 
 
+def folder_icon(sym, style, cont, glyph):
+    """Dossier façon Material : onglet arrière foncé, corps clair arrondi, symbole de l'emplacement dessus."""
+    from PIL import Image, ImageDraw, ImageFilter
+    S = SIZE * 4
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    if style == "moderne":
+        back, front, fg = mix(cont, (0, 0, 0), 0.25), mix(cont, (255, 255, 255), 0.12), (255, 255, 255)
+    elif style == "terminal":
+        back, front, fg = mix(glyph, TERM_BG, 0.55), TERM_BG, glyph
+    else:
+        back, front, fg = mix(glyph, (0, 0, 0), 0.28), glyph, cont
+    x0, x1, r = S * 0.08, S * 0.92, S * 0.07
+    # arrière + onglet
+    d.rounded_rectangle((x0, S * 0.18, x1, S * 0.80), radius=r, fill=back + (255,))
+    d.rounded_rectangle((x0, S * 0.14, S * 0.44, S * 0.30), radius=r * 0.8, fill=back + (255,))
+    # corps
+    body = (x0, S * 0.30, x1, S * 0.86)
+    if style == "terminal":
+        d.rounded_rectangle(body, radius=r, fill=front + (255,), outline=glyph + (255,), width=max(3, round(S * 0.02)))
+    else:
+        d.rounded_rectangle(body, radius=r, fill=front + (255,))
+    if sym and sym != "folder":
+        font = ms_font(style, round(S * 0.34))
+        if font is not None:
+            lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+            ImageDraw.Draw(lay).text((S / 2, S * 0.585), ms_char(sym), font=font, fill=fg + (255,), anchor="mm")
+            if style == "terminal":
+                out.alpha_composite(lay.filter(ImageFilter.GaussianBlur(S * 0.02)))
+            out.alpha_composite(lay)
+    return out.resize((SIZE, SIZE), Image.LANCZOS)
+
+
 def find_symbolic(name):
     """Icône monochrome fournie par l'appli (ce qu'utilisent les icônes thématisées des Pixel)."""
     for root in (DATA / "icons/hicolor", Path("/usr/share/icons/hicolor"), Path("/var/lib/flatpak/exports/share/icons/hicolor")):
@@ -723,7 +756,9 @@ ICON_THEME = {"pixel": "Xadupi-Pixel", "moderne": "Xadupi-Moderne-Auto", "termin
 def build_icons(forme, cont, glyph, clair, style="pixel"):
     nom = ICON_THEME[style]
     d = DATA / f"icons/{nom}"
-    tmp = d.with_name(f"{nom}.tmp")
+    # copie de travail hors du dossier des icônes : sinon KDE et Paramètres voient deux packs du même nom
+    tmp = Path.home() / f".cache/xadupi-pixel/{nom}"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(tmp, ignore_errors=True)
     for c in CONTEXTS:
         (tmp / f"128x128/{c}").mkdir(parents=True)
@@ -772,7 +807,9 @@ Type=Scalable
             return
         sym = symbol_for(name)
         symb = find_symbolic(name) if ctx == "apps" and not (style == "moderne") else None
-        if sym:      # vrai symbole Material (comme sur les Pixel)
+        if sym and ctx == "places" and re.match(r"(folder|user-(home|desktop|trash)?)", name) and not name.startswith("user-trash"):
+            im = folder_icon(sym, style, cont, glyph)   # vrai dossier, symbole dessus
+        elif sym:      # vrai symbole Material (comme sur les Pixel)
             im = symbol_icon(sym, style, forme, cont, glyph)
         elif symb and (im := symbolic_icon(symb, style, forme, cont, glyph)) is not None:
             pass     # icône monochrome de l'appli elle-même
@@ -804,7 +841,7 @@ Type=Scalable
         pass
     assert d.parent == DATA / "icons" and d.name in ICON_THEME.values()   # garde-fou
     shutil.rmtree(d, ignore_errors=True)
-    tmp.rename(d)
+    shutil.move(str(tmp), str(d))
     for c in (HOME / ".cache").glob("icon-cache.kcache*"):
         c.unlink(missing_ok=True)
     return n
