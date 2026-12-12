@@ -1,0 +1,37 @@
+[
+  {
+    "id": "org.xadupi.splash-xadupi-terminal",
+    "name": "XadupiOS Terminal",
+    "description": "Journal de démarrage qui défile en ambre, curseur clignotant.",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/xadupi-terminal/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/xadupi-terminal.tar.gz"
+  },
+  {
+    "id": "org.xadupi.splash-xadupi-orbite",
+    "name": "XadupiOS Orbite",
+    "description": "Logo blanc et points en orbite, l'orbite se remplit au fil du chargement.",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/xadupi-orbite/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/xadupi-orbite.tar.gz"
+  },
+  {
+    "id": "org.xadupi.splash-xadupi-clair",
+    "name": "XadupiOS Clair",
+    "description": "Fond blanc, logo sombre et barre fine : pour les thèmes clairs.",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/xadupi-clair/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/xadupi-clair.tar.gz"
+  },
+  {
+    "id": "org.xadupi.splash-aurore",
+    "name": "Aurore",
+    "description": "Halos colorés qui dérivent lentement, logo au centre.",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/aurore/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/aurore.tar.gz"
+  },
+  {
+    "id": "org.xadupi.splash-points",
+    "name": "Trois points",
+    "description": "Minimal : trois points qui rebondissent sur fond noir.",
+    "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/points/preview.png",
+    "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store/points.tar.gz"
+  }
+]

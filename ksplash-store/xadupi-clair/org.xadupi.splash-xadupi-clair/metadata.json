@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "XadupiOS"
+            }
+        ],
+        "Description": "Fond blanc, logo sombre et barre fine : pour les thèmes clairs.",
+        "Id": "org.xadupi.splash-xadupi-clair",
+        "License": "GPL-2.0-or-later",
+        "Name": "XadupiOS Clair",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "XadupiOS"
+            }
+        ],
+        "Description": "Minimal : trois points qui rebondissent sur fond noir.",
+        "Id": "org.xadupi.splash-points",
+        "License": "GPL-2.0-or-later",
+        "Name": "Trois points",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

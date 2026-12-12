@@ -1533,10 +1533,33 @@ Kirigami.ApplicationWindow {
                 })
                 app.run("for d in /usr/share/plasma/look-and-feel/*/ ${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel/*/; do [ -f \"$d/contents/splash/Splash.qml\" ] || continue; " +
                         "id=${d%/}; id=${id##*/}; n=$(python3 -c \"import json,sys; print(json.load(open(sys.argv[1]))['KPlugin']['Name'])\" \"$d/metadata.json\" 2>/dev/null); " +
-                        "img=; [ -f \"$d/contents/previews/splash.png\" ] && img=$d/contents/previews/splash.png; echo \"$id|${n:-$id}|$img\"; done | sort -u -t'|' -k1,1", out => {
-                    const l = out.split("\n").filter(x => x).map(x => { const f = x.split("|"); return { id: f[0], name: f[1], img: f[2] || "" } })
+                        "img=; [ -f \"$d/contents/previews/splash.png\" ] && img=$d/contents/previews/splash.png; u=0; case $d in /usr/*) ;; *) u=1;; esac; echo \"$id|${n:-$id}|$img|$u\"; done | sort -u -t'|' -k1,1", out => {
+                    const l = out.split("\n").filter(x => x).map(x => { const f = x.split("|"); return { id: f[0], name: f[1], img: f[2] || "", user: f[3] === "1" } })
                     l.sort((a, b) => (b.id.startsWith("org.xadupi") - a.id.startsWith("org.xadupi")) || a.name.localeCompare(b.name))
                     splashes = l.concat([{ id: "none", name: "Aucune", img: "" }])
+                })
+            }
+            // Boutique : paquets look-and-feel (splash seul) installés sans root dans ~/.local/share
+            property var splashStore: []
+            readonly property string splashStoreUrl: "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/ksplash-store.json"
+            function fetchSplashStore() {
+                app.run("curl -fsSL --max-time 15 " + app.q(splashStoreUrl), (out, code) => {
+                    try { splashStore = code === 0 ? JSON.parse(out) : [] } catch (e) { splashStore = [] }
+                })
+            }
+            function installSplash(t) {
+                if (!/^https:\/\/raw\.githubusercontent\.com\/Xadupi\//.test(t.url) || !/^[A-Za-z0-9._-]+$/.test(t.id)) return
+                const dst = "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel"
+                app.run("set -e; d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; curl -fsSL --max-time 60 " + app.q(t.url) + " | tar -xz -C \"$d\"; " +
+                        "[ -f \"$d/" + t.id + "/contents/splash/Splash.qml\" ]; mkdir -p \"" + dst + "\"; rm -rf \"" + dst + "/" + t.id + "\"; " +
+                        "cp -r \"$d/" + t.id + "\" \"" + dst + "/\"", (o, code) => {
+                    if (code === 0) { loadSplashes(); setSplash(t.id) } else app.toast("Installation impossible (réseau ?).")
+                })
+            }
+            function removeSplash(id) {
+                if (!/^[A-Za-z0-9._-]+$/.test(id)) return
+                app.run("rm -rf \"${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel/" + id + "\"", () => {
+                    if (curSplash === id) setSplash("org.xadupi.splash"); loadSplashes()
                 })
             }
             function setSplash(id) {
@@ -1546,7 +1569,7 @@ Kirigami.ApplicationWindow {
                     : "kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML; kwriteconfig6 --file ksplashrc --group KSplash --key Theme " + app.q(id)
                 app.run(cmd + "; mkdir -p ~/.config/xadupi; echo " + app.q(id) + " > ~/.config/xadupi/ksplash", () => { curSplash = id; app.toast("Animation de chargement choisie (visible à la prochaine connexion).") })
             }
-            Component.onCompleted: { refresh(); fetchStore(); loadSplashes() }
+            Component.onCompleted: { refresh(); fetchStore(); loadSplashes(); fetchSplashStore() }
 
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
@@ -1621,6 +1644,12 @@ Kirigami.ApplicationWindow {
                                 image: modelData.img ? "file://" + modelData.img : ""
                                 selected: pp.curSplash === modelData.id
                                 onClicked: pp.setSplash(modelData.id)
+                                QQC2.ToolButton {
+                                    visible: modelData.user; z: 2
+                                    anchors { top: parent.top; right: parent.right; margins: Kirigami.Units.smallSpacing }
+                                    icon.name: "edit-delete"; QQC2.ToolTip.text: "Supprimer"; QQC2.ToolTip.visible: hovered
+                                    onClicked: pp.removeSplash(modelData.id)
+                                }
                                 Rectangle {
                                     anchors.fill: parent; visible: !modelData.img
                                     radius: Kirigami.Units.cornerRadius; color: "#0b0b0c"
@@ -1630,6 +1659,24 @@ Kirigami.ApplicationWindow {
                                         implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    title: "Plus d'animations de chargement KDE"
+                    subtitle: "Téléchargées depuis le dépôt XadupiOS sur GitHub, installées pour toi seul."
+                    visible: pp.splashStore.some(t => !pp.splashes.some(s => s.id === t.id))
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        Repeater {
+                            model: pp.splashStore.filter(t => !pp.splashes.some(s => s.id === t.id))
+                            delegate: ChoiceCard {
+                                title: modelData.name
+                                description: modelData.description
+                                image: modelData.preview
+                                onClicked: pp.installSplash(modelData)
                             }
                         }
                     }

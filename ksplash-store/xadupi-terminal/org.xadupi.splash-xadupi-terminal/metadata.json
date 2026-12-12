@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "XadupiOS"
+            }
+        ],
+        "Description": "Journal de démarrage qui défile en ambre, curseur clignotant.",
+        "Id": "org.xadupi.splash-xadupi-terminal",
+        "License": "GPL-2.0-or-later",
+        "Name": "XadupiOS Terminal",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

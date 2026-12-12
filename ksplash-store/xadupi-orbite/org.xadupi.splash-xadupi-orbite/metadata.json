@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "XadupiOS"
+            }
+        ],
+        "Description": "Logo blanc et points en orbite, l'orbite se remplit au fil du chargement.",
+        "Id": "org.xadupi.splash-xadupi-orbite",
+        "License": "GPL-2.0-or-later",
+        "Name": "XadupiOS Orbite",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}
