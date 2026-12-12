@@ -59,10 +59,13 @@ Rectangle {
                                                        "/usr/share/icons/hicolor/scalable/apps/xadupios.svg"].filter(x => x && x.indexOf("/") === 0)
                     onCandidatesChanged: tryIdx = 0
                     source: "file://" + candidates[Math.min(tryIdx, candidates.length - 1)]
-                    sourceSize: Qt.size(192, 192); fillMode: Image.PreserveAspectCrop; visible: false
+                    sourceSize: Qt.size(192, 192); fillMode: Image.PreserveAspectCrop; visible: false; smooth: true; mipmap: true
                     onStatusChanged: if ((status === Image.Error || (status === Image.Ready && implicitWidth === 0)) && tryIdx < candidates.length - 1) tryIdx++ }
-            MultiEffect { anchors.fill: parent; source: face; maskEnabled: true; maskSource: mask }
-            Rectangle { id: mask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
+            // Masque rond lissé : sans maskThresholdMin/maskSpreadAtMin, MultiEffect coupe net (bord en escalier).
+            MultiEffect { anchors.fill: parent; source: face; maskEnabled: true; maskSource: mask
+                          maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+            Rectangle { id: mask; anchors.fill: parent; radius: width / 2; visible: false; antialiasing: true
+                        layer.enabled: true; layer.smooth: true; layer.textureSize: Qt.size(width * 2, height * 2) }
             Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.color: "#66ffffff"; border.width: 1 }
         }
         Row {

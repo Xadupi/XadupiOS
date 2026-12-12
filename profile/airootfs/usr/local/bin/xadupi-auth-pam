@@ -32,10 +32,15 @@ FINGER="-auth      sufficient   pam_fprintd.so max-tries=2 timeout=15"
 # convertis une fois au format v7 (la mise à jour du paquet ne le fait pas).
 IR=""
 if [ -n "$FACE" ] && [ -x /usr/bin/linux-enable-ir-emitter ]; then
-    if ! linux-enable-ir-emitter --config >/dev/null 2>&1 && ls /etc/linux-enable-ir-emitter/* >/dev/null 2>&1; then
-        linux-enable-ir-emitter migrate && echo "Infrarouge : réglages v6 convertis en v7." || echo "Infrarouge : conversion impossible, relance « sudo linux-enable-ir-emitter configure »."
+    # La v7 range sa config dans le dossier de l'utilisateur : conversion faite pour chaque compte humain.
+    if ls /etc/linux-enable-ir-emitter/* >/dev/null 2>&1; then
+        getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 ":" $6 }' | while IFS=: read -r u h; do
+            [ -f "$h/.config/linux-enable-ir-emitter.toml" ] && continue
+            runuser -u "$u" -- linux-enable-ir-emitter migrate >/dev/null 2>&1 \
+                && echo "Infrarouge : réglages v6 convertis pour $u." || echo "Infrarouge : conversion impossible pour $u (caméra branchée ?)."
+        done
     fi
-    IR="auth       optional     pam_exec.so quiet /usr/bin/linux-enable-ir-emitter run"
+    IR="auth       optional     pam_exec.so quiet /usr/local/bin/xadupi-ir-run"
 fi
 
 ecrire() {   # $1 = service, $2 = pile de base (include), $3 = empreinte oui/non

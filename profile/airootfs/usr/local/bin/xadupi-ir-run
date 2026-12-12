@@ -1,0 +1,9 @@
+#!/bin/sh
+# Allume l'émetteur infrarouge avant Howdy (appelé par pam_exec, voir xadupi-auth-pam).
+# linux-enable-ir-emitter 7 lit ~/.config/linux-enable-ir-emitter.toml : sous sudo/polkit on tourne en root,
+# on lui donne donc le fichier de l'utilisateur qui s'authentifie (PAM_USER).
+u="${PAM_USER:-$(id -un)}"
+h=$(getent passwd "$u" | cut -d: -f6)
+c="$h/.config/linux-enable-ir-emitter.toml"
+if [ -n "$h" ] && [ -r "$c" ]; then exec /usr/bin/linux-enable-ir-emitter run --config "$c"; fi
+exec /usr/bin/linux-enable-ir-emitter run
