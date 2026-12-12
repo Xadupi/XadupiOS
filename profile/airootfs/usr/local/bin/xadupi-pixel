@@ -195,7 +195,7 @@ SYM = [
     (r"bookmark|favorite|starred", "star"),
     (r"recent|history", "history"),
     (r"user-trash|trash", "delete"),
-    (r"folder", "folder"),
+    (r"folder|inode-directory", "folder"),
     # réglages (preferences-*)
     (r"desktop-color|color|colour|palette", "palette"),
     (r"wallpaper|background", "wallpaper"),
@@ -567,7 +567,7 @@ def app_icons():
     return sorted(names)
 
 
-EXTRA = [("folder-games", "places"), ("folder-git", "places"), ("folder-home", "places"),
+EXTRA = [("inode-directory", "places"), ("folder-games", "places"), ("folder-git", "places"), ("folder-home", "places"),
          ("network-mobile", "preferences"), ("network-vpn", "preferences"), ("network-wireless-hotspot", "preferences"),
          ("preferences-activities", "preferences"), ("preferences-desktop-screen-edges", "preferences"),
          ("preferences-desktop-splash", "preferences"), ("preferences-system-windows-script-test", "preferences"),
@@ -762,6 +762,7 @@ def build_icons(forme, cont, glyph, clair, style="pixel"):
     shutil.rmtree(tmp, ignore_errors=True)
     for c in CONTEXTS:
         (tmp / f"128x128/{c}").mkdir(parents=True)
+    (tmp / "32x32/places").mkdir(parents=True)   # petites tailles (panneau Emplacements de Dolphin) : pastilles
     base = "Xadupi-Moderne" if clair else "Xadupi-Moderne-Sombre"
     if style == "terminal":
         base = "Xadupi"
@@ -771,7 +772,7 @@ def build_icons(forme, cont, glyph, clair, style="pixel"):
 Name={nom.replace("-", " ")}
 Comment=Toutes les icônes KDE au style {style} (symboles Material), générées par xadupi-pixel
 Inherits={base},breeze,hicolor
-Directories={",".join(f"128x128/{c}" for c in CONTEXTS)},symbolic/status
+Directories={",".join(f"128x128/{c}" for c in CONTEXTS)},32x32/places,symbolic/status
 """ + """
 [symbolic/status]
 Size=22
@@ -779,10 +780,17 @@ MinSize=8
 MaxSize=512
 Context=Status
 Type=Scalable
+
+[32x32/places]
+Size=32
+MinSize=8
+MaxSize=47
+Context=Places
+Type=Scalable
 """ + "".join(f"""
 [128x128/{c}]
 Size=128
-MinSize=16
+MinSize={48 if c == "places" else 16}
 MaxSize=512
 Context={ctx}
 Type=Scalable
@@ -807,8 +815,12 @@ Type=Scalable
             return
         sym = symbol_for(name)
         symb = find_symbolic(name) if ctx == "apps" and not (style == "moderne") else None
-        if sym and ctx == "places" and re.match(r"(folder|user-(home|desktop|trash)?)", name) and not name.startswith("user-trash"):
-            im = folder_icon(sym, style, cont, glyph)   # vrai dossier, symbole dessus
+        if sym and ctx == "places" and re.match(r"(folder|inode-directory|user-(home|desktop|trash)?)", name) and not name.startswith("user-trash"):
+            # vrai dossier, symbole dessus (grandes tailles) ; symbole en pastille pour les petites
+            small = symbol_icon(sym, style, forme, cont, glyph)
+            if small is not None:
+                small.save(tmp / f"32x32/places/{name}.png")
+            im = folder_icon(sym, style, cont, glyph)
         elif sym:      # vrai symbole Material (comme sur les Pixel)
             im = symbol_icon(sym, style, forme, cont, glyph)
         elif symb and (im := symbolic_icon(symb, style, forme, cont, glyph)) is not None:
