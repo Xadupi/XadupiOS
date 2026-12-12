@@ -1524,7 +1524,29 @@ Kirigami.ApplicationWindow {
                 })
             }
 
-            Component.onCompleted: { refresh(); fetchStore() }
+            // Animation de chargement de la session KDE (ksplash), après la connexion
+            property var splashes: []
+            property string curSplash: ""
+            function loadSplashes() {
+                app.run("kreadconfig6 --file ksplashrc --group KSplash --key Engine; kreadconfig6 --file ksplashrc --group KSplash --key Theme", o => {
+                    const [eng, th] = o.split("\n"); curSplash = eng === "none" ? "none" : (th || "")
+                })
+                app.run("for d in /usr/share/plasma/look-and-feel/*/ ${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel/*/; do [ -f \"$d/contents/splash/Splash.qml\" ] || continue; " +
+                        "id=${d%/}; id=${id##*/}; n=$(python3 -c \"import json,sys; print(json.load(open(sys.argv[1]))['KPlugin']['Name'])\" \"$d/metadata.json\" 2>/dev/null); " +
+                        "img=; [ -f \"$d/contents/previews/splash.png\" ] && img=$d/contents/previews/splash.png; echo \"$id|${n:-$id}|$img\"; done | sort -u -t'|' -k1,1", out => {
+                    const l = out.split("\n").filter(x => x).map(x => { const f = x.split("|"); return { id: f[0], name: f[1], img: f[2] || "" } })
+                    l.sort((a, b) => (b.id.startsWith("org.xadupi") - a.id.startsWith("org.xadupi")) || a.name.localeCompare(b.name))
+                    splashes = l.concat([{ id: "none", name: "Aucune", img: "" }])
+                })
+            }
+            function setSplash(id) {
+                // ~/.config/xadupi/ksplash : choix de l'utilisateur, que xadupi-theme ne remplace plus en changeant de thème
+                const cmd = id === "none"
+                    ? "kwriteconfig6 --file ksplashrc --group KSplash --key Engine none; kwriteconfig6 --file ksplashrc --group KSplash --key Theme None"
+                    : "kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML; kwriteconfig6 --file ksplashrc --group KSplash --key Theme " + app.q(id)
+                app.run(cmd + "; mkdir -p ~/.config/xadupi; echo " + app.q(id) + " > ~/.config/xadupi/ksplash", () => { curSplash = id; app.toast("Animation de chargement choisie (visible à la prochaine connexion).") })
+            }
+            Component.onCompleted: { refresh(); fetchStore(); loadSplashes() }
 
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
@@ -1582,6 +1604,33 @@ Kirigami.ApplicationWindow {
                                 app.toast(code === 0 ? "Thème supprimé." : (err || "Échec"))
                                 pp.refresh()
                             })
+                        }
+                    }
+                }
+
+                // --- Chargement de la session KDE ---
+                Section {
+                    title: "Chargement de KDE (après la connexion)"
+                    subtitle: "Animation affichée pendant que le bureau se prépare. Ton choix est gardé quand tu changes de thème."
+                    CardGrid {
+                        minCard: Kirigami.Units.gridUnit * 11
+                        Repeater {
+                            model: pp.splashes
+                            delegate: ChoiceCard {
+                                title: modelData.name
+                                image: modelData.img ? "file://" + modelData.img : ""
+                                selected: pp.curSplash === modelData.id
+                                onClicked: pp.setSplash(modelData.id)
+                                Rectangle {
+                                    anchors.fill: parent; visible: !modelData.img
+                                    radius: Kirigami.Units.cornerRadius; color: "#0b0b0c"
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent; opacity: 0.6
+                                        source: modelData.id === "none" ? "process-stop" : "preferences-desktop-splash"
+                                        implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth
+                                    }
+                                }
+                            }
                         }
                     }
                 }

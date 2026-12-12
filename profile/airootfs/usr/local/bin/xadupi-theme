@@ -115,7 +115,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ -d "/usr/share/icons/$dk" ] || { dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark; }
         [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         # Écran de chargement de session assorti au boot Plymouth « xadupi-moderne »
-        kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash-moderne
+        [ -s "$HOME/.config/xadupi/ksplash" ] || kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash-moderne
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
         terminal_layout        # (ancienne disposition « dock » : on remet la barre de l'utilisateur)
@@ -135,7 +135,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         terminal_layout
         kickoff_icon start-here-kde
         panel_float 0
-        case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne)
+        [ -s "$HOME/.config/xadupi/ksplash" ] || case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
         if grep -rqsE 'XadupiModerne|XadupiMontagnes' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
             local w=XadupiOS; [ "$n" = Ambre ] || w="XadupiOS-$n"
