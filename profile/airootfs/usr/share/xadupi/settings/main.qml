@@ -612,7 +612,7 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 StoreSection {
-                    app: app
+                    host: app
                     title: "Boutique de thèmes"
                     catalog: "themes"; dest: "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel"; check: "metadata.json"
                     kde: [ { knsrc: "lookandfeel.knsrc", label: "thèmes globaux" }, { knsrc: "colorschemes.knsrc", label: "couleurs" },
@@ -818,7 +818,7 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 StoreSection {
-                    app: app; title: "Boutique d'icônes et de curseurs"
+                    host: app; title: "Boutique d'icônes et de curseurs"
                     catalog: "icons"; dest: ip.userDir; check: "index.theme"
                     kde: [ { knsrc: "icons.knsrc", label: "icônes" }, { knsrc: "xcursor.knsrc", label: "curseurs" } ]
                     onChanged: ip.load()
@@ -913,7 +913,7 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 StoreSection {
-                    app: app; title: "Boutique de fonds d'écran"
+                    host: app; title: "Boutique de fonds d'écran"
                     catalog: "wallpapers"; dest: wp.myDir; check: "metadata.json"
                     kde: [ { knsrc: "wallpaper.knsrc", label: "fonds d'écran" }, { knsrc: "wallpaperplugin.knsrc", label: "fonds animés" } ]
                     onChanged: wp.loadMine()
@@ -973,7 +973,7 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 StoreSection {
-                    app: app; title: "Boutique de widgets"
+                    host: app; title: "Boutique de widgets"
                     catalog: "widgets"; dest: "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"; check: "metadata.json"
                     kde: [ { knsrc: "plasmoids.knsrc", label: "widgets" }, { knsrc: "kwineffect.knsrc", label: "effets KWin" }, { knsrc: "kwinscripts.knsrc", label: "scripts KWin" } ]
                 }
@@ -1927,7 +1927,7 @@ Kirigami.ApplicationWindow {
                 }
 
                 StoreSection {
-                    app: app; compact: true; title: "Plus sur le KDE Store"
+                    host: app; compact: true; title: "Plus sur le KDE Store"
                     kde: [ { knsrc: "ksplash.knsrc", label: "animations de chargement" } ]
                     onChanged: pp.loadSplashes()
                 }

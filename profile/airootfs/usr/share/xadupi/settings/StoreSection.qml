@@ -10,7 +10,7 @@ import org.kde.newstuff as NewStuff
 
 Section {
     id: st
-    property var app                  // fenêtre principale (run, q, toast)
+    property var host                 // fenêtre principale (run, q, toast)
     property string catalog: ""       // nom du catalogue XadupiOS (vide = pas de catalogue)
     property string dest: ""          // dossier d'installation (expression shell)
     property string check: ""         // fichier attendu dans <id>/ après extraction
@@ -32,30 +32,30 @@ Section {
                          : "Télécharge d'autres éléments depuis le KDE Store (installés pour toi seul)."
 
     function refresh() {
-        if (!hasCatalog || !app) return
+        if (!hasCatalog || !host) return
         loading = true
-        app.run("curl -fsSL --max-time 15 " + app.q(base + catalog + ".json"), (out, code) => {
+        host.run("curl -fsSL --max-time 15 " + host.q(base + catalog + ".json"), (out, code) => {
             loading = false
             try { items = code === 0 ? JSON.parse(out) : [] } catch (e) { items = [] }
         })
         // paquets « home » (plusieurs dossiers) : leur liste de fichiers est gardée dans ~/.local/share/xadupi/store
-        app.run("ls -1A \"" + dest + "\" 2>/dev/null; ls -1 \"" + homeList + "\" 2>/dev/null | sed -n 's/\\.list$//p'",
+        host.run("ls -1A \"" + dest + "\" 2>/dev/null; ls -1 \"" + homeList + "\" 2>/dev/null | sed -n 's/\\.list$//p'",
                 out => have = out.split("\n").filter(x => x))
     }
     function install(t) {
         if (!/^https:\/\/raw\.githubusercontent\.com\/Xadupi\//.test(t.url) || !/^[A-Za-z0-9._-]+$/.test(t.id)) return
         busy = t.id
-        app.toast("Téléchargement de « " + t.name + " »…")
-        const get = "set -e; d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; curl -fsSL --max-time 120 " + app.q(t.url) + " | tar -xz -C \"$d\"; "
+        host.toast("Téléchargement de « " + t.name + " »…")
+        const get = "set -e; d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; curl -fsSL --max-time 120 " + host.q(t.url) + " | tar -xz -C \"$d\"; "
         const put = t.home
             // paquet « home » : manifest = chemins relatifs à $HOME, sans « .. » ni chemin absolu
             ? "m=\"$d/" + t.id + "/manifest\"; [ -s \"$m\" ]; ! grep -qE '(^/|(^|/)\\.\\.(/|$))' \"$m\"; " +
               "cp -r \"$d/" + t.id + "/home/.\" \"$HOME/\"; mkdir -p \"" + homeList + "\"; cp \"$m\" \"" + homeList + "/" + t.id + ".list\""
             : "[ -e \"$d/" + t.id + "/" + check + "\" ]; mkdir -p \"" + dest + "\"; rm -rf \"" + dest + "/" + t.id + "\"; " +
               "cp -r \"$d/" + t.id + "\" \"" + dest + "/\""
-        app.run(get + put, (o, code) => {
+        host.run(get + put, (o, code) => {
             busy = ""
-            app.toast(code === 0 ? "« " + t.name + " » installé." : "Installation impossible (réseau ou archive invalide).")
+            host.toast(code === 0 ? "« " + t.name + " » installé." : "Installation impossible (réseau ou archive invalide).")
             refresh(); if (code === 0) st.changed()
         })
     }
@@ -64,7 +64,7 @@ Section {
         const cmd = t.home
             ? "l=\"" + homeList + "/" + t.id + ".list\"; grep -vE '(^/|(^|/)\\.\\.(/|$))' \"$l\" | while IFS= read -r f; do [ -n \"$f\" ] && rm -rf \"$HOME/$f\"; done; rm -f \"$l\""
             : "rm -rf \"" + dest + "/" + t.id + "\""
-        app.run(cmd, () => { app.toast("« " + t.name + " » supprimé."); refresh(); st.changed() })
+        host.run(cmd, () => { host.toast("« " + t.name + " » supprimé."); refresh(); st.changed() })
     }
     Component.onCompleted: refresh()
 
@@ -89,7 +89,7 @@ Section {
                 description: inst ? "Installé." : (modelData.description || "")
                 image: modelData.preview || ""
                 enabled: st.busy === ""
-                onClicked: inst ? st.app.toast("Déjà installé : il est dans la liste au-dessus.") : st.install(modelData)
+                onClicked: inst ? st.host.toast("Déjà installé : il est dans la liste au-dessus.") : st.install(modelData)
                 QQC2.ToolButton {
                     visible: inst; z: 2
                     anchors { top: parent.top; right: parent.right; margins: Kirigami.Units.smallSpacing }
