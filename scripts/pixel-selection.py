@@ -12,23 +12,17 @@ for f in sorted(D.glob("XadupiPixel*Sombre.colors")):
     cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str; cp.read_string(txt)
     acc = rgb(cp["Colors:Selection"]["DecorationFocus"]); bg = rgb(cp["Colors:View"]["BackgroundNormal"])
     sel = mix(bg, acc, 0.38); alt = mix(bg, acc, 0.48); fg = mix(acc, (255, 255, 255), 0.75)
-    new = {"BackgroundNormal": s(sel), "BackgroundAlternate": s(alt), "ForegroundNormal": s(fg), "ForegroundActive": s(fg),
-           "ForegroundInactive": s(mix(fg, sel, 0.3))}
-    def fix(m):
-        body = m.group(0)
-        for k, v in new.items():
-            body = re.sub(rf"(?m)^{k}=.*$", f"{k}={v}", body)
-        return body
-    txt = re.sub(r"(?ms)^\[Colors:Selection\]\n.*?(?=^\[|\Z)", fix, txt)
-    f.write_text(txt); print("ok", f.name, s(sel))
-    # même chose dans le thème Kvantum (c'est lui qui dessine la sélection des listes)
     hx = lambda c: "#%02x%02x%02x" % c
+    # PAS de changement du schéma : sa couleur de sélection est l'accent de tout Plasma (horloge, anneaux, barre…)
     for k in (D.parent / "Kvantum").glob(f"{f.stem}/*.kvconfig"):
         t = k.read_text()
-        t = re.sub(r"(?m)^highlight\.color=.*$", f"highlight.color={hx(sel)}", t)
-        t = re.sub(r"(?m)^inactive\.highlight\.color=.*$", f"inactive.highlight.color={hx(mix(bg, acc, 0.25))}", t)
-        t = re.sub(r"(?m)^highlight\.text\.color=.*$", f"highlight.text.color={hx(fg)}", t)
-        k.write_text(t); print("ok", k.name)
+        sec = re.search(r"(?ms)^\[ItemView\]\n.*?(?=^\[|\Z)", t)
+        if sec:   # texte clair sur la sélection foncée des listes
+            b = sec.group(0)
+            for key in ("text.toggle.color", "text.press.color"):
+                b = re.sub(rf"(?m)^{re.escape(key)}=.*$", f"{key}={hx(fg)}", b) if key + "=" in b else b.rstrip("\n") + f"\n{key}={hx(fg)}\n\n"
+            t = t[:sec.start()] + b + t[sec.end():]
+            k.write_text(t); print("ok", k.name)
     # éléments de sélection des listes dans le dessin Kvantum (itemview-pressed/toggled) : accent clair → teinte foncée
     for v in (D.parent / "Kvantum").glob(f"{f.stem}/*.svg"):
         t = v.read_text()
