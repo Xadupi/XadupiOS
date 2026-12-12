@@ -62,9 +62,12 @@ public:
             auto res = KQuickConfigModuleLoader::loadModule(md, this, args, m_engine);
             if (!res) { m_error = res.errorString; Q_EMIT errorChanged(); return nullptr; }
             m_module = res.plugin;
+            // Comme System Settings : l'interface d'abord, puis load() (kcm_regionandlang plante sinon)
+            QQuickItem *ui = m_module->mainUi();
+            if (!ui) { m_error = QStringLiteral("Le module « %1 » n'a pas d'interface.").arg(id); Q_EMIT errorChanged(); close(); return nullptr; }
             m_module->load();
             Q_EMIT moduleChanged();
-            return m_module->mainUi();
+            return ui;
         }
         md = KPluginMetaData::findPluginById(WIDGET_KCMS, id);
         if (md.isValid()) {

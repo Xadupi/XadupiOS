@@ -212,7 +212,10 @@ Kirigami.ApplicationWindow {
         if (startPage.startsWith("kcm_")) openKcm(startPage)
         else if (i > 0) openEntry(i)
     }
-    pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
+    // Nos pages ont leur propre en-tête ; les modules KDE, eux, mettent leurs boutons (« + Ajouter une
+    // imprimante », etc.) dans la barre de la page : elle doit être affichée pour eux.
+    pageStack.globalToolBar.style: Kcm.module ? Kirigami.ApplicationHeaderStyle.ToolBar : Kirigami.ApplicationHeaderStyle.None
+    pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.ShowBackButton
 
     // ================= Accueil =================
     Component {
@@ -489,60 +492,104 @@ Kirigami.ApplicationWindow {
             title: "Icônes"
             property string cur: ""
             property var samples: ({})
-            property var installed: []
-            readonly property var packs: [
-                { k: "Xadupi", t: "Xadupi", d: "Néon, une icône par appli, aux couleurs du thème Terminal." },
-                { k: "Xadupi-Slot", t: "Xadupi Slot", d: "Slot Dark + logo et alertes XadupiOS, icônes de paquets (.pkg, Flatpak, AppImage…)." },
-                { k: "Xadupi-Moderne", t: "Xadupi Moderne", d: "Tuiles arrondies façon macOS (d'après Slot), pour le thème Moderne clair." },
-                { k: "Xadupi-Moderne-Sombre", t: "Xadupi Moderne sombre", d: "Mêmes tuiles, symboles Breeze sombre : pour le thème Moderne sombre." },
-                { k: "breeze", t: "Breeze", d: "Icônes plates et claires de KDE." },
-                { k: "breeze-dark", t: "Breeze sombre", d: "Icônes plates de KDE pour fonds sombres." }
-            ]
-            Component.onCompleted: {
+            property var themes: []          // tous les thèmes d'icônes installés (système + ~/.local/share/icons)
+            readonly property var known: ({
+                "Xadupi": "Néon, une icône par appli, aux couleurs du thème Terminal.",
+                "Xadupi-Slot": "Slot Dark + logo et alertes XadupiOS, icônes de paquets (.pkg, Flatpak, AppImage…).",
+                "Xadupi-Moderne": "Tuiles arrondies façon macOS (d'après Slot), pour le thème Moderne clair.",
+                "Xadupi-Moderne-Sombre": "Mêmes tuiles, symboles Breeze sombre : pour le thème Moderne sombre.",
+                "breeze": "Icônes plates et claires de KDE.",
+                "breeze-dark": "Icônes plates de KDE pour fonds sombres."
+            })
+            readonly property var order: ["Xadupi", "Xadupi-Slot", "Xadupi-Moderne", "Xadupi-Moderne-Sombre", "breeze", "breeze-dark"]
+            readonly property string userDir: "${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+            readonly property var lightBg: ["breeze", "Xadupi-Moderne"]
+            function load() {
                 app.run("kreadconfig6 --file kdeglobals --group Icons --key Theme", out => cur = out)
-                app.run("ls /usr/share/icons ~/.local/share/icons 2>/dev/null", out => installed = out.split("\n"))
-                // quelques vraies icônes de chaque pack pour l'aperçu
+                // id|nom|1 si installé par l'utilisateur. On ignore les thèmes de curseurs et ceux sans dossiers d'icônes.
+                app.run("for b in /usr/share/icons " + userDir + "; do for t in \"$b\"/*/index.theme; do [ -f \"$t\" ] || continue; " +
+                        "grep -q '^Directories=.' \"$t\" || continue; grep -qi '^Hidden=true' \"$t\" && continue; d=${t%/index.theme}; id=${d##*/}; " +
+                        "[ -d \"$d/cursors\" ] && ! grep -q '^Directories=.*[a-z]' \"$t\" && continue; " +
+                        "n=$(sed -n 's/^Name=//p' \"$t\" | head -1); u=0; [ \"$b\" = /usr/share/icons ] || u=1; echo \"$id|${n:-$id}|$u\"; done; done | sort -u -t'|' -k1,1", out => {
+                    const list = out.split("\n").filter(x => x).map(l => { const f = l.split("|"); return { k: f[0], t: f[1], user: f[2] === "1" } })
+                        .filter(x => x.k !== "hicolor" && x.k !== "default" && x.k !== "locolor")
+                    list.sort((a, b) => {
+                        const ia = order.indexOf(a.k), ib = order.indexOf(b.k)
+                        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.t.localeCompare(b.t)
+                    })
+                    themes = list
+                    loadSamples(list.map(x => x.k))
+                })
+            }
+            // quelques vraies icônes de chaque thème pour l'aperçu, en cache tant que les dossiers d'icônes ne changent pas
+            function loadSamples(ids) {
                 const names = "folder user-home firefox utilities-terminal system-file-manager preferences-system multimedia-audio-player accessories-text-editor"
-                // un seul find par dossier de thème, résultat gardé en cache tant que /usr/share/icons ne change pas
-                app.run("c=${XDG_CACHE_HOME:-$HOME/.cache}/xadupi-settings/icon-samples; " +
-                        "if [ -s \"$c\" ] && [ \"$c\" -nt /usr/share/icons ]; then cat \"$c\"; exit; fi; mkdir -p \"${c%/*}\"; " +
-                        "names='" + names + "'; expr=; for n in $names; do expr=\"$expr -o -name $n.svg\"; done; expr=${expr# -o}; " +
-                        "for p in Xadupi Xadupi-Slot Xadupi-Moderne Xadupi-Moderne-Sombre breeze breeze-dark; do " +
-                        "l=; for t in $p $(sed -n 's/^Inherits=//p' /usr/share/icons/$p/index.theme 2>/dev/null | tr , ' '); do " +
-                        "l=\"$l$(find -L /usr/share/icons/$t \\( $expr \\) -not -path '*/16/*' -not -path '*/22/*' -not -path '*/24/*' -not -path '*symbolic*' 2>/dev/null | sort -r)\n\"; done; " +
-                        "for n in $names; do f=$(printf '%b' \"$l\" | grep -m1 \"/$n.svg$\"); [ -n \"$f\" ] && echo \"$p|$f\"; done; " +
-                        "done | tee \"$c.t\" && mv \"$c.t\" \"$c\"", out => {
+                app.run("c=${XDG_CACHE_HOME:-$HOME/.cache}/xadupi-settings/icon-samples2; u=" + userDir + "; ids=" + app.q(ids.join(" ")) + "; " +
+                        "if [ -s \"$c\" ] && [ \"$c\" -nt /usr/share/icons ] && { [ ! -d \"$u\" ] || [ \"$c\" -nt \"$u\" ]; } && [ \"$(head -1 \"$c\")\" = \"#$ids\" ]; then tail -n +2 \"$c\"; exit; fi; mkdir -p \"${c%/*}\"; " +
+                        "names='" + names + "'; expr=; for n in $names; do expr=\"$expr -o -name $n.svg -o -name $n.png\"; done; expr=${expr# -o}; " +
+                        "dir() { [ -d \"$u/$1\" ] && echo \"$u/$1\" || echo \"/usr/share/icons/$1\"; }; " +
+                        "{ echo \"#$ids\"; for p in $ids; do " +
+                        "l=; for t in $p $(sed -n 's/^Inherits=//p' \"$(dir $p)/index.theme\" 2>/dev/null | tr , ' '); do " +
+                        "l=\"$l$(find -L \"$(dir $t)\" \\( $expr \\) -not -path '*/16/*' -not -path '*/22/*' -not -path '*/24/*' -not -path '*symbolic*' 2>/dev/null | sort -r)\n\"; done; " +
+                        "for n in $names; do f=$(printf '%s' \"$l\" | grep -m1 -E \"/$n\\.(svg|png)$\"); [ -n \"$f\" ] && echo \"$p|$f\"; done; " +
+                        "done; } > \"$c.t\" && mv \"$c.t\" \"$c\" && tail -n +2 \"$c\"", out => {
                     const m = {}
                     out.split("\n").forEach(l => { const [p, f] = l.split("|"); if (f) (m[p] = m[p] || []).push(f) })
                     samples = m
                 })
             }
+            function installPack() {
+                app.run("kdialog --title 'Installer un pack d’icônes' --getopenfilename ~/Téléchargements 'application/x-compressed-tar application/x-xz-compressed-tar application/x-bzip-compressed-tar application/x-zstd-compressed-tar application/zip application/x-tar' 2>/dev/null", f => {
+                    if (!f) return
+                    // décompresse à part, puis copie chaque dossier contenant un index.theme dans ~/.local/share/icons
+                    app.run("u=" + userDir + "; t=$(mktemp -d); trap 'rm -rf \"$t\"' EXIT; f=" + app.q(f) + "; " +
+                            "case \"$f\" in *.zip) unzip -q \"$f\" -d \"$t\" ;; *) tar -xf \"$f\" -C \"$t\" --no-same-owner ;; esac || exit 2; " +
+                            "n=0; mkdir -p \"$u\"; for i in $(find \"$t\" -name index.theme -not -path '*/.*'); do d=${i%/index.theme}; " +
+                            "grep -q '^Directories=.' \"$i\" || continue; rm -rf \"$u/${d##*/}\"; cp -r \"$d\" \"$u/\"; n=$((n+1)); echo \"${d##*/}\"; done; " +
+                            "[ $n -gt 0 ] || exit 3", (o, code) => {
+                        if (code === 0) { app.toast("Pack installé : " + o.split("\n").join(", ")); load() }
+                        else app.toast(code === 3 ? "Aucun thème d'icônes dans cette archive (pas de fichier index.theme)." : "Archive illisible.")
+                    })
+                })
+            }
+            Component.onCompleted: load()
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
                 PageHeader { icon: "preferences-desktop-icons"; title: "Pack d'icônes"; subtitle: "Le thème Moderne passe automatiquement en Xadupi Moderne ; en revenant à un thème Terminal, ton pack précédent revient." }
+                RowLayout {
+                    QQC2.Button { text: "Installer un pack (archive)…"; icon.name: "list-add"; onClicked: ip.installPack() }
+                    QQC2.Button { text: "Trouver des icônes en ligne"; icon.name: "internet-web-browser"; onClicked: Qt.openUrlExternally("https://www.pling.com/browse?cat=132&ord=rating") }
+                }
                 CardGrid {
                     minCard: Kirigami.Units.gridUnit * 13
                     Repeater {
-                        model: ip.packs.filter(k => ip.installed.indexOf(k.k) >= 0)
+                        model: ip.themes
                         delegate: ChoiceCard {
-                            title: modelData.t; description: modelData.d
+                            title: modelData.t; description: ip.known[modelData.k] || (modelData.user ? "Installé par toi." : "")
                             selected: ip.cur === modelData.k
                             ratio: 0.32
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Kirigami.Units.cornerRadius
-                                color: (modelData.k === "breeze" || modelData.k === "Xadupi-Moderne") ? "#eff0f1" : "#16181c"
+                                color: ip.lightBg.indexOf(modelData.k) >= 0 || /light|clair/i.test(modelData.k) ? "#eff0f1" : "#16181c"
                                 Flow {
                                     anchors.centerIn: parent
                                     width: parent.width - Kirigami.Units.largeSpacing * 2
                                     spacing: Kirigami.Units.smallSpacing
                                     Repeater {
                                         model: (ip.samples[modelData.k] || []).slice(0, 8)
-                                        delegate: Image { source: "file://" + modelData; width: Kirigami.Units.iconSizes.medium; height: width; sourceSize.width: width * 2; sourceSize.height: width * 2; smooth: true }
+                                        delegate: Image { source: "file://" + modelData; width: Kirigami.Units.iconSizes.medium; height: width; sourceSize.width: width * 2; sourceSize.height: width * 2; smooth: true; asynchronous: true }
                                     }
                                 }
                             }
-                            onClicked: { ip.cur = modelData.k; app.run("xadupi-theme --icons " + modelData.k, () => app.toast("Icônes " + modelData.t + " appliquées.")) }
+                            QQC2.ToolButton {
+                                visible: modelData.user
+                                anchors.top: parent.top; anchors.right: parent.right
+                                icon.name: "edit-delete"; display: QQC2.AbstractButton.IconOnly
+                                QQC2.ToolTip.text: "Désinstaller ce pack"; QQC2.ToolTip.visible: hovered
+                                onClicked: app.run("rm -rf " + app.q(modelData.k).replace(/^/, ip.userDir + "/"), () => ip.load())
+                            }
+                            onClicked: { ip.cur = modelData.k; app.run("xadupi-theme --icons " + app.q(modelData.k), () => app.toast("Icônes " + modelData.t + " appliquées.")) }
                         }
                     }
                 }
@@ -581,7 +628,23 @@ Kirigami.ApplicationWindow {
                                    .map(k => ({ name: k, items: g[k] }))
                 })
             }
-            Component.onCompleted: load()
+            // Fonds ajoutés par l'utilisateur : ~/.local/share/wallpapers (fichiers image)
+            property var mine: []
+            readonly property string myDir: "${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers"
+            function loadMine() {
+                app.run("d=" + myDir + "; mkdir -p \"$d\"; find \"$d\" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' -o -iname '*.jxl' \\) -printf '%T@|%p\\n' | sort -rn | cut -d'|' -f2",
+                        out => mine = out.split("\n").filter(x => x))
+            }
+            function addMine() {
+                app.run("kdialog --title 'Ajouter des fonds d’écran' --multiple --separate-output --getopenfilename ~/Images 'image/png image/jpeg image/webp image/avif image/jxl' 2>/dev/null", files => {
+                    const list = files.split("\n").filter(x => x)
+                    if (!list.length) return
+                    const cmd = "d=" + myDir + "; mkdir -p \"$d\"; " + list.map(f => "cp -n " + app.q(f) + " \"$d/\"").join("; ")
+                              + "; plasma-apply-wallpaperimage \"$d/\"" + app.q(list[0].split("/").pop())
+                    app.run(cmd, (o, code) => { app.toast(code === 0 ? list.length + " fond(s) ajouté(s), le premier est appliqué." : "Échec de l'ajout."); loadMine() })
+                })
+            }
+            Component.onCompleted: { load(); loadMine() }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
                 PageHeader { icon: "preferences-desktop-wallpaper"; title: "Fond d'écran"; subtitle: "Clique sur un fond pour l'appliquer à tous les écrans." }
@@ -592,6 +655,30 @@ Kirigami.ApplicationWindow {
                         onClicked: app.run("qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript " +
                                            app.q('desktops().forEach(function(d){d.wallpaperPlugin="org.xadupi.lab"})'),
                                            () => app.toast("Fond animé appliqué."))
+                    }
+                }
+                Section {
+                    title: "Mes fonds d'écran"
+                    subtitle: "Tes propres images (copiées dans ~/.local/share/wallpapers). Clique pour appliquer."
+                    QQC2.Button { text: "Ajouter des images…"; icon.name: "list-add"; onClicked: wp.addMine() }
+                    CardGrid {
+                        visible: wp.mine.length > 0
+                        minCard: Kirigami.Units.gridUnit * 9
+                        Repeater {
+                            model: wp.mine
+                            delegate: ChoiceCard {
+                                title: modelData.split("/").pop().replace(/\.[^.]+$/, "")
+                                image: "file://" + modelData
+                                selected: wp.cur === modelData
+                                onClicked: app.run("plasma-apply-wallpaperimage " + app.q(modelData), code => { wp.cur = modelData; app.toast("Fond appliqué.") })
+                                QQC2.ToolButton {
+                                    anchors.top: parent.top; anchors.right: parent.right
+                                    icon.name: "edit-delete"; display: QQC2.AbstractButton.IconOnly
+                                    QQC2.ToolTip.text: "Retirer ce fond"; QQC2.ToolTip.visible: hovered
+                                    onClicked: app.run("rm -f " + app.q(modelData), () => wp.loadMine())
+                                }
+                            }
+                        }
                     }
                 }
                 Repeater {
