@@ -52,16 +52,16 @@ QtObject {
             spacing: -w.height * 0.06
             property date now: new Date()
             Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.now, "HH")
+            Text { renderType: Text.CurveRendering; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.now, "HH")
                    color: root.accent; font.family: "Roboto"; font.pixelSize: w.height * 0.27 }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.now, "mm")
+            Text { renderType: Text.CurveRendering; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.now, "mm")
                    color: root.texte; font.family: "Roboto"; font.weight: Font.Light; font.pixelSize: w.height * 0.27 }
             Item { width: 1; height: w.height * 0.16 }   // écart entre les minutes et la date
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: dt.implicitWidth + w.height * 0.05; height: w.height * 0.055; radius: height / 2
                 color: root.teinte(0, 0.35, 0.28, 1)
-                Text { id: dt; anchors.centerIn: parent; color: root.texte; font.family: "Roboto"; font.pixelSize: w.height * 0.024
+                Text { renderType: Text.CurveRendering; id: dt; anchors.centerIn: parent; color: root.texte; font.family: "Roboto"; font.pixelSize: w.height * 0.024
                        text: { const t = clock.now.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) } }
             }
         }

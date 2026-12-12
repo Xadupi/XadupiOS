@@ -74,13 +74,13 @@ QtObject {
             y: parent.height * 0.12
             spacing: 0
             property date now: new Date()
-            Text {
+            Text { renderType: Text.CurveRendering;
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: { const t = clock.now.toLocaleDateString(Qt.locale(Qt.locale().name.startsWith("en") || Qt.locale().name === "C" ? "fr_FR" : Qt.locale().name), "dddd d MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
                 color: "#f2ffffff"; font.family: "Inter"; font.pixelSize: w.height * 0.032; font.weight: Font.DemiBold
                 style: Text.Raised; styleColor: "#33000000"
             }
-            Text {
+            Text { renderType: Text.CurveRendering;
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatTime(clock.now, "HH:mm")
                 color: "#e6ffffff"; font.family: "Inter"; font.pixelSize: w.height * 0.2; font.weight: Font.Bold
@@ -93,7 +93,7 @@ QtObject {
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: w.height * 0.05 }
             spacing: 10
             Image { source: "file:///usr/share/icons/hicolor/scalable/apps/xadupios.svg"; width: 28; height: 28; sourceSize: Qt.size(56, 56); opacity: 0.9 }
-            Text { text: "XadupiOS"; color: "#d9ffffff"; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            Text { renderType: Text.CurveRendering; text: "XadupiOS"; color: "#d9ffffff"; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
         }
         // apparition en fondu
         Rectangle { id: fade; anchors.fill: parent; color: "black"; NumberAnimation on opacity { from: 1; to: 0; duration: 1500 } }

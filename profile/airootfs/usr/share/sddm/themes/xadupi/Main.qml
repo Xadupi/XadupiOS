@@ -33,12 +33,12 @@ Rectangle {
         property date now: new Date()
         id: clk
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clk.now = new Date() }
-        Text {
+        Text { renderType: Text.CurveRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(clk.now, "HH:mm"); color: root.txt
             font.family: root.mono; font.pixelSize: root.height * 0.11; font.weight: Font.Bold
         }
-        Text {
+        Text { renderType: Text.CurveRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: { const t = clk.now.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
             color: root.accent; font.family: root.mono; font.pixelSize: root.height * 0.024
@@ -66,18 +66,18 @@ Rectangle {
             // utilisateur (flèches pour changer s'il y en a plusieurs)
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-                Text { visible: userModel.count > 1; text: "‹"; color: root.accent; font.pixelSize: 26
+                Text { renderType: Text.CurveRendering; visible: userModel.count > 1; text: "‹"; color: root.accent; font.pixelSize: 26
                        MouseArea { anchors.fill: parent; onClicked: root.userIdx = (root.userIdx + userModel.count - 1) % userModel.count } }
-                Text {
+                Text { renderType: Text.CurveRendering;
                     id: uname
                     property string login: userModel.data(userModel.index(root.userIdx, 0), Qt.UserRole + 1) || ""
                     property string real: userModel.data(userModel.index(root.userIdx, 0), Qt.UserRole + 2) || ""
                     text: real || login; color: root.txt; font.family: root.mono; font.pixelSize: 22; font.weight: Font.DemiBold
                 }
-                Text { visible: userModel.count > 1; text: "›"; color: root.accent; font.pixelSize: 26
+                Text { renderType: Text.CurveRendering; visible: userModel.count > 1; text: "›"; color: root.accent; font.pixelSize: 26
                        MouseArea { anchors.fill: parent; onClicked: root.userIdx = (root.userIdx + 1) % userModel.count } }
             }
-            TextField {
+            TextField { renderType: Text.CurveRendering;
                 id: pw
                 width: parent.width; height: 44
                 echoMode: TextInput.Password; placeholderText: "Mot de passe"
@@ -89,20 +89,20 @@ Rectangle {
                 Keys.onEnterPressed: root.login()
                 Component.onCompleted: forceActiveFocus()
             }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; visible: root.error !== ""
+            Text { renderType: Text.CurveRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; visible: root.error !== ""
                    text: root.error; color: "#ff5c5c"; font.family: root.mono; font.pixelSize: 13 }
             Rectangle {
                 width: parent.width; height: 44; radius: 10
                 color: ma.pressed ? "#3a2a08" : (ma.containsMouse ? "#2a2010" : "transparent")
                 border.color: root.accent; border.width: 1
-                Text { anchors.centerIn: parent; text: "Se connecter  ›"; color: root.accent; font.family: root.mono; font.pixelSize: 15; font.weight: Font.DemiBold }
+                Text { renderType: Text.CurveRendering; anchors.centerIn: parent; text: "Se connecter  ›"; color: root.accent; font.family: root.mono; font.pixelSize: 15; font.weight: Font.DemiBold }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: root.login() }
             }
             // session
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-                Text { text: "Session :"; color: "#968c78"; font.family: root.mono; font.pixelSize: 13 }
-                Text {
+                Text { renderType: Text.CurveRendering; text: "Session :"; color: "#968c78"; font.family: root.mono; font.pixelSize: 13 }
+                Text { renderType: Text.CurveRendering;
                     text: (sessionModel.data(sessionModel.index(root.sessionIdx, 0), Qt.UserRole + 4) || "?") + (sessionModel.count > 1 ? "  ▾" : "")
                     color: root.txt; font.family: root.mono; font.pixelSize: 13
                     MouseArea { anchors.fill: parent; enabled: sessionModel.count > 1; cursorShape: Qt.PointingHandCursor
@@ -118,7 +118,7 @@ Rectangle {
         spacing: 22
         Repeater {
             model: [ { t: "Veille", a: "s", ok: sddm.canSuspend }, { t: "Redémarrer", a: "r", ok: sddm.canReboot }, { t: "Éteindre", a: "p", ok: sddm.canPowerOff } ]
-            Text {
+            Text { renderType: Text.CurveRendering;
                 visible: modelData.ok; text: modelData.t; color: pm.containsMouse ? root.accent : root.txt
                 font.family: root.mono; font.pixelSize: 14
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -126,7 +126,7 @@ Rectangle {
             }
         }
     }
-    Text {
+    Text { renderType: Text.CurveRendering;
         anchors { bottom: parent.bottom; left: parent.left; margins: 28 }
         text: "XADUPI//OS"; color: root.accent; opacity: 0.8; font.family: root.mono; font.pixelSize: 14; font.weight: Font.Bold
     }

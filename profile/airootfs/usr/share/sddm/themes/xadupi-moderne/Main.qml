@@ -24,12 +24,12 @@ Rectangle {
         id: clk; property date now: new Date()
         anchors.horizontalCenter: parent.horizontalCenter; y: root.height * 0.08
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clk.now = new Date() }
-        Text {
+        Text { renderType: Text.CurveRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: { const t = clk.now.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
             color: "#eeffffff"; font.family: root.ui; font.pixelSize: root.height * 0.026; font.weight: Font.DemiBold
         }
-        Text {
+        Text { renderType: Text.CurveRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(clk.now, "HH:mm"); color: "#e6ffffff"
             font.family: root.ui; font.pixelSize: root.height * 0.15; font.weight: Font.Bold
@@ -70,13 +70,13 @@ Rectangle {
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-            Text { visible: userModel.count > 1; text: "‹"; color: "white"; font.pixelSize: 22
+            Text { renderType: Text.CurveRendering; visible: userModel.count > 1; text: "‹"; color: "white"; font.pixelSize: 22
                    MouseArea { anchors.fill: parent; onClicked: root.userIdx = (root.userIdx + userModel.count - 1) % userModel.count } }
-            Text { text: root.u(2) || root.u(1); color: "white"; font.family: root.ui; font.pixelSize: 19; font.weight: Font.DemiBold }
-            Text { visible: userModel.count > 1; text: "›"; color: "white"; font.pixelSize: 22
+            Text { renderType: Text.CurveRendering; text: root.u(2) || root.u(1); color: "white"; font.family: root.ui; font.pixelSize: 19; font.weight: Font.DemiBold }
+            Text { renderType: Text.CurveRendering; visible: userModel.count > 1; text: "›"; color: "white"; font.pixelSize: 22
                    MouseArea { anchors.fill: parent; onClicked: root.userIdx = (root.userIdx + 1) % userModel.count } }
         }
-        TextField {
+        TextField { renderType: Text.CurveRendering;
             id: pw
             width: 230; height: 34; anchors.horizontalCenter: parent.horizontalCenter
             echoMode: TextInput.Password; placeholderText: "Saisir le mot de passe"
@@ -90,11 +90,11 @@ Rectangle {
             Rectangle {
                 anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
                 width: 24; height: 24; radius: 12; color: pw.text ? "#e6ffffff" : "#33ffffff"
-                Text { anchors.centerIn: parent; text: "→"; color: pw.text ? "#333" : "white"; font.pixelSize: 14; font.bold: true }
+                Text { renderType: Text.CurveRendering; anchors.centerIn: parent; text: "→"; color: pw.text ? "#333" : "white"; font.pixelSize: 14; font.bold: true }
                 MouseArea { anchors.fill: parent; onClicked: root.login() }
             }
         }
-        Text {
+        Text { renderType: Text.CurveRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.failed ? "Mot de passe incorrect" : (sessionModel.data(sessionModel.index(root.sessionIdx, 0), Qt.UserRole + 4) || "")
             color: root.failed ? "#ffd0d0" : "#ccffffff"; font.family: root.ui; font.pixelSize: 12
@@ -115,11 +115,11 @@ Rectangle {
                 Rectangle {
                     width: 38; height: 38; radius: 19; anchors.horizontalCenter: parent.horizontalCenter
                     color: pm.containsMouse ? "#66ffffff" : "#33ffffff"
-                    Text { anchors.centerIn: parent; text: modelData.g; color: "white"; font.pixelSize: 18 }
+                    Text { renderType: Text.CurveRendering; anchors.centerIn: parent; text: modelData.g; color: "white"; font.pixelSize: 18 }
                     MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true
                         onClicked: modelData.a === "s" ? sddm.suspend() : modelData.a === "r" ? sddm.reboot() : sddm.powerOff() }
                 }
-                Text { text: modelData.t; color: "#ddffffff"; font.family: root.ui; font.pixelSize: 11; anchors.horizontalCenter: parent.horizontalCenter }
+                Text { renderType: Text.CurveRendering; text: modelData.t; color: "#ddffffff"; font.family: root.ui; font.pixelSize: 11; anchors.horizontalCenter: parent.horizontalCenter }
             }
         }
     }

@@ -27,14 +27,14 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: -root.s * 60
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clk.now = new Date() }
-        Text { text: Qt.formatTime(clk.now, "HH"); color: config.accent
+        Text { renderType: Text.CurveRendering; text: Qt.formatTime(clk.now, "HH"); color: config.accent
                font.family: root.ui; font.pixelSize: root.s * 260; font.weight: Font.Normal }
-        Text { text: Qt.formatTime(clk.now, "mm"); color: config.onsurface
+        Text { renderType: Text.CurveRendering; text: Qt.formatTime(clk.now, "mm"); color: config.onsurface
                font.family: root.ui; font.pixelSize: root.s * 260; font.weight: Font.Light }
         Item { width: 1; height: 140 * root.s }   // écart entre les minutes et la date
         Rectangle {
             width: dt.implicitWidth + 40 * root.s; height: 52 * root.s; radius: height / 2; color: config.container
-            Text { id: dt; anchors.centerIn: parent; color: config.oncontainer; font.family: root.ui; font.pixelSize: 22 * root.s
+            Text { renderType: Text.CurveRendering; id: dt; anchors.centerIn: parent; color: config.oncontainer; font.family: root.ui; font.pixelSize: 22 * root.s
                    text: { const t = clk.now.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) } }
         }
     }
@@ -56,7 +56,7 @@ Rectangle {
             Item {
                 width: 112 * root.s; height: width; anchors.horizontalCenter: parent.horizontalCenter
                 Rectangle { anchors.fill: parent; radius: width / 2; color: config.container }
-                Text { anchors.centerIn: parent; visible: face.status !== Image.Ready; text: (root.u(2) || root.u(1)).charAt(0).toUpperCase()
+                Text { renderType: Text.CurveRendering; anchors.centerIn: parent; visible: face.status !== Image.Ready; text: (root.u(2) || root.u(1)).charAt(0).toUpperCase()
                        color: config.oncontainer; font.family: root.ui; font.pixelSize: 48 * root.s }
                 Image { id: face; anchors.fill: parent; anchors.margins: 4 * root.s
                         property int tryIdx: 0
@@ -73,13 +73,13 @@ Rectangle {
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 16 * root.s
-                Text { visible: userModel.count > 1; text: "‹"; color: config.onsurface; font.pixelSize: 30 * root.s
+                Text { renderType: Text.CurveRendering; visible: userModel.count > 1; text: "‹"; color: config.onsurface; font.pixelSize: 30 * root.s
                        MouseArea { anchors.fill: parent; onClicked: root.userIdx = (root.userIdx + userModel.count - 1) % userModel.count } }
-                Text { text: root.u(2) || root.u(1); color: config.onsurface; font.family: root.ui; font.pixelSize: 28 * root.s }
-                Text { visible: userModel.count > 1; text: "›"; color: config.onsurface; font.pixelSize: 30 * root.s
+                Text { renderType: Text.CurveRendering; text: root.u(2) || root.u(1); color: config.onsurface; font.family: root.ui; font.pixelSize: 28 * root.s }
+                Text { renderType: Text.CurveRendering; visible: userModel.count > 1; text: "›"; color: config.onsurface; font.pixelSize: 30 * root.s
                        MouseArea { anchors.fill: parent; onClicked: root.userIdx = (root.userIdx + 1) % userModel.count } }
             }
-            TextField {
+            TextField { renderType: Text.CurveRendering;
                 id: pw
                 width: parent.width; height: 60 * root.s
                 echoMode: TextInput.Password; placeholderText: "Mot de passe"
@@ -94,11 +94,11 @@ Rectangle {
                 Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 7 * root.s; anchors.verticalCenter: parent.verticalCenter
                     width: 46 * root.s; height: width; radius: width / 2; color: pw.text ? config.accent : config.container
-                    Text { anchors.centerIn: parent; text: "→"; color: pw.text ? config.onaccent : config.oncontainer; font.pixelSize: 22 * root.s }
+                    Text { renderType: Text.CurveRendering; anchors.centerIn: parent; text: "→"; color: pw.text ? config.onaccent : config.oncontainer; font.pixelSize: 22 * root.s }
                     MouseArea { anchors.fill: parent; onClicked: root.login() }
                 }
             }
-            Text {
+            Text { renderType: Text.CurveRendering;
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.failed ? "Mot de passe incorrect" : (sessionModel.data(sessionModel.index(root.sessionIdx, 0), Qt.UserRole + 4) || "")
                 color: root.failed ? "#ffb4ab" : config.muted; font.family: root.ui; font.pixelSize: 16 * root.s
@@ -121,8 +121,8 @@ Rectangle {
                 width: lb.implicitWidth + 64 * root.s; height: 48 * root.s; radius: height / 2
                 color: pm.containsMouse ? config.accent : config.container
                 Row { anchors.centerIn: parent; spacing: 10 * root.s
-                      Text { text: modelData.g; color: pm.containsMouse ? config.onaccent : config.oncontainer; font.pixelSize: 18 * root.s }
-                      Text { id: lb; text: modelData.t; color: pm.containsMouse ? config.onaccent : config.oncontainer; font.family: root.ui; font.pixelSize: 16 * root.s } }
+                      Text { renderType: Text.CurveRendering; text: modelData.g; color: pm.containsMouse ? config.onaccent : config.oncontainer; font.pixelSize: 18 * root.s }
+                      Text { renderType: Text.CurveRendering; id: lb; text: modelData.t; color: pm.containsMouse ? config.onaccent : config.oncontainer; font.family: root.ui; font.pixelSize: 16 * root.s } }
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true
                     onClicked: modelData.a === "s" ? sddm.suspend() : modelData.a === "r" ? sddm.reboot() : sddm.powerOff() }
             }

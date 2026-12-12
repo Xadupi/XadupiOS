@@ -64,6 +64,16 @@ avatar = '''        // XadupiOS : photo de profil visible au repos, sous l'horlo
 
 '''
 s = s.replace(anchor, avatar + anchor, 1)
+# horloge lissée (rendu par courbes) : copie locale du composant Clock de Breeze
+import os, re
+src = "/usr/lib/qt6/qml/org/kde/breeze/components/Clock.qml"
+if os.path.exists(src) and "        Clock {" in s:
+    c = open(src).read()
+    c = re.sub(r"renderType:[^\n;]*", "renderType: Text.CurveRendering", c)
+    if "CurveRendering" not in c:
+        c = re.sub(r"(PlasmaComponents3\.Label \{)", r"\1\n        renderType: Text.CurveRendering", c)
+    open(os.path.join(os.path.dirname(p), "XadupiClock.qml"), "w").write(c)
+    s = s.replace("        Clock {", "        XadupiClock {")
 open(p, "w").write(s)
 PY
     if [ $? -eq 0 ]; then rm -rf "$PKG"; mv "$tmp" "$PKG"; else rm -rf "$tmp"; fi
