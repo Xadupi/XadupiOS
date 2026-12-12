@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.xadupi.modernegraphitesombre.desktop",
+    "Name": "XadupiOS Moderne graphitesombre",
+    "Description": "Style moderne façon macOS, version graphitesombre",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ],
+    "License": "GPL-3.0",
+    "Version": "1.0",
+    "Website": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

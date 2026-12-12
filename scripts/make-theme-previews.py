@@ -19,6 +19,9 @@ for _c in ["Ambre", "Phosphore", "Glace", "Cobalt", "Neon", "Alerte", "Mono"]:
 for _c in ["Bleu", "Vert", "Rose", "Sable", "Violet"]:
     for _m in ["Clair", "Sombre"]:
         THEMES[f"Pixel{_c}{_m}"] = f"XadupiPixel{_c}{_m}"
+for _c in ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"]:
+    for _m in ["Clair", "Sombre"]:
+        THEMES[f"Moderne{_c}{_m}"] = f"XadupiModerne{_c}{_m}"
 W, H = 480, 300
 
 

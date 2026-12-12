@@ -13,6 +13,7 @@
 T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono ModerneClair ModerneSombre
    AmbreClair PhosphoreClair GlaceClair CobaltClair NeonClair AlerteClair MonoClair)
 for _c in Bleu Vert Rose Sable Violet; do T+=("Pixel${_c}Clair" "Pixel${_c}Sombre"); done
+for _c in Violet Rose Rouge Orange Vert Graphite; do T+=("Moderne${_c}Clair" "Moderne${_c}Sombre"); done
 # Nom des fichiers de thème (schéma, Kvantum, Aurorae) et du schéma Konsole d'une variante
 sname() { case "$1" in Ambre) echo XadupiTerminal;; Moderne*|Pixel*) echo "Xadupi$1";; *) echo "XadupiTerminal$1";; esac; }
 kname() { case "$1" in Ambre) echo XadupiAmber;; Moderne*|Pixel*) echo "Xadupi$1";; *) echo "XadupiAmber$1";; esac; }
@@ -117,8 +118,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         local st="$HOME/.config/xadupi/terminal-look"; mkdir -p "${st%/*}"
         local ic; ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
         case "$ic" in breeze*|Xadupi-Moderne*|Xadupi-Pixel) ;; *) echo "icons=$ic" > "$st";; esac
-        local dk=Xadupi-Moderne; [ "$n" = ModerneSombre ] && dk=Xadupi-Moderne-Sombre
-        [ -d "/usr/share/icons/$dk" ] || { dk=breeze; [ "$n" = ModerneSombre ] && dk=breeze-dark; }
+        local dk=Xadupi-Moderne; [[ "$n" == Moderne*Sombre ]] && dk=Xadupi-Moderne-Sombre
+        [ -d "/usr/share/icons/$dk" ] || { dk=breeze; [[ "$n" == Moderne*Sombre ]] && dk=breeze-dark; }
         [[ "$n" == Pixel* ]] || [ "$ic" = "$dk" ] || /usr/lib/plasma-changeicons "$dk" >/dev/null 2>&1 || true
         # Écran de chargement de session assorti au boot Plymouth « xadupi-moderne »
         local spl=org.xadupi.splash-moderne; [[ "$n" == Pixel* ]] && spl=org.xadupi.splash-pixel
@@ -191,8 +192,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         pkill -USR1 -x kitty 2>/dev/null || true
     fi
     # Applis GTK (Firefox, GIMP…) : thème GTK XadupiOS du même style (couleurs = schéma KDE)
-    local gt=XadupiTerminal; [[ "$n" == Moderne* ]] && gt="Xadupi$n"
-    [[ "$n" == Pixel*Clair ]] && gt=XadupiModerneClair; [[ "$n" == Pixel*Sombre ]] && gt=XadupiModerneSombre
+    local gt=XadupiTerminal
+    [[ "$n" == Pixel*Clair || "$n" == Moderne*Clair ]] && gt=XadupiModerneClair
+    [[ "$n" == Pixel*Sombre || "$n" == Moderne*Sombre ]] && gt=XadupiModerneSombre
     if [ -d "/usr/share/themes/$gt" ]; then
         qdbus6 org.kde.kded6 /modules/gtkconfig org.kde.GtkConfig.setGtkTheme "$gt" >/dev/null 2>&1 || \
             kwriteconfig6 --file gtk-3.0/settings.ini --group Settings --key gtk-theme-name "$gt"

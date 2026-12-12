@@ -545,7 +545,8 @@ Kirigami.ApplicationWindow {
                         { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (page Icônes).",
                           items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].map(c => ({ s: "Pixel" + c + "Sombre", c: "Pixel" + c + "Clair", l: c })) },
                         { t: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
-                          items: [ { s: "ModerneSombre", c: "ModerneClair", l: "Moderne" } ] }
+                          items: [ { s: "ModerneSombre", c: "ModerneClair", l: "Bleu" } ].concat(
+                                 ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"].map(c => ({ s: "Moderne" + c + "Sombre", c: "Moderne" + c + "Clair", l: c }))) }
                     ]
                     delegate: Section {
                         id: fam

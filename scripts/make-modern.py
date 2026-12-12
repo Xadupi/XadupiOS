@@ -8,7 +8,7 @@ Génère : Kvantum, schéma de couleurs KDE, décoration Aurorae, thème global 
 accents kitty et schéma Konsole. Appliqué par « xadupi-theme ModerneClair|ModerneSombre ».
 Usage : python3 scripts/make-modern.py
 """
-import json, math, shutil
+import json, math, re, shutil
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent / "profile/airootfs/usr/share"
@@ -554,10 +554,38 @@ def wallpaper(n, p):
         "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
 
 
+# Accents (clair, sombre), dans l'esprit des couleurs système de macOS. Bleu = ModerneClair/ModerneSombre d'origine.
+ACCENTS = {"Violet": ("#a550a7", "#bf5af2"), "Rose": ("#e3366c", "#ff4f7b"), "Rouge": ("#e0403a", "#ff5a50"),
+           "Orange": ("#e8820c", "#ff9f0a"), "Vert": ("#2fa84f", "#32d158"), "Graphite": ("#7c7c82", "#98989d")}
+
+
+def mixh(a, b, t):
+    a, b = [[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (a, b)]
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def accent(p, acc):
+    q = dict(p)
+    q["ACC"] = acc
+    q["ACCH"] = mixh(acc, "#ffffff", 0.16)
+    q["ACCS"] = mixh(acc, p["WIN"], 0.62 if p["dark"] else 0.78)
+    return q
+
+
 plasma_theme()
-for n, p in PAL.items():
+for old in R.glob("**/*XadupiModerne*"):          # anciennes variantes de couleur (régénérées ci-dessous)
+    if re.search(r"XadupiModerne(" + "|".join(ACCENTS) + ")", old.name):
+        shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
+VARIANTES = dict(PAL)
+for c, (ac, ad) in ACCENTS.items():
+    VARIANTES[c + "Clair"] = accent(PAL["Clair"], ac)
+    VARIANTES[c + "Sombre"] = accent(PAL["Sombre"], ad)
+for n, p in VARIANTES.items():
     kvantum(n, p); colors(n, p); aurorae(n, p); lookandfeel(n, p); wallpaper(n, p)
     print("ok XadupiModerne" + n)
+# chargement de session Moderne (logo blanc + barre fine) pour toutes les variantes
+for d in R.glob("plasma/look-and-feel/org.xadupi.moderne*/contents/defaults"):
+    d.write_text(re.sub(r"(\[ksplashrc\]\[KSplash\]\nTheme=).*", r"\1org.xadupi.splash-moderne", d.read_text()))
 
 # surlignages du menu et des listes de Plasma (Terminal + Moderne) : le thème Moderne vient d'être recréé
 import runpy
