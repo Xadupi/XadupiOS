@@ -14,7 +14,8 @@ HOME = Path.home()
 DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
 FORMES = ["Cercle", "Carre", "Fleur", "Goutte"]
-CONTEXTS = {"apps": "Applications", "preferences": "Preferences", "categories": "Categories",
+CONTEXTS = {"apps": "Applications", "preferences": "Applications",   # KDE ignore « Preferences »
+            "categories": "Categories",
             "devices": "Devices", "places": "Places"}
 FCONF = CONF / "xadupi/pixel-forme"
 SIZE = 128
@@ -76,6 +77,7 @@ def colors():
 MS_DIR = Path("/usr/share/fonts/TTF")
 # nom d'icône KDE (regex, testées dans l'ordre) -> symbole Material Symbols
 SYM = [
+    (r"^go-home$", "home"), (r"^document-save-all$", "backup"), (r"^help-about$", "info"),
     # cas précis d'abord (sinon un mot plus général gagne : « fingerprint » contient « print »…)
     (r"fingerprint", "fingerprint"),
     (r"system-log-out|logout", "logout"),
@@ -392,18 +394,18 @@ def tile(style, forme, cont, glyph, S):
     d = ImageDraw.Draw(out)
     if style == "moderne":
         m = Image.new("L", (S, S), 0)
-        ImageDraw.Draw(m).polygon(shape_path("Carre", S, S * 0.06), fill=255)
+        ImageDraw.Draw(m).polygon(shape_path("Carre", S, S * 0.12), fill=255)
         top, bot = mix(cont, (255, 255, 255), 0.18), mix(cont, (0, 0, 0), 0.22)
         grad = Image.new("RGBA", (1, S))
         for y in range(S):
             grad.putpixel((0, y), mix(top, bot, y / S) + (255,))
         out.paste(grad.resize((S, S)), (0, 0), m)
     elif style == "terminal":
-        pad = S * 0.07
+        pad = S * 0.12
         d.rounded_rectangle((pad, pad, S - pad, S - pad), radius=S * 0.08, fill=TERM_BG + (255,),
                             outline=glyph + (255,), width=max(2, round(S * 0.022)))
     else:
-        d.polygon(shape_path(forme, S, S * 0.02), fill=cont + (255,))
+        d.polygon(shape_path(forme, S, S * 0.1), fill=cont + (255,))
     return out
 
 
@@ -411,7 +413,7 @@ def symbol_icon(sym, style, forme, cont, glyph):
     from PIL import Image, ImageDraw, ImageFilter
     S = SIZE * 2
     out = tile(style, forme, cont, glyph, S)
-    font = ms_font(style, round(S * (0.5 if style != "terminal" else 0.52)))
+    font = ms_font(style, round(S * (0.42 if style != "terminal" else 0.42)))
     if font is None:
         return None
     ch = ms_char(sym)
@@ -443,7 +445,7 @@ def symbolic_icon(path, style, forme, cont, glyph):
     with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as tf:
         tf.write(t2)
     try:
-        src = load(tf.name, round(S * 0.5))
+        src = load(tf.name, round(S * 0.42))
     finally:
         os.unlink(tf.name)
     if src is None or not src.getchannel("A").getbbox():
@@ -468,7 +470,7 @@ def logo_glyph(path, style, forme, cont, glyph):
     if not bb:
         return None
     m = m.crop(bb)
-    k = S * 0.62 / max(m.size)
+    k = S * 0.52 / max(m.size)
     m = m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS)
     out = tile(style, forme, cont, glyph, S)
     fg = Image.new("RGBA", m.size, ((255, 255, 255) if style == "moderne" else glyph) + (255,))
@@ -487,7 +489,7 @@ TERM_BG = (16, 16, 16)
 def themed(path, forme, cont, glyph, style="pixel"):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
-    inner = round(S * 0.6)
+    inner = round(S * 0.48)
     src = load(path, inner * 2)
     if src is None:
         return None
@@ -540,7 +542,8 @@ EXTRA = [("folder-games", "places"), ("folder-git", "places"), ("folder-home", "
          ("system-users", "preferences"), ("user-admin", "preferences"), ("wireguard", "preferences"),
          ("xadupi-wireguard", "preferences"), ("input-keyboard-virtual", "devices"), ("update-high", "preferences"),
          ("system-log-out", "preferences"), ("system-reboot", "preferences"), ("system-shutdown", "preferences"),
-         ("system-suspend", "preferences"), ("fingerprint", "devices")]
+         ("system-suspend", "preferences"), ("fingerprint", "devices"),
+         ("go-home", "places"), ("help-about", "preferences"), ("document-save-all", "preferences")]
 
 # ------------------------------------------------------------------ zone de notification (icônes d'état)
 def _batt(m):
@@ -667,7 +670,7 @@ def glyph_svg(sym, style):
     pen = SVGPathPen(gs); gs[sym].draw(pen)
     x0, y0, x1, y1 = bp.bounds
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    k = 20 / em * 1.05          # le symbole occupe ~20/22 de l'icône, comme dans Breeze
+    k = 18 / em          # le symbole occupe ~20/22 de l'icône, comme dans Breeze
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">'
             f'<style id="current-color-scheme" type="text/css">.ColorScheme-Text {{ color: {TEXTE}; }} </style>'
             f'<path class="ColorScheme-Text" fill="currentColor" transform="translate(11,11) scale({k:.6f},{-k:.6f}) '

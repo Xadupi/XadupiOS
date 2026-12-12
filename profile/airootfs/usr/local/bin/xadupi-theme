@@ -204,7 +204,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
     xadupi-lockscreen --apply >/dev/null 2>&1 || true   # verrouillage « auto » : suit le thème
     # Les menus du bureau et de la barre (plasmashell) ne relisent Kvantum qu'au redémarrage
-    if [ "$old" != "$s" ] && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
+    if { [ "$old" != "$s" ] || [ -e "$HOME/.cache/xadupi-relance-plasma" ]; } && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
+        rm -f "$HOME/.cache/xadupi-relance-plasma"
         # plusieurs thèmes choisis à la suite : systemd bloquait Plasma (« start-limit-hit », bureau disparu)
         systemctl --user reset-failed plasma-plasmashell 2>/dev/null || true
         systemctl --user restart plasma-plasmashell 2>/dev/null || true
@@ -233,13 +234,24 @@ desktops().forEach(function (k) {
       if (!k.widgets(p[1]).length) k.addWidget(p[1], g.x, g.y, g.width, g.height);
     });
   });
-  // thème Pixel sans widget à remplacer : on pose l'horloge et les anneaux en haut à droite
+  // thème Pixel sans widget à remplacer : horloge et anneaux en haut à droite. Plasma 6 ignore la position
+  // donnée à addWidget : on l'écrit dans ItemGeometries (relu au redémarrage de plasmashell, qui suit)
   if ('$1' == '1') {
-    var W = screenGeometry(k.screen).width;
-    if (!k.widgets('org.xadupi.pixelclock').length) k.addWidget('org.xadupi.pixelclock', W - 380, 60, 320, 300);
-    if (!k.widgets('org.xadupi.pixelrings').length) k.addWidget('org.xadupi.pixelrings', W - 380, 380, 320, 170);
+    var g = k.screen >= 0 ? screenGeometry(k.screen) : {width: 1920, height: 1080}, W = g.width, H = g.height, parts = [];
+    if (!k.widgets('org.xadupi.pixelclock').length) {
+      var c = k.addWidget('org.xadupi.pixelclock'); parts.push('Applet-' + c.id + ':' + (W - 360) + ',40,300,290,0'); }
+    if (!k.widgets('org.xadupi.pixelrings').length) {
+      var r = k.addWidget('org.xadupi.pixelrings'); parts.push('Applet-' + r.id + ':' + (W - 360) + ',350,300,160,0'); }
+    if (parts.length) {
+      k.currentConfigGroup = [];
+      var key = 'ItemGeometries-' + W + 'x' + H;
+      var old = String(k.readConfig(key, '') || '').split(';').filter(function (x) { return x; });
+      var v = old.concat(parts).join(';') + ';';
+      k.writeConfig(key, v); k.writeConfig('ItemGeometriesHorizontal', v);
+      print('XADUPI_PLACE');
+    }
   }
-});" >/dev/null 2>&1 || true
+});" 2>/dev/null | grep -q XADUPI_PLACE && touch "$HOME/.cache/xadupi-relance-plasma" || true
 }
 
 current() {   # variante du jeu de couleurs KDE actif (vide si ce n'est pas un thème Xadupi)
