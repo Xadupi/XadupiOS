@@ -50,9 +50,17 @@ Rectangle {
         Item {
             width: 96; height: 96; anchors.horizontalCenter: parent.horizontalCenter
             Rectangle { id: av; anchors.fill: parent; radius: width / 2; color: "#55ffffff"; visible: false }
-            Image { id: face; anchors.fill: parent; source: root.u(4) ? "file://" + root.u(4) : "file:///usr/share/icons/hicolor/scalable/apps/xadupios.svg"
+            // SDDM donne souvent ~/.face.icon, illisible pour l'utilisateur sddm (dossier perso en 700) :
+            // on essaie ensuite la copie système (AccountsService, écrite par Paramètres > Comptes), puis le logo.
+            Image { id: face; anchors.fill: parent
+                    property int tryIdx: 0
+                    readonly property var candidates: [root.u(4), "/var/lib/AccountsService/icons/" + root.u(1),
+                                                       "/usr/share/sddm/faces/" + root.u(1) + ".face.icon",
+                                                       "/usr/share/icons/hicolor/scalable/apps/xadupios.svg"].filter(x => x && x.indexOf("/") === 0)
+                    onCandidatesChanged: tryIdx = 0
+                    source: "file://" + candidates[Math.min(tryIdx, candidates.length - 1)]
                     sourceSize: Qt.size(192, 192); fillMode: Image.PreserveAspectCrop; visible: false
-                    onStatusChanged: if (status === Image.Error || (status === Image.Ready && implicitWidth === 0)) source = "file:///usr/share/icons/hicolor/scalable/apps/xadupios.svg" }
+                    onStatusChanged: if ((status === Image.Error || (status === Image.Ready && implicitWidth === 0)) && tryIdx < candidates.length - 1) tryIdx++ }
             MultiEffect { anchors.fill: parent; source: face; maskEnabled: true; maskSource: mask }
             Rectangle { id: mask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
             Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.color: "#66ffffff"; border.width: 1 }

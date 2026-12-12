@@ -32,7 +32,7 @@ install -Dm644 "$SRC/usr/share/libalpm/hooks/xadupi-grub-trim.hook" /usr/share/l
 for f in xadupi-theme xadupi-screensaver xadupi-screensaver-launch xadupi-install xadupi-cleanup-live xadupi-grub-trim xadupi-face-setup xadupi-auth-pam xadupi-wireguard xadupi-blur xadupi-settings xadupi-plymouth xadupi-users xadupi-lockscreen xadupi-update; do
     install -Dm755 "$SRC/usr/local/bin/$f" "/usr/local/bin/$f"
 done
-for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes; do
+for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes sddm/themes; do
     mkdir -p "/usr/share/$d"; cp -r "$SRC/usr/share/$d/." "/usr/share/$d/"
 done
 rm -rf /usr/share/icons/Xadupi /usr/share/icons/Xadupi-Slot
