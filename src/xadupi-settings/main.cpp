@@ -16,6 +16,8 @@
 #include <QSurfaceFormat>
 #include <QTimer>
 #include <KCMultiDialog>
+#include <KLocalizedContext>
+#include <KLocalizedString>
 #include <KPluginMetaData>
 #include <KQuickConfigModule>
 #include <KQuickConfigModuleLoader>
@@ -120,6 +122,9 @@ int main(int argc, char **argv)
                                  : QStringLiteral("/usr/share/xadupi/settings/main.qml");
     auto engine = std::make_shared<QQmlApplicationEngine>();
     Kcm kcm(engine);
+    // i18n()/i18nd() pour les composants KDE (KDE Store / KNewStuff) : sans ça, leurs fenêtres échouent
+    KLocalizedString::setApplicationDomain("xadupi-settings");
+    engine->rootContext()->setContextObject(new KLocalizedContext(engine.get()));
     engine->rootContext()->setContextProperty(QStringLiteral("Kcm"), &kcm);
     engine->load(QUrl::fromLocalFile(qml));
     if (engine->rootObjects().isEmpty())

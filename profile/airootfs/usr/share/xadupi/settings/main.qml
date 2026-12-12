@@ -519,8 +519,20 @@ Kirigami.ApplicationWindow {
                                      load(); loadAutres(); checkModerne() }
             // Moderne (style macOS) n'est plus dans l'ISO : paquet « moderne » de la boutique
             property var installes: []
+            // Désinstaller un thème de la boutique (paquet « home ») : retour au thème Ambre s'il est actif
+            function desinstaller(nom, actif) {
+                const id = nom.toLowerCase()
+                const l = "${XDG_DATA_HOME:-$HOME/.local/share}/xadupi/store/" + id + ".list"
+                app.run("[ -f \"" + l + "\" ] || exit 3; " + (actif ? "xadupi-theme Ambre >/dev/null 2>&1; " : "") +
+                        "grep -vE '(^/|(^|/)\\.\\.(/|$))' \"" + l + "\" | while IFS= read -r f; do [ -n \"$f\" ] && rm -rf \"$HOME/$f\"; done; rm -f \"" + l + "\"",
+                        (o, code) => {
+                    app.toast(code === 0 ? "Thème « " + nom + " » désinstallé." : code === 3 ? "Ce thème fait partie du système : il ne se désinstalle pas." : "Échec de la désinstallation.")
+                    load(); checkModerne()
+                })
+            }
             function checkModerne() {
-                app.run("for t in Moderne Androide; do ls /usr/share/color-schemes/Xadupi${t}Clair.colors ${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/Xadupi${t}Clair.colors >/dev/null 2>&1 && echo $t; done",
+                // (l'un OU l'autre : un thème de la boutique n'est que dans le dossier personnel)
+                app.run("for t in Moderne Androide; do { [ -f /usr/share/color-schemes/Xadupi${t}Clair.colors ] || [ -f ${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/Xadupi${t}Clair.colors ]; } && echo $t; done",
                         o => installes = o.split("\n").filter(x => x))
             }
             property var autres: []
@@ -577,6 +589,12 @@ Kirigami.ApplicationWindow {
                                 onClicked: { fam.clair = false; const it = fam.grp.items.find(x => x.c === cur); if (it) fam.appliquer(it) } }
                             QQC2.Button { text: "Clair"; icon.name: "weather-clear"; checkable: true; checked: fam.clair; QQC2.ButtonGroup.group: mode
                                 onClicked: { fam.clair = true; const it = fam.grp.items.find(x => x.s === cur); if (it) fam.appliquer(it) } }
+                            Item { Layout.fillWidth: true }
+                            QQC2.Button {
+                                visible: !!fam.grp.store
+                                text: "Désinstaller"; icon.name: "edit-delete"
+                                onClicked: desinstaller(fam.grp.store, fam.actif)
+                            }
                         }
                         CardGrid {
                             Repeater {
