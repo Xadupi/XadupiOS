@@ -75,7 +75,12 @@ echo ">> Configuration de l'émetteur IR (regarde la caméra, réponds aux quest
 # avec le seuil par défaut (50) Howdy refuse toutes les images.
 sudo sed -i -E 's/^dark_threshold *=.*/dark_threshold = 90/' "$CONF"
 # -g : sans fenêtre vidéo (l'OpenCV Qt d'Arch se bloque en "Dead lock detected")
-sudo linux-enable-ir-emitter -d "$dev" configure -g || true
+# v7 : « configure » sans options (la v6 prenait -d … configure -g)
+if linux-enable-ir-emitter --version 2>/dev/null | grep -q ' 6\.'; then
+    sudo linux-enable-ir-emitter -d "$dev" configure -g || true
+else
+    sudo linux-enable-ir-emitter configure || true
+fi
 # Allume l'émetteur maintenant et à chaque démarrage/réveil (sinon images trop sombres pour Howdy)
 sudo systemctl enable --now linux-enable-ir-emitter.service || true
 

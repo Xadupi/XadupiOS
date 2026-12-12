@@ -27,9 +27,21 @@ elif [ -f /usr/lib/security/howdy/pam.py ] && [ -f /usr/lib/security/pam_python.
 fi
 FINGER="-auth      sufficient   pam_fprintd.so max-tries=2 timeout=15"
 
+# Caméra infrarouge (linux-enable-ir-emitter 7) : allumer l'émetteur juste avant Howdy, sinon l'image est
+# noire (« Face detection image too dark »). Les réglages de la v6 (/etc/linux-enable-ir-emitter/) sont
+# convertis une fois au format v7 (la mise à jour du paquet ne le fait pas).
+IR=""
+if [ -n "$FACE" ] && [ -x /usr/bin/linux-enable-ir-emitter ]; then
+    if ! linux-enable-ir-emitter --config >/dev/null 2>&1 && ls /etc/linux-enable-ir-emitter/* >/dev/null 2>&1; then
+        linux-enable-ir-emitter migrate && echo "Infrarouge : réglages v6 convertis en v7." || echo "Infrarouge : conversion impossible, relance « sudo linux-enable-ir-emitter configure »."
+    fi
+    IR="auth       optional     pam_exec.so quiet /usr/bin/linux-enable-ir-emitter run"
+fi
+
 ecrire() {   # $1 = service, $2 = pile de base (include), $3 = empreinte oui/non
     {
         echo "#%PAM-1.0"; echo "$MARK"
+        if [ -n "$IR" ]; then echo "$IR"; fi
         if [ -n "$FACE" ]; then echo "$FACE"; fi
         if [ "$3" = oui ]; then echo "$FINGER"; fi
         echo "auth       include      $2"
