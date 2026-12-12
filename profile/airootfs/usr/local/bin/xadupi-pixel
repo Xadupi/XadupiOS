@@ -69,7 +69,7 @@ def colors():
     clair = sum(bg) / 3 > 128
     mix = lambda a, b, t: tuple(round(x + (y - x) * t) for x, y in zip(a, b))
     if clair:
-        return mix(acc, (255, 255, 255), 0.74), mix(acc, (0, 0, 0), 0.62), clair, scheme
+        return mix(acc, (255, 255, 255), 0.65), mix(acc, (0, 0, 0), 0.62), clair, scheme
     return mix(acc, (16, 16, 24), 0.72), mix(acc, (255, 255, 255), 0.7), clair, scheme
 
 
@@ -458,6 +458,8 @@ def folder_icon(sym, style, cont, glyph):
         back, front, fg = mix(cont, (0, 0, 0), 0.25), mix(cont, (255, 255, 255), 0.12), (255, 255, 255)
     elif style == "terminal":
         back, front, fg = mix(glyph, TERM_BG, 0.55), TERM_BG, glyph
+    elif sum(glyph) < sum(cont):   # thème clair : dossier en teinte moyenne, symbole foncé (moins lourd)
+        back, front, fg = mix(cont, glyph, 0.32), cont, glyph
     else:
         back, front, fg = mix(glyph, (0, 0, 0), 0.28), glyph, cont
     x0, x1, r = S * 0.08, S * 0.92, S * 0.07
@@ -541,6 +543,49 @@ def mix(a, b, t):
 TERM_BG = (16, 16, 16)
 
 
+def detuile(src):
+    """Logo en tuile pleine (carré ou rectangle opaque : kmix, kexi, jaquettes Steam…) : sa silhouette ne serait
+    qu'un carré. On retire le fond de la tuile (couleur du pourtour) et on garde le motif qui s'en détache.
+    Renvoie l'image d'origine si ce n'est pas une tuile, None si le motif est trop faible."""
+    from PIL import Image
+    w, h = src.size
+    a = src.getchannel("A")
+    if w < 8 or h < 8 or sum(1 for v in a.tobytes() if v > 160) < 0.78 * w * h:
+        return src
+    rgb = src.convert("RGB"); px = rgb.load()
+    bord = [px[x, y] for x in range(w) for y in (1, h - 2)] + [px[x, y] for y in range(h) for x in (1, w - 2)]
+    fond = tuple(sorted(c[i] for c in bord)[len(bord) // 2] for i in range(3))
+    def ecart(c):
+        return max(abs(c[i] - fond[i]) for i in range(3))
+    m = Image.new("L", (w, h)); m.putdata([max(0, min(255, round((ecart(c) - 40) * 255 / 30))) for c in rgb.getdata()])
+    from PIL import ImageChops
+    m = ImageChops.multiply(m, a)
+    # rebord de la tuile (ombre, liseré) : on ignore les 4 % extérieurs
+    k = max(1, round(min(w, h) * 0.04))
+    cadre = Image.new("L", (w, h), 0); cadre.paste(255, (k, k, w - k, h - k)); m = ImageChops.multiply(m, cadre)
+    # petits débris (coins, reflets) : ouverture morphologique, puis seuil
+    from PIL import ImageFilter
+    r = max(3, (round(min(w, h) * 0.025) // 2) * 2 + 1)
+    ouvert = m.filter(ImageFilter.MinFilter(r)).filter(ImageFilter.MaxFilter(r))
+    m = ImageChops.multiply(m, ouvert.point(lambda v: 255 if v > 60 else 0).filter(ImageFilter.MaxFilter(3)))
+    couv = sum(1 for v in m.tobytes() if v > 128) / (w * h)
+    if couv < 0.04 or couv > 0.75:
+        return None
+    out = src.copy(); out.putalpha(m)
+    bb = m.point(lambda v: 255 if v > 128 else 0).getbbox()
+    if not bb:
+        return None
+    bw, bh = bb[2] - bb[0], bb[3] - bb[1]
+    if couv * w * h < 0.22 * bw * bh:       # quelques traits épars (disquette, disque…) : illisible
+        return None
+    out = out.crop(bb)
+    if max(out.size) > 4 * min(out.size):   # simple trait (ruban d'un carton…) : rien de reconnaissable
+        return None
+    inner = max(w, h)
+    kk = inner * 0.9 / max(out.size)      # motif agrandi (il était entouré du fond de la tuile)
+    return out.resize((max(1, round(out.width * kk)), max(1, round(out.height * kk))), Image.LANCZOS)
+
+
 def themed(path, forme, cont, glyph, style="pixel"):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
@@ -555,6 +600,9 @@ def themed(path, forme, cont, glyph, style="pixel"):
     if max(src.size) < inner:   # petites icônes (32 px des jeux Steam) : agrandies
         k = inner / max(src.size)
         src = src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.LANCZOS)
+    src = detuile(src)
+    if src is None:            # tuile pleine sans motif lisible : symbole générique plutôt qu'un carré plein
+        return symbol_icon("apps", style, forme, cont, glyph)
     a = src.getchannel("A")
     g = ImageOps.autocontrast(ImageOps.grayscale(src.convert("RGB")), cutoff=2)
     # le symbole prend la couleur la plus contrastée ; seules les parties du logo qui ressemblent
@@ -790,12 +838,27 @@ def build_icons(forme, cont, glyph, clair, style="pixel"):
         base = "Xadupi"
     if not Path(f"/usr/share/icons/{base}").is_dir():
         base = "breeze" if clair else "breeze-dark"
+    # icônes d'action (flèches, boutons) : celles de Breeze, qui suivent la couleur du texte du schéma.
+    # Sinon elles viendraient de Slot-Dark (hérité via Xadupi-Moderne), dessinées en blanc fixe : invisibles en clair.
+    act = []
+    for t in (16, 22, 24, 32):
+        b = Path(f"/usr/share/icons/breeze/actions/{t}")
+        if b.is_dir():
+            (tmp / "actions").mkdir(exist_ok=True)
+            (tmp / f"actions/{t}").symlink_to(b)
+            act.append(t)
     (tmp / "index.theme").write_text(f"""[Icon Theme]
 Name={nom.replace("-", " ")}
 Comment=Toutes les icônes KDE au style {style} (symboles Material), générées par xadupi-pixel
 Inherits={base},breeze,hicolor
-Directories={",".join(f"128x128/{c}" for c in CONTEXTS)},32x32/places,symbolic/status
-""" + """
+FollowsColorScheme=true
+Directories={",".join(f"128x128/{c}" for c in CONTEXTS)},32x32/places,symbolic/status{"".join(f",actions/{t}" for t in act)}
+""" + "".join(f"""
+[actions/{t}]
+Size={t}
+Context=Actions
+Type=Fixed
+""" for t in act) + """
 [symbolic/status]
 Size=22
 MinSize=8
@@ -830,6 +893,8 @@ Type=Scalable
         im = logo_glyph(logo, style, forme, cont, glyph)
         if im is not None:
             im.save(tmp / f"128x128/apps/xadupios-{style}.png")
+            # même icône sous le nom d'origine : le menu reste juste même si sa config dit « xadupios »
+            im.save(tmp / "128x128/apps/xadupios.png")
     done = set()
     def put(ctx, name, path, pastille=True):
         nonlocal n
