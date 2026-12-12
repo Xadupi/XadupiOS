@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiPixel-Vagues-Violet",
+    "Name": "XadupiOS Pixel vagues violet (jour / nuit)",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

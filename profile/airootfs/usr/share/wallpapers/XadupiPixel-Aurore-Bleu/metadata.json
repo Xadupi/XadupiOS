@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiPixel-Aurore-Bleu",
+    "Name": "XadupiOS Pixel aurore bleu (jour / nuit)",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

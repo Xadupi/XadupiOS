@@ -166,3 +166,36 @@ for base, op in (("translucent", .62), ("solid", .97), ("", .92)):
     rounded_bg(root / "widgets/tooltip.svg", 14, op)
     rounded_bg(root / "widgets/background.svg", 28, op * .8)
     rounded_bg(root / "widgets/translucentbackground.svg", 28, op * .6)
+
+
+def pill_bg(path, r, p, op, S=20, marge=8):
+    """Fond de barre « pilule » : forme arrondie de rayon r, entourée d'une marge transparente p.
+    Plasma colle la barre aux bords quand une fenêtre est agrandie : l'arrondi reste ainsi visible."""
+    css = ('<style type="text/css" id="current-color-scheme">.ColorScheme-Background{color:#232629;}'
+           '.ColorScheme-Text{color:#fcfcfc;}</style>')
+    R = r + p
+    out = []
+    for pre, o in (("", op), ("mask-", 1)):
+        bg = f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{o}"'
+        y0 = 0 if not pre else 3 * (2 * R + S)
+        def g(suf, x, y, w, h, body):
+            out.append(f'<g id="{pre}{suf}" transform="translate({x},{y + y0})"><rect width="{w}" height="{h}" fill="none"/>{body}</g>')
+        g("top", R, 0, S, R, f'<rect y="{p}" width="{S}" height="{r}" {bg}/>')
+        g("bottom", R, R + S, S, R, f'<rect width="{S}" height="{r}" {bg}/>')
+        g("left", 0, R, R, S, f'<rect x="{p}" width="{r}" height="{S}" {bg}/>')
+        g("right", R + S, R, R, S, f'<rect width="{r}" height="{S}" {bg}/>')
+        g("center", R, R, S, S, f'<rect width="{S}" height="{S}" {bg}/>')
+        g("topleft", 0, 0, R, R, f'<path d="M{R},{R} L{p},{R} A{r},{r} 0 0 1 {R},{p} Z" {bg}/>')
+        g("topright", R + S, 0, R, R, f'<path d="M0,{R} L0,{p} A{r},{r} 0 0 1 {r},{R} Z" {bg}/>')
+        g("bottomright", R + S, R + S, R, R, f'<path d="M0,0 L{r},0 A{r},{r} 0 0 1 0,{r} Z" {bg}/>')
+        g("bottomleft", 0, R + S, R, R, f'<path d="M{R},0 L{R},{r} A{r},{r} 0 0 1 {p},0 Z" {bg}/>')
+    for k in ("left", "top", "right", "bottom"):
+        out.append(f'<rect id="hint-{k}-margin" x="0" y="0" width="{marge + p}" height="{marge + p}" fill="none"/>')
+    W = 2 * R + S
+    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{6 * W}">{css}' + "".join(out) + "</svg>\n")
+    print("ok", path.relative_to(D))
+
+
+for base, op in (("translucent", .62), ("solid", .97), ("", .92)):
+    root = _px / base if base else _px
+    pill_bg(root / "widgets/panel-background.svg", 24, 6, op)

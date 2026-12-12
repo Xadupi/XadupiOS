@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "XadupiPixel-Bulles-Rose",
+    "Name": "XadupiOS Pixel bulles rose (jour / nuit)",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "XadupiOS"
+      }
+    ]
+  }
+}

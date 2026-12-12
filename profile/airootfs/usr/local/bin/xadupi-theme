@@ -124,9 +124,9 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ -s "$HOME/.config/xadupi/ksplash" ] || kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash-moderne
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
         if [[ "$n" == Pixel* ]]; then
-            # fond à formes de la couleur choisie (garde le décor Formes/Courbes/Galets déjà choisi)
-            local coul=${n#Pixel}; coul=${coul%Clair}; coul=${coul%Sombre}; local deco=Formes
-            deco=$(grep -osE 'XadupiPixel-(Formes|Courbes|Galets)' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" | head -1 | sed 's/.*-//'); deco=${deco:-Formes}
+            # fond à formes de la couleur choisie (garde le décor Pixel déjà choisi)
+            local coul=${n#Pixel}; coul=${coul%Clair}; coul=${coul%Sombre}; local deco=Aurore
+            deco=$(grep -osE 'XadupiPixel-(Aurore|Bulles|Vagues|Formes|Courbes|Galets)' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" | head -1 | sed 's/.*-//'); deco=${deco:-Aurore}
             if ! grep -qsE 'Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" || \
                grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|wallpapers/XadupiOS' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
                 plasma-apply-wallpaperimage "/usr/share/wallpapers/XadupiPixel-$deco-$coul" >/dev/null 2>&1 || true

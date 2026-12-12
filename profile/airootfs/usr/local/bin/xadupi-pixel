@@ -76,6 +76,32 @@ def colors():
 MS_DIR = Path("/usr/share/fonts/TTF")
 # nom d'icône KDE (regex, testées dans l'ordre) -> symbole Material Symbols
 SYM = [
+    # cas précis d'abord (sinon un mot plus général gagne : « fingerprint » contient « print »…)
+    (r"fingerprint", "fingerprint"),
+    (r"system-log-out|logout", "logout"),
+    (r"system-reboot|restart", "restart_alt"),
+    (r"system-shutdown|shutdown", "power_settings_new"),
+    (r"system-suspend", "bedtime"),
+    (r"lock-screen|screenlocker|screensaver", "lock"),
+    (r"software-update|update-|-update|upgrade", "update"),
+    (r"screen-edges|screenedges", "picture_in_picture_alt"),
+    (r"touchscreen", "touch_app"),
+    (r"keyboard-virtual|virtualkeyboard", "keyboard_alt"),
+    (r"network-mobile|wwan|modem|cellular", "signal_cellular_alt"),
+    (r"hotspot", "wifi_tethering"),
+    (r"vpn|wireguard", "vpn_key"),
+    (r"proxy", "vpn_lock"),
+    (r"media-playback", "play_arrow"),
+    (r"plasmasearch|baloo|desktop-search", "search"),
+    (r"soundtheme|sound", "volume_up"),
+    (r"cursor", "arrow_selector_tool"),
+    (r"splash", "hourglass_top"),
+    (r"tabbox", "tab"),
+    (r"script", "code_blocks"),
+    (r"activities|activity", "dashboard"),
+    (r"monitor$|org\.xadupi\.monitor", "monitoring"),
+    (r"system-users|user-admin|^user$", "group"),
+    (r"security-high|security-medium|security-low", "shield"),
     (r"user-home|folder-home|^home$", "home"),
     (r"headphone|headset", "headphones"),
     # applis KDE et système connues
@@ -102,7 +128,7 @@ SYM = [
     (r"help-browser|khelpcenter|help", "help"),
     (r"kwalletmanager|wallet|keyring|seahorse|password", "key"),
     (r"krfb|krdc|remote", "screen_share"),
-    (r"kdeconnect|phone", "smartphone"),
+    (r"kdeconnect|phone", "mobile"),
     (r"bluetooth|bluedevil", "bluetooth"),
     (r"printer|print", "print"),
     (r"scanner|skanlite|skanpage", "scanner"),
@@ -132,9 +158,9 @@ SYM = [
     (r"ktimer|stopwatch", "timer"),
     (r"xadupi-settings|org\.xadupi\.settings", "tune"),
     # appareils
-    (r"computer-laptop|laptop", "laptop"),
+    (r"computer-laptop|laptop", "laptop_mac"),
     (r"computer|pc", "computer"),
-    (r"smartphone|phone|pda", "smartphone"),
+    (r"smartphone|phone|pda", "mobile"),
     (r"headphone|headset", "headphones"),
     (r"microphone|audio-input", "mic"),
     (r"camera-photo|camera-web", "photo_camera"),
@@ -160,7 +186,7 @@ SYM = [
     (r"folder-cloud|cloud|nextcloud|dropbox", "cloud"),
     (r"folder-network|network-server|server|smb|nfs|remote", "dns"),
     (r"folder-git|git", "commit"),
-    (r"folder-templates|template", "draft"),
+    (r"folder-templates|template", "docs"),
     (r"folder-public|share", "folder_shared"),
     (r"folder-root|root", "folder_special"),
     (r"folder-locked|encrypted", "lock"),
@@ -191,7 +217,7 @@ SYM = [
     (r"firewall|security|shield", "shield"),
     (r"user|account|people|identity", "account_circle"),
     (r"locale|language|region|translat", "translate"),
-    (r"date|time", "schedule"),
+    (r"preferences-system-time|^date|-date$|time$|clock", "schedule"),
     (r"search|baloo|krunner", "search"),
     (r"shortcut|hotkey|keys", "keyboard_command_key"),
     (r"virtual-desktop|workspace|desktop-virtual", "view_carousel"),
@@ -204,7 +230,7 @@ SYM = [
     (r"default-applications|filetypes|mime|application", "apps"),
     (r"remove|uninstall|trash|delete", "delete"),
     (r"backup|kup|snapshot|restore", "backup"),
-    (r"update|upgrade|refresh", "system_update"),
+    (r"update|upgrade|refresh", "update"),
     (r"privacy|feedback", "privacy_tip"),
     (r"storage|removable|media|automount|drive", "usb"),
     (r"thunderbolt", "bolt"),
@@ -319,12 +345,25 @@ def load(path, px):
 
 
 def duo(src, a, g, cont, glyph):
-    """Deux tons rapides (ImageOps.colorize) : le symbole prend la couleur la plus contrastée ;
-    les parties du logo proches de la pastille s'en rapprochent un peu (garde le relief)."""
-    from PIL import ImageOps
-    mid = tuple(round(x + (y - x) * 0.4) for x, y in zip(glyph, cont))
-    gl = sum(glyph) / 3 > sum(cont) / 3
-    col = ImageOps.colorize(g, black=mid if gl else glyph, white=glyph if gl else mid).convert("RGBA")
+    """Silhouette deux tons façon icônes thématisées des Pixel : la forme du logo prend la couleur du
+    symbole ; les détails (zones dont la luminosité s'écarte de la teinte dominante du logo) sont
+    découpés dans la couleur de la pastille. Contraste franc, quel que soit le logo (clair ou sombre)."""
+    from PIL import Image, ImageOps
+    L = ImageOps.grayscale(src.convert("RGB"))
+    la = list(zip(L.tobytes(), a.tobytes()))
+    opaques = sorted(l for l, al in la if al > 160) or [128]
+    l0 = opaques[len(opaques) // 2]                     # luminosité dominante (médiane)
+    # 0 = corps du logo, 255 = détail (écart > ~40 niveaux, fondu sur 50 pour garder l'anticrénelage)
+    det = Image.new("L", src.size)
+    # on découpe soit les détails plus clairs, soit les plus sombres que le corps : le sens qui en montre le plus
+    # (sans dépasser la moitié du logo) ; l'autre sens se fond dans le corps (contours noirs, ombres…)
+    def couv(sens):
+        return sum(1 for l, al in la if al > 160 and sens * (l - l0) > 45)
+    n_op = max(1, len(opaques))
+    choix = [(couv(sv), sv) for sv in (1, -1) if couv(sv) < n_op * 0.5]
+    sens = max(choix)[1] if choix else 1
+    det.putdata([max(0, min(255, round((sens * (l - l0) - 45) * 255 / 22))) for l, _ in la])
+    col = Image.composite(Image.new("RGBA", src.size, cont + (255,)), Image.new("RGBA", src.size, glyph + (255,)), det)
     col.putalpha(a)
     return col
 
@@ -385,6 +424,59 @@ def symbol_icon(sym, style, forme, cont, glyph):
     return out.resize((SIZE, SIZE), Image.LANCZOS)
 
 
+def find_symbolic(name):
+    """Icône monochrome fournie par l'appli (ce qu'utilisent les icônes thématisées des Pixel)."""
+    for root in (DATA / "icons/hicolor", Path("/usr/share/icons/hicolor"), Path("/var/lib/flatpak/exports/share/icons/hicolor")):
+        f = root / f"symbolic/apps/{name}-symbolic.svg"
+        if f.exists():
+            return str(f)
+    return None
+
+
+def symbolic_icon(path, style, forme, cont, glyph):
+    from PIL import Image
+    S = SIZE * 2
+    # Firefox : fill="context-fill" (valeur propre à Firefox) -> rien de dessiné ; on force du noir
+    import tempfile
+    t = Path(path).read_text(errors="ignore")
+    t2 = re.sub(r'fill="context-fill"', 'fill="#000"', t).replace('fill-opacity="context-fill-opacity"', "")
+    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as tf:
+        tf.write(t2)
+    try:
+        src = load(tf.name, round(S * 0.5))
+    finally:
+        os.unlink(tf.name)
+    if src is None or not src.getchannel("A").getbbox():
+        return None
+    out = tile(style, forme, cont, glyph, S)
+    fg = Image.new("RGBA", src.size, ((255, 255, 255) if style == "moderne" else glyph) + (255,))
+    fg.putalpha(src.getchannel("A"))
+    out.alpha_composite(fg, ((S - src.width) // 2, (S - src.height) // 2))
+    return out.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def logo_glyph(path, style, forme, cont, glyph):
+    """Icône du menu : seulement le chat (partie claire du logo, sans son cadre), en grand sur la pastille."""
+    from PIL import Image, ImageOps
+    S = SIZE * 2
+    src = load(path, S)
+    if src is None:
+        return None
+    L = ImageOps.grayscale(src.convert("RGB"))
+    m = Image.composite(L.point(lambda v: 255 if v > 200 else 0), Image.new("L", src.size, 0), src.getchannel("A"))
+    bb = m.getbbox()
+    if not bb:
+        return None
+    m = m.crop(bb)
+    k = S * 0.62 / max(m.size)
+    m = m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS)
+    out = tile(style, forme, cont, glyph, S)
+    fg = Image.new("RGBA", m.size, ((255, 255, 255) if style == "moderne" else glyph) + (255,))
+    fg.putalpha(m)
+    out.alpha_composite(fg, ((S - m.width) // 2, (S - m.height) // 2))
+    return out.resize((SIZE, SIZE), Image.LANCZOS)
+
+
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
@@ -396,9 +488,16 @@ def themed(path, forme, cont, glyph, style="pixel"):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
     inner = round(S * 0.6)
-    src = load(path, inner)
+    src = load(path, inner * 2)
     if src is None:
         return None
+    bb = src.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()   # sans les marges transparentes
+    if bb:
+        src = src.crop(bb)
+    src.thumbnail((inner, inner), Image.LANCZOS)
+    if max(src.size) < inner:   # petites icônes (32 px des jeux Steam) : agrandies
+        k = inner / max(src.size)
+        src = src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.LANCZOS)
     a = src.getchannel("A")
     g = ImageOps.autocontrast(ImageOps.grayscale(src.convert("RGB")), cutoff=2)
     # le symbole prend la couleur la plus contrastée ; seules les parties du logo qui ressemblent
@@ -433,6 +532,188 @@ def app_icons():
     return sorted(names)
 
 
+EXTRA = [("folder-games", "places"), ("folder-git", "places"), ("folder-home", "places"),
+         ("network-mobile", "preferences"), ("network-vpn", "preferences"), ("network-wireless-hotspot", "preferences"),
+         ("preferences-activities", "preferences"), ("preferences-desktop-screen-edges", "preferences"),
+         ("preferences-desktop-splash", "preferences"), ("preferences-system-windows-script-test", "preferences"),
+         ("preferences-system-tabbox", "preferences"), ("security-high", "preferences"), ("security-low", "preferences"),
+         ("system-users", "preferences"), ("user-admin", "preferences"), ("wireguard", "preferences"),
+         ("xadupi-wireguard", "preferences"), ("input-keyboard-virtual", "devices"), ("update-high", "preferences"),
+         ("system-log-out", "preferences"), ("system-reboot", "preferences"), ("system-shutdown", "preferences"),
+         ("system-suspend", "preferences"), ("fingerprint", "devices")]
+
+# ------------------------------------------------------------------ zone de notification (icônes d'état)
+def _batt(m):
+    n = int(m.group(1)); ch = m.group(2)
+    if ch:
+        for lim, sym in ((10, "battery_charging_20"), (25, "battery_charging_20"), (35, "battery_charging_30"),
+                         (55, "battery_charging_50"), (65, "battery_charging_60"), (85, "battery_charging_80"),
+                         (95, "battery_charging_90")):
+            if n <= lim:
+                return sym
+        return "battery_charging_full"
+    if n <= 5:
+        return "battery_alert"
+    return "battery_full" if n >= 95 else f"battery_{min(6, max(0, round(n / 100 * 7)))}_bar"
+
+
+STATUS = [
+    (r"^battery-(\d{3})(-charging)?", _batt),
+    (r"^battery-(caution|empty|low|missing)", "battery_alert"),
+    (r"^battery-(full|good)-charging", "battery_charging_full"),
+    (r"^battery-(full|good)", "battery_full"),
+    (r"^audio-volume-high", "volume_up"), (r"^audio-volume-medium", "volume_down"),
+    (r"^audio-volume-low", "volume_mute"), (r"^audio-volume-muted|^audio-off", "volume_off"),
+    (r"^microphone-sensitivity-muted|^mic-off|microphone-disabled", "mic_off"),
+    (r"^microphone-sensitivity|^mic-on|^mic-ready|audio-input-microphone", "mic"),
+    (r"^network-wired.*(disconnected|offline|error)", "link_off"),
+    (r"^network-wired", "lan"),
+    (r"^network-wireless.*(disconnected|offline|off$|disabled|error|-none)", "signal_wifi_off"),
+    (r"^network-wireless.*(excellent|-100|-80)", "signal_wifi_4_bar"),
+    (r"^network-wireless.*(good|-75|-60)", "network_wifi_3_bar"),
+    (r"^network-wireless.*(ok|-50|-40)", "network_wifi_2_bar"),
+    (r"^network-wireless.*(weak|low|-25|-20)", "network_wifi_1_bar"),
+    (r"^network-wireless.*(-00|-0)(-|$)", "signal_wifi_0_bar"),
+    (r"^network-wireless.*(hotspot)", "wifi_tethering"),
+    (r"^network-wireless", "wifi"),
+    (r"^network-mobile.*(excellent|100)", "signal_cellular_4_bar"),
+    (r"^network-mobile.*(good|80|60)", "signal_cellular_3_bar"),
+    (r"^network-mobile.*(ok|40)", "signal_cellular_2_bar"),
+    (r"^network-mobile.*(weak|20)", "signal_cellular_1_bar"),
+    (r"^network-mobile.*(none|0$|off|disconnected)", "signal_cellular_off"),
+    (r"^network-mobile", "signal_cellular_alt"),
+    (r"^network-vpn", "vpn_key"),
+    (r"^network-(offline|disconnect|error)", "cloud_off"),
+    (r"^network-mobile-on", "signal_cellular_alt"), (r"^network-mobile-off", "signal_cellular_off"),
+    (r"^network-(connect|idle|transmit|receive|limited)", "lan"),
+    (r"^(network-)?(flightmode|airplane)-on|airplane-mode$", "airplane_mode_active"),
+    (r"^(network-)?(flightmode|airplane)-off|airplane-mode-disabled", "airplane_mode_inactive"),
+    (r"^network-bluetooth.*inactive", "bluetooth_disabled"),
+    (r"^network-bluetooth.*activated", "bluetooth_connected"),
+    (r"^network-bluetooth|^preferences-system-bluetooth", "bluetooth"),
+    (r"^bluetooth.*(disabled|offline|off)", "bluetooth_disabled"),
+    (r"^bluetooth.*(paired|connected)", "bluetooth_connected"),
+    (r"^bluetooth", "bluetooth"),
+    (r"^notifications?-disabled|notification-disabled", "notifications_off"),
+    (r"^notification.*(new|active|unread)", "notifications_active"),
+    (r"^notifications?$|^notification-inactive", "notifications"),
+    (r"^update-", "system_update_alt"),
+    (r"^device-notifier|^drive-removable", "usb"),
+    (r"^camera-(on|ready)", "videocam"), (r"^camera-off", "videocam_off"),
+    (r"^input-caps-on", "keyboard_capslock"), (r"^input-num-on", "dialpad"),
+    (r"^input-keyboard-virtual-on", "keyboard"), (r"^input-keyboard-virtual-off", "keyboard_hide"),
+    (r"^input-touchpad-on", "touch_app"), (r"^input-touchpad-off", "do_not_touch"),
+    (r"^night-light|^redshift", "nightlight"),
+    (r"^(display-)?brightness|^video-display-brightness", "brightness_6"),
+    (r"^media-playback-playing|^media-playback-start", "play_arrow"),
+    (r"^media-playback-paused|^media-playback-pause", "pause"),
+    (r"^media-playback-stopped|^media-playback-stop", "stop"),
+    (r"^klipper|^edit-paste", "content_paste"),
+    (r"^input-keyboard-virtual-show", "keyboard"), (r"^input-keyboard-virtual-hide", "keyboard_hide"),
+    (r"^media-skip-forward", "skip_next"), (r"^media-skip-backward", "skip_previous"),
+    (r"^media-eject", "eject"), (r"^media-record", "fiber_manual_record"),
+    (r"^media-playlist-shuffle", "shuffle"), (r"^media-playlist-repeat-song", "repeat_one"),
+    (r"^media-playlist-repeat", "repeat"),
+    (r"^batterymonitor|^battery$", "battery_full"),
+    (r"^battery-profile-performance", "speed"), (r"^battery-profile-powersave", "eco"),
+    (r"^battery-profile-balanced", "balance"),
+    (r"^kdeconnect", "smartphone"),
+    (r"^firewall-applet", "shield"),
+    (r"^security-(high|medium|low)", "shield"),
+    (r"^dialog-password", "password"),
+    (r"^appointment-reminder", "alarm"),
+    (r"^disk-quota", "hard_drive"),
+    (r"^user-(online|available)", "account_circle"),
+    (r"^user-(away|idle)", "schedule"),
+    (r"^user-(busy|invisible|offline)", "do_not_disturb_on"),
+]
+
+
+def status_symbol(name):
+    n = name.lower().removesuffix("-symbolic")
+    for rx, sym in STATUS:
+        m = re.search(rx, n)
+        if m:
+            sym = sym(m) if callable(sym) else sym
+            return sym if ms_char(sym) else None
+    return None
+
+
+_GLYPHS = None
+
+
+TEXTE = "#e6e6e6"   # couleur du texte du thème (remplacée par build_icons)
+
+
+def glyph_svg(sym, style):
+    """Contour vectoriel du symbole (police instanciée, remplie), en SVG monochrome qui suit le thème
+    (classe ColorScheme-Text, comme les icônes d'état de Breeze)."""
+    global _GLYPHS
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.boundsPen import BoundsPen
+    if _GLYPHS is None or _GLYPHS[0] != style:
+        from fontTools.ttLib import TTFont
+        from fontTools.varLib import instancer
+        nom = {"terminal": "Sharp"}.get(style, "Rounded")
+        f = TTFont(str(MS_DIR / f"MaterialSymbols{nom}[FILL,GRAD,opsz,wght].ttf"))
+        f = instancer.instantiateVariableFont(f, {"FILL": 1, "GRAD": 0, "opsz": 24, "wght": 400})
+        _GLYPHS = (style, f.getGlyphSet(), f["head"].unitsPerEm)
+    _, gs, em = _GLYPHS
+    if sym not in gs:
+        return None
+    bp = BoundsPen(gs); gs[sym].draw(bp)
+    if not bp.bounds:
+        return None
+    pen = SVGPathPen(gs); gs[sym].draw(pen)
+    x0, y0, x1, y1 = bp.bounds
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    k = 20 / em * 1.05          # le symbole occupe ~20/22 de l'icône, comme dans Breeze
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">'
+            f'<style id="current-color-scheme" type="text/css">.ColorScheme-Text {{ color: {TEXTE}; }} </style>'
+            f'<path class="ColorScheme-Text" fill="currentColor" transform="translate(11,11) scale({k:.6f},{-k:.6f}) '
+            f'translate({-cx:.1f},{-cy:.1f})" d="{pen.getCommands()}"/></svg>\n')
+
+
+def build_status(tmp, style):
+    """Icônes de la zone de notification : réseau, volume, batterie, Bluetooth, notifications…"""
+    d = tmp / "symbolic/status"
+    d.mkdir(parents=True, exist_ok=True)
+    noms = set()
+    for t in ("breeze-dark", "breeze"):
+        for sub in ("status/22", "status/16", "actions/22", "devices/22"):
+            p = Path(f"/usr/share/icons/{t}/{sub}")
+            if p.is_dir():
+                noms.update(f.stem for f in p.glob("*.svg"))
+    # noms demandés par les applets de la barre (compilés, absents des dossiers de Breeze)
+    noms.update("""network-wired network-wired-activated network-wired-disconnected network-wired-symbolic
+        network-wired-activated-symbolic network-bluetooth network-bluetooth-activated network-bluetooth-inactive
+        network-connect network-disconnect network-flightmode-on network-flightmode-off network-mobile-on
+        network-mobile-off network-wireless-on network-wireless-off network-wireless-hotspot network-vpn
+        network-wireless-disconnected preferences-system-bluetooth preferences-system-bluetooth-activated
+        preferences-system-bluetooth-inactive brightness brightness-high brightness-low klipper edit-paste
+        notification-active notification-inactive notifications notifications-disabled kdeconnect batterymonitor
+        input-keyboard-virtual-show input-keyboard-virtual-hide media-record media-eject
+        media-playback-playing media-playback-paused media-playback-stopped""".split())
+    for lvl in ("00", "20", "25", "40", "50", "60", "75", "80", "100"):
+        for suf in ("", "-locked"):
+            noms.add(f"network-wireless-connected-{lvl}{suf}"); noms.add(f"network-wireless-{lvl}{suf}")
+    n = 0
+    for nom in sorted(noms):
+        sym = status_symbol(nom)
+        if not sym:
+            continue
+        try:
+            svg = glyph_svg(sym, style)
+        except Exception:
+            return n
+        if svg:
+            (d / f"{nom}.svg").write_text(svg)
+            if not nom.endswith("-symbolic"):
+                (d / f"{nom}-symbolic.svg").write_text(svg)
+            n += 1
+    return n
+
+
 ICON_THEME = {"pixel": "Xadupi-Pixel", "moderne": "Xadupi-Moderne-Auto", "terminal": "Xadupi-Terminal-Auto"}
 
 
@@ -452,7 +733,14 @@ def build_icons(forme, cont, glyph, clair, style="pixel"):
 Name={nom.replace("-", " ")}
 Comment=Toutes les icônes KDE au style {style} (symboles Material), générées par xadupi-pixel
 Inherits={base},breeze,hicolor
-Directories={",".join(f"128x128/{c}" for c in CONTEXTS)}
+Directories={",".join(f"128x128/{c}" for c in CONTEXTS)},symbolic/status
+""" + """
+[symbolic/status]
+Size=22
+MinSize=8
+MaxSize=512
+Context=Status
+Type=Scalable
 """ + "".join(f"""
 [128x128/{c}]
 Size=128
@@ -461,10 +749,17 @@ MaxSize=512
 Context={ctx}
 Type=Scalable
 """ for c, ctx in CONTEXTS.items()))
-    n = 0
+    global TEXTE
+    try:   # couleur du texte du thème : les icônes d'état gardent sinon leur couleur par défaut
+        cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+        cp.read(Path("/usr/share/color-schemes") / f"{kread('kdeglobals', 'General', 'ColorScheme')}.colors")
+        TEXTE = "#%02x%02x%02x" % tuple(int(x) for x in cp["Colors:Window"]["ForegroundNormal"].split(",")[:3])
+    except Exception:
+        TEXTE = "#232629" if clair else "#e6e6e6"
+    n = build_status(tmp, style)
     logo = find_icon("xadupios")
     if logo:   # icône du menu démarrer : le chat XadupiOS dans la forme et la couleur du thème
-        im = themed(logo, forme, cont, glyph, style)
+        im = logo_glyph(logo, style, forme, cont, glyph)
         if im is not None:
             im.save(tmp / f"128x128/apps/xadupios-{style}.png")
     done = set()
@@ -473,8 +768,11 @@ Type=Scalable
         if name in done:
             return
         sym = symbol_for(name)
+        symb = find_symbolic(name) if ctx == "apps" and not (style == "moderne") else None
         if sym:      # vrai symbole Material (comme sur les Pixel)
             im = symbol_icon(sym, style, forme, cont, glyph)
+        elif symb and (im := symbolic_icon(symb, style, forme, cont, glyph)) is not None:
+            pass     # icône monochrome de l'appli elle-même
         elif not path or (style == "moderne" and ctx == "apps"):
             return   # Moderne : les applis gardent leur vrai logo en couleur
         else:
@@ -491,12 +789,21 @@ Type=Scalable
         bd = breeze / sub
         for f in sorted(bd.glob("*.svg")) if bd.is_dir() else []:
             put(ctx, f.stem, str(f.resolve()), pastille=(ctx != "places"))
-    # emplacements absents de Breeze 64 mais demandés par Dolphin (raccourcis)
-    for name, ctx in (("folder-games", "places"), ("folder-git", "places")):
+    # noms absents de Breeze mais utilisés (Dolphin, Paramètres XadupiOS…) : symbole seul
+    for name, ctx in EXTRA:
         put(ctx, name, None)
+    # toutes les icônes demandées par Paramètres XadupiOS
+    try:
+        q = Path("/usr/share/xadupi/settings/main.qml").read_text()
+        for name in sorted(set(re.findall(r'"((?:preferences|network|input|system|security|user|folder|wireguard|xadupi-wireguard|update)[a-z0-9-]*)"', q))):
+            put("preferences", name, find_icon(name))
+    except OSError:
+        pass
     assert d.parent == DATA / "icons" and d.name in ICON_THEME.values()   # garde-fou
     shutil.rmtree(d, ignore_errors=True)
     tmp.rename(d)
+    for c in (HOME / ".cache").glob("icon-cache.kcache*"):
+        c.unlink(missing_ok=True)
     return n
 
 

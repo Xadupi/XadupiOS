@@ -13,6 +13,8 @@ import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.plasma5support as P5S
 
 PlasmoidItem {
+    // remplit toute l'épaisseur de la barre, comme la liste des tâches (sinon icône plus petite)
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
     id: root
     switchWidth: Kirigami.Units.gridUnit * 10
     switchHeight: Kirigami.Units.gridUnit * 10
