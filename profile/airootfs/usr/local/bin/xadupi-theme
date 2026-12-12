@@ -15,6 +15,7 @@ T=(Ambre Phosphore Glace Cobalt Neon Alerte Mono ModerneClair ModerneSombre
 for _c in Bleu Vert Rose Sable Violet; do T+=("Pixel${_c}Clair" "Pixel${_c}Sombre"); done
 for _c in Violet Rose Rouge Orange Vert Graphite; do T+=("Moderne${_c}Clair" "Moderne${_c}Sombre"); done
 T+=(AndroideSombre AndroideClair)   # boutique
+for _c in Vert Violet Rose Rouge Ambre; do T+=("Androide${_c}Sombre" "Androide${_c}Clair"); done
 # Nom des fichiers de thème (schéma, Kvantum, Aurorae) et du schéma Konsole d'une variante
 sname() { case "$1" in Ambre) echo XadupiTerminal;; Moderne*|Pixel*|Androide*) echo "Xadupi$1";; *) echo "XadupiTerminal$1";; esac; }
 kname() { case "$1" in Ambre) echo XadupiAmber;; Moderne*|Pixel*|Androide*) echo "Xadupi$1";; *) echo "XadupiAmber$1";; esac; }
@@ -126,18 +127,19 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         local spl=org.xadupi.splash-moderne; [[ "$n" == Pixel* ]] && spl=org.xadupi.splash-pixel
         [ -s "$HOME/.config/xadupi/ksplash" ] || kwriteconfig6 --file ksplashrc --group KSplash --key Theme "$spl"
         # Montagnes : jour (images/) en clair, nuit (images_dark/) en sombre, choisi par Plasma
+        [[ "$n" == Androide* ]] || { wallpaper_plugin_image; androide_widgets 0; }
         if [[ "$n" == Pixel* ]]; then
             # fond à formes de la couleur choisie (garde le décor Pixel déjà choisi)
             local coul=${n#Pixel}; coul=${coul%Clair}; coul=${coul%Sombre}; local deco=Aurore
             deco=$(grep -osE 'XadupiPixel-(Aurore|Bulles|Vagues|Formes|Courbes|Galets)' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" | head -1 | sed 's/.*-//'); deco=${deco:-Aurore}
             if ! grep -qsE 'Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" || \
-               grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|wallpapers/XadupiOS' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
+               grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|XadupiAndroide|wallpapers/XadupiOS' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
                 plasma-apply-wallpaperimage "/usr/share/wallpapers/XadupiPixel-$deco-$coul" >/dev/null 2>&1 || true
             fi
             pixel_widgets 1
         elif [[ "$n" == Androide* ]]; then
-            plasma-apply-wallpaperimage "${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/XadupiAndroide-${n#Androide}" >/dev/null 2>&1 || true
             pixel_widgets 0
+            androide_fond
         else
             plasma-apply-wallpaperimage /usr/share/wallpapers/XadupiMontagnes >/dev/null 2>&1 || true
             pixel_widgets 0
@@ -152,6 +154,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         # Retour depuis Moderne : icônes, écran de démarrage et fond « terminal »
         local st="$HOME/.config/xadupi/terminal-look" ic
         ic=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
+        wallpaper_plugin_image; androide_widgets 0
         pixel_widgets 0
         if [[ "$ic" == breeze* || "$ic" == Xadupi-Moderne* || "$ic" == Xadupi-Pixel ]]; then
             local old; old=$(sed -n 's/^icons=//p' "$st" 2>/dev/null); old=${old:-Xadupi-Slot}
@@ -163,7 +166,7 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         [ -s "$HOME/.config/xadupi/ksplash" ] || case "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" in org.kde.breeze*|org.xadupi.splash-moderne|org.xadupi.splash-pixel)
             kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.xadupi.splash;; esac
         # Fond assorti : si le fond actuel est un fond XadupiOS (Moderne ou d'une couleur Terminal), on suit le thème
-        if grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|wallpapers/XadupiOS(-(Phosphore|Glace|Cobalt|Neon|Alerte|Mono|AmbreClair|[A-Za-z]+Clair))?/?$' \
+        if grep -qsE 'XadupiModerne|XadupiMontagnes|XadupiPixel|XadupiAndroide|wallpapers/XadupiOS(-(Phosphore|Glace|Cobalt|Neon|Alerte|Mono|AmbreClair|[A-Za-z]+Clair))?/?$' \
                 "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
             local w=XadupiOS; [ "$n" = Ambre ] || w="XadupiOS-$n"
             plasma-apply-wallpaperimage "/usr/share/wallpapers/$w" >/dev/null 2>&1 || true
@@ -234,6 +237,40 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
     fi
 }
 
+androide_fond() {   # fond animé d'analyse (il affiche l'heure et les ressources : les widgets XadupiOS feraient doublon)
+    local u="${XDG_DATA_HOME:-$HOME/.local/share}" m=Clair
+    [[ "$n" == *Sombre ]] && m=Sombre
+    if [ -d "$u/plasma/wallpapers/org.xadupi.androide" ] && [ "${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
+        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+            'desktops().forEach(function(d){d.wallpaperPlugin="org.xadupi.androide"})' >/dev/null 2>&1 || true
+        androide_widgets 1
+    else
+        plasma-apply-wallpaperimage "$u/wallpapers/XadupiAndroide-$m" >/dev/null 2>&1 || true
+    fi
+}
+androide_widgets() {   # 1 : retire horloge et moniteur XadupiOS (notés pour plus tard) ; 0 : les remet (en haut à droite)
+    [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0
+    local f="$HOME/.config/xadupi/androide-widgets"
+    if [ "$1" = 1 ]; then
+        mkdir -p "${f%/*}"
+        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+var out = [];
+desktops().forEach(function (k) { ['org.xadupi.clock','org.xadupi.monitor','org.xadupi.pixelclock','org.xadupi.pixelrings'].forEach(function (t) {
+  k.widgets(t).forEach(function (w) { if (out.indexOf(t) < 0) out.push(t); w.remove(); }); }); });
+print(out.join(' '));" 2>/dev/null | tr ' ' '\n' | grep -E '^org\.xadupi\.(clock|monitor)$' >> "$f" || true
+    elif [ -s "$f" ]; then
+        local l; l=$(sort -u "$f" | tr '\n' ' '); rm -f "$f"
+        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+desktops().forEach(function (k) { var g = k.screen >= 0 ? screenGeometry(k.screen) : {width: 1920}, y = 60;
+  '$l'.split(' ').forEach(function (t) { if (!t || k.widgets(t).length) return;
+    var h = t == 'org.xadupi.clock' ? 200 : 270; k.addWidget(t, g.width - 500, y, 440, h); y += h + 30; }); });" >/dev/null 2>&1 || true
+    fi
+}
+wallpaper_plugin_image() {   # quitter le fond animé Androïde : revenir au fond image de Plasma
+    [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+        'desktops().forEach(function(d){if(d.wallpaperPlugin=="org.xadupi.androide")d.wallpaperPlugin="org.kde.image"})' >/dev/null 2>&1 || true
+}
 pixel_widgets() {   # 1 : horloge/ressources XadupiOS -> widgets Pixel (même place) ; 0 : l'inverse
     [ "${XDG_CURRENT_DESKTOP:-}" = KDE ] || return 0
     local a=org.xadupi.clock b=org.xadupi.pixelclock c=org.xadupi.monitor d=org.xadupi.pixelrings

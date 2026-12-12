@@ -20,6 +20,9 @@ for _c in ["Bleu", "Vert", "Rose", "Sable", "Violet"]:
     for _m in ["Clair", "Sombre"]:
         THEMES[f"Pixel{_c}{_m}"] = f"XadupiPixel{_c}{_m}"
 THEMES["AndroideSombre"] = "XadupiAndroideSombre"; THEMES["AndroideClair"] = "XadupiAndroideClair"
+for _c in ["Vert", "Violet", "Rose", "Rouge", "Ambre"]:
+    for _m in ["Clair", "Sombre"]:
+        THEMES[f"Androide{_c}{_m}"] = f"XadupiAndroide{_c}{_m}"
 for _c in ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"]:
     for _m in ["Clair", "Sombre"]:
         THEMES[f"Moderne{_c}{_m}"] = f"XadupiModerne{_c}{_m}"
@@ -71,7 +74,7 @@ for name, scheme in THEMES.items():
             coul = name[5:].replace("Clair", "").replace("Sombre", "")
             svg = R / f"wallpapers/XadupiPixel-Formes-{coul}/contents" / ("images_dark" if "Sombre" in name else "images") / "3840x2160.svg"
             if name.startswith("Androide"):
-                svg = R / f"wallpapers/Xadupi{name.replace('Androide', 'Androide-')}/contents/images/3840x2160.svg"
+                svg = R / f"wallpapers/XadupiAndroide-{'Sombre' if 'Sombre' in name else 'Clair'}/contents/images/3840x2160.svg"
             png = subprocess.run(["rsvg-convert", "-w", str(W), str(svg)], capture_output=True).stdout
             bg = Image.open(io.BytesIO(png)).convert("RGB").resize((W, H))
         else:

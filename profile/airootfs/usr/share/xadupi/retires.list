@@ -1,0 +1,12 @@
+# Fichiers retirés de l'ISO (passés dans la boutique) : effacés du système par xadupi-update et apply-to-host.
+# Motifs relatifs à /, limités à usr/share. Moderne (style macOS) : 13/12/2026.
+usr/share/Kvantum/XadupiModerneClair
+usr/share/Kvantum/XadupiModerneSombre
+usr/share/Kvantum/XadupiModerne*Clair
+usr/share/Kvantum/XadupiModerne*Sombre
+usr/share/color-schemes/XadupiModerne*.colors
+usr/share/aurorae/themes/XadupiModerne*
+usr/share/plasma/look-and-feel/org.xadupi.moderne*
+usr/share/wallpapers/XadupiModerne*
+usr/share/xadupi/terminal/kitty-Moderne*.conf
+usr/share/konsole/XadupiModerne*.colorscheme

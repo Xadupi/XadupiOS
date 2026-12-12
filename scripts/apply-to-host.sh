@@ -35,6 +35,14 @@ done
 for d in Kvantum color-schemes aurorae/themes konsole xadupi/terminal xadupi/settings plasma/look-and-feel plasma/desktoptheme mime/packages kio/servicemenus plasma/systemsettings/externalmodules systemsettings/categories wallpapers plasma/wallpapers kwin/scripts plymouth/themes sddm/themes plasma/plasmoids; do
     mkdir -p "/usr/share/$d"; cp -r "$SRC/usr/share/$d/." "/usr/share/$d/"
 done
+# Fichiers retirés de l'ISO (passés dans la boutique, ex. Moderne) : effacés du système.
+# Motifs relatifs à /, seulement sous usr/share, jamais « .. ».
+if [ -f /usr/share/xadupi/retires.list ]; then
+    while IFS= read -r m; do
+        case "$m" in ""|\#*|*..*) continue;; usr/share/?*) ;; *) continue;; esac
+        for f in /$m; do [ -e "$f" ] && rm -rf -- "$f"; done
+    done < /usr/share/xadupi/retires.list
+fi
 rm -rf /usr/share/icons/Xadupi /usr/share/icons/Xadupi-Slot
 cp -r "$SRC/usr/share/icons/Xadupi" "$SRC/usr/share/icons/Xadupi-Slot" /usr/share/icons/
 cp -r "$SRC/usr/share/icons/Slot-Dark-Icons/." /usr/share/icons/Slot-Dark-Icons/

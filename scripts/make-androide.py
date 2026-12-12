@@ -73,7 +73,8 @@ def lnf_fix(n, p):
     t = re.sub(r"\[ksplashrc\]\[KSplash\]\nTheme=.*", "[ksplashrc][KSplash]\nTheme=org.xadupi.splash-moderne", t)
     t = t.replace("library=org.kde.breeze\ntheme=Breeze", f"library=org.kde.kwin.aurorae\ntheme=__aurorae__svg__XadupiAndroide{n}")
     t = t.replace("ButtonsOnRight=IAX", "ButtonsOnRight=IAX")
-    t += f"\n[plasma-org.kde.plasma.desktop-appletsrc][Wallpaper]\nImage=XadupiAndroide-{n}\n"
+    mode = "Sombre" if p["dark"] else "Clair"
+    t += f"\n[plasma-org.kde.plasma.desktop-appletsrc][Wallpaper]\nImage=XadupiAndroide-{mode}\n"
     (d / "contents/defaults").write_text(t)
 
 
@@ -151,10 +152,48 @@ def wallpapers():
             "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
 
 
-for n, p in PAL.items():
-    G["kvantum"](n, p); G["colors"](n, p); G["aurorae"](n, p); buttons(n, p); G["lookandfeel"](n, p); lnf_fix(n, p)
-    print("ok XadupiAndroide" + n)
+# Couleurs : rotation de teinte de la palette (Glace = AndroideSombre/AndroideClair d'origine)
+import colorsys
+COULEURS = {"Glace": 0, "Vert": -55, "Violet": 75, "Rose": 135, "Rouge": 162, "Ambre": -160}
+
+
+def hue(h, deg, sat=0.08):
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hh, l, s_ = colorsys.rgb_to_hls(r, g, b)
+    if s_ < sat or h.lower() in ("#e5484d",):
+        return h
+    r, g, b = colorsys.hls_to_rgb(((hh * 360 + deg) % 360) / 360, l, s_)
+    return "#%02x%02x%02x" % tuple(round(c * 255) for c in (r, g, b))
+
+
+for old in list(R.glob("**/*XadupiAndroide*")) + list(R.glob("**/*kitty-Androide*")) + list(R.glob("plasma/look-and-feel/org.xadupi.androide*")):
+    shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
+for coul, deg in COULEURS.items():
+    for mode, base in PAL.items():
+        n = mode if coul == "Glace" else coul + mode
+        p = {k: (hue(v, deg) if isinstance(v, str) else v) for k, v in base.items()}
+        G["kvantum"](n, p); G["colors"](n, p); G["aurorae"](n, p); buttons(n, p); G["lookandfeel"](n, p); lnf_fix(n, p)
+        print("ok XadupiAndroide" + n)
 wallpapers()
+
+# Fond animé (plugin Plasma) et écran de veille : même affichage (Hud.qml)
+A = HERE / "androide"
+wp = R / "plasma/wallpapers/org.xadupi.androide"
+shutil.rmtree(wp, ignore_errors=True)
+(wp / "contents/ui").mkdir(parents=True); (wp / "contents/config").mkdir(parents=True)
+shutil.copy(A / "Hud.qml", wp / "contents/ui/Hud.qml")
+shutil.copy(A / "wallpaper-main.qml", wp / "contents/ui/main.qml")
+shutil.copy(A / "wallpaper-config.qml", wp / "contents/ui/config.qml")
+shutil.copy(A / "wallpaper-main.xml", wp / "contents/config/main.xml")
+(wp / "metadata.json").write_text(json.dumps({
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {"Id": "org.xadupi.androide", "Name": "XadupiOS Androïde (animé)",
+                "Description": "Affichage d'analyse animé avec les données du système", "Icon": "preferences-desktop-wallpaper",
+                "Authors": [{"Name": "XadupiOS"}], "License": "CC-BY-SA-4.0", "Version": "1.0"},
+    "X-Plasma-API-Minimum-Version": "6.0"}, ensure_ascii=False, indent=2))
+ss = R / "xadupi/screensaver-androide"
+shutil.rmtree(ss, ignore_errors=True); ss.mkdir(parents=True)
+shutil.copy(A / "Hud.qml", ss / "Hud.qml"); shutil.copy(A / "screensaver-main.qml", ss / "main.qml")
 print("ok fonds Androïde")
 subprocess.run([sys.executable, str(HERE / "kitty-clair.py")], check=True, capture_output=True)
 subprocess.run([sys.executable, str(HERE / "make-theme-previews.py")], check=True, capture_output=True)
@@ -163,7 +202,7 @@ subprocess.run([sys.executable, str(HERE / "make-theme-previews.py")], check=Tru
 sys.path.insert(0, str(HERE))
 from store_pack import pack
 pack("androide", "Androïde",
-     "Interface d'unité synthétique : ardoise et bleu glacé, filets fins, boutons hexagonaux, fond d'analyse. Clair et sombre.",
+     "Interface d'unité synthétique : filets fins, boutons hexagonaux, fond animé d'analyse et écran de veille. 6 couleurs, clair et sombre.",
      "AndroideSombre",
      [("Kvantum/XadupiAndroide*", ".config/Kvantum"),
       ("color-schemes/XadupiAndroide*.colors", ".local/share/color-schemes"),
@@ -171,4 +210,6 @@ pack("androide", "Androïde",
       ("plasma/look-and-feel/org.xadupi.androide*", ".local/share/plasma/look-and-feel"),
       ("wallpapers/XadupiAndroide*", ".local/share/wallpapers"),
       ("xadupi/terminal/kitty-Androide*.conf", ".local/share/xadupi/terminal"),
-      ("konsole/XadupiAndroide*.colorscheme", ".local/share/konsole")])
+      ("konsole/XadupiAndroide*.colorscheme", ".local/share/konsole"),
+      ("plasma/wallpapers/org.xadupi.androide", ".local/share/plasma/wallpapers"),
+      ("xadupi/screensaver-androide", ".local/share/xadupi")])

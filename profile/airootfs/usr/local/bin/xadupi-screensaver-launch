@@ -37,11 +37,22 @@ while bloque || plein_ecran; do sleep 20; done
 style="${XADUPI_SS_FORCE:-${XADUPI_SS_STYLE:-auto}}"
 if [ "$style" = auto ]; then
     case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)" in
-        XadupiModerne*) style=moderne ;; XadupiPixel*) style=pixel ;; *) style=terminal ;;
+        XadupiModerne*) style=moderne ;; XadupiPixel*) style=pixel ;; XadupiAndroide*) style=androide ;; *) style=terminal ;;
     esac
 fi
 case "$style" in
 off) rm -f "$PIDF"; exit 0 ;;   # désactivé dans Paramètres
+androide)   # thème Androïde (boutique) : affichage d'analyse, installé dans le dossier personnel
+    q="${XDG_DATA_HOME:-$HOME/.local/share}/xadupi/screensaver-androide/main.qml"
+    if [ -x /usr/lib/qt6/bin/qml ] && [ -f "$q" ]; then
+        sch=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)
+        f="/usr/share/color-schemes/$sch.colors"; [ -f "$f" ] || f="${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/$sch.colors"
+        hx() { awk -v g="[Colors:$1]" -v k="$2" '$0==g{f=1;next} /^\[/{f=0} f&&index($0,k"=")==1{split(substr($0,length(k)+2),c,",");printf "#%02x%02x%02x",c[1],c[2],c[3];exit}' "$f"; }
+        /usr/lib/qt6/bin/qml "$q" -- --accent="$(hx Selection BackgroundNormal)" --fond="$(hx Window BackgroundNormal)" \
+            --texte="$(hx Window ForegroundNormal)" --inactif="$(hx Window ForegroundInactive)" &
+        echo $! > "$PIDF"; wait; rm -f "$PIDF"; exit 0
+    fi
+    style=terminal ;;
 pixel)
     if [ -x /usr/lib/qt6/bin/qml ]; then
         sch=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)

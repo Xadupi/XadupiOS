@@ -11,7 +11,7 @@
     "id": "androide",
     "name": "Androïde",
     "home": true,
-    "description": "Interface d'unité synthétique : ardoise et bleu glacé, filets fins, boutons hexagonaux, fond d'analyse. Clair et sombre.",
+    "description": "Interface d'unité synthétique : filets fins, boutons hexagonaux, fond animé d'analyse et écran de veille. 6 couleurs, clair et sombre.",
     "preview": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/store/androide/preview.png",
     "url": "https://raw.githubusercontent.com/Xadupi/XadupiOS/main/store/androide.tar.gz"
   }

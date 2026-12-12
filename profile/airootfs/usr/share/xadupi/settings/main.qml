@@ -526,7 +526,7 @@ Kirigami.ApplicationWindow {
                 app.run("[ -f \"" + l + "\" ] || exit 3; " + (actif ? "xadupi-theme Ambre >/dev/null 2>&1; " : "") +
                         "grep -vE '(^/|(^|/)\\.\\.(/|$))' \"" + l + "\" | while IFS= read -r f; do [ -n \"$f\" ] && rm -rf \"$HOME/$f\"; done; rm -f \"" + l + "\"",
                         (o, code) => {
-                    app.toast(code === 0 ? "Thème « " + nom + " » désinstallé." : code === 3 ? "Ce thème fait partie du système : il ne se désinstalle pas." : "Échec de la désinstallation.")
+                    app.toast(code === 0 ? "Thème « " + nom + " » désinstallé." : code === 3 ? "C'est l'ancienne copie système de ce thème : elle sera retirée à la prochaine mise à jour de XadupiOS (ou par apply-to-host)." : "Échec de la désinstallation.")
                     load(); checkModerne()
                 })
             }
@@ -562,8 +562,9 @@ Kirigami.ApplicationWindow {
                                    { s: "Mono", c: "MonoClair", l: "Gris" } ] },
                         { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (page Icônes).",
                           items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].map(c => ({ s: "Pixel" + c + "Sombre", c: "Pixel" + c + "Clair", l: c })) },
-                        { t: "Androïde", store: "Androide", d: "Interface d'unité synthétique : ardoise et bleu glacé, filets fins, boutons hexagonaux, fond d'analyse (thème de la boutique).",
-                          items: [ { s: "AndroideSombre", c: "AndroideClair", l: "Androïde" } ] },
+                        { t: "Androïde", store: "Androide", d: "Interface d'unité synthétique : filets fins, boutons hexagonaux, fond animé d'analyse qui affiche l'heure et les ressources (thème de la boutique).",
+                          items: [ { s: "AndroideSombre", c: "AndroideClair", l: "Glace" } ].concat(
+                                 ["Vert", "Violet", "Rose", "Rouge", "Ambre"].map(c => ({ s: "Androide" + c + "Sombre", c: "Androide" + c + "Clair", l: c }))) },
                         { t: "Moderne", store: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { s: "ModerneSombre", c: "ModerneClair", l: "Bleu" } ].concat(
                                  ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"].map(c => ({ s: "Moderne" + c + "Sombre", c: "Moderne" + c + "Clair", l: c }))) }
@@ -1025,6 +1026,7 @@ Kirigami.ApplicationWindow {
                 { k: "terminal", t: "Terminal", d: "Console de labo ambre : horloge, processus, journal, logo 3D." },
                 { k: "moderne", t: "Moderne", d: "Style macOS : photo Montagnes, grande heure, date." },
                 { k: "pixel", t: "Pixel", d: "Style Material : formes colorées qui dérivent, heure empilée en deux tons." },
+                { k: "androide", t: "Androïde", d: "Affichage d'analyse : anneaux, balayage, heure et ressources (thème Androïde de la boutique)." },
                 { k: "off", t: "Désactivé", d: "Pas d'écran de veille : l'écran s'éteint seulement selon les réglages d'énergie." } ]
             readonly property string envf: "~/.config/plasma-workspace/env/xadupi-screensaver.sh"
             Component.onCompleted: {
