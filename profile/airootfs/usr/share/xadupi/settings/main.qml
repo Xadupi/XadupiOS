@@ -112,17 +112,39 @@ Kirigami.ApplicationWindow {
         { cat: "Système", sub: "Plus", name: "Tous les réglages", icon: "systemsettings",               page: allPage },
         { cat: "Système", sub: "Plus", name: "À propos",         icon: "help-about",                      page: aboutPage }
     ]
-    function openEntry(i) {
+    // stack = true : ouvert depuis une page de catégorie -> empilé (bouton retour vers la catégorie)
+    function openEntry(i, stack) {
         const e = pages[i]
-        if (e.page) { current = i; pageStack.clear(); pageStack.push(e.page); Kcm.close() }
-        else if (e.kcm) { current = i; openKcm(e.kcm) }
+        currentCat = e.cat
+        if (e.page) {
+            current = i; Kcm.close()
+            toCat(e.cat)
+            pageStack.push(e.page)
+        }
+        else if (e.kcm) { current = i; openKcm(e.kcm, stack) }
         else app.run("setsid " + e.cmd + " >/dev/null 2>&1 &")
     }
+    property string currentCat: ""
+    // laisse seulement la page de la catégorie dans la pile (le bouton retour y ramène)
+    function toCat(c) {
+        if (pageStack.depth >= 1 && pageStack.items[0].cat === c) { while (pageStack.depth > 1) pageStack.pop() }
+        else { pageStack.clear(); if (c) pageStack.push(catPage, { cat: c }) }
+    }
+    function openCat(c) {
+        Kcm.close(); current = -1; currentCat = c
+        pageStack.clear()
+        if (c === "") { current = 0; pageStack.push(homePage) }
+        else pageStack.push(catPage, { cat: c })
+    }
     // Module de réglage KDE affiché dans la fenêtre de l'appli
-    function openKcm(id) {
+    function openKcm(id, stack) {
         const k = pages.findIndex(p => p.kcm === id); current = k >= 0 ? k : pages.findIndex(p => p.page === allPage)
+        currentCat = pages[current] ? pages[current].cat : currentCat
         const item = Kcm.open(id)
-        if (item) { pageStack.clear(); pageStack.push(item) }
+        if (item) {
+            toCat(pages[current] ? pages[current].cat : "")
+            pageStack.push(item)
+        }
         else if (Kcm.error) { toast(Kcm.error); Kcm.error = "" }
     }
     Connections {
@@ -147,6 +169,13 @@ Kirigami.ApplicationWindow {
         }
     }
     property int current: 0
+    readonly property var catDesc: ({
+        "Personnalisation": "Thème, flou, icônes, fond d'écran, widgets, écran de veille et écrans de démarrage.",
+        "Réseau": "Wi-Fi et câble, 4G, VPN WireGuard et Bluetooth.",
+        "Appareils": "Écrans, son, clavier, souris, pavé tactile, énergie et imprimantes.",
+        "Comptes et sécurité": "Comptes de l'ordinateur, visage, empreintes et mot de passe.",
+        "Système": "Mises à jour, snapshots, date, langue, notifications, applis par défaut et raccourcis." })
+    function catSubs(c) { const r = []; pages.forEach(p => { if (p.cat === c && p.sub && r.indexOf(p.sub) < 0) r.push(p.sub) }); return r }
 
     globalDrawer: Kirigami.GlobalDrawer {
         modal: false
@@ -167,52 +196,36 @@ Kirigami.ApplicationWindow {
             ListView {
                 id: nav
                 clip: true
-                model: app.pages.length
-                section.property: "cat"
-                section.criteria: ViewSection.FullString
-                section.delegate: Kirigami.ListSectionHeader { width: nav.width; text: section; visible: section !== ""; height: visible ? implicitHeight : 0 }
-                // ListView ne lit les sections que dans un vrai modèle : on passe par un ListModel
-                Component.onCompleted: {
-                    const m = Qt.createQmlObject("import QtQuick; ListModel {}", nav)
-                    // sous-catégorie affichée au-dessus de son premier élément
-                    app.pages.forEach((p, i) => m.append({ cat: p.cat, name: p.name, icon: p.icon, idx: i, ext: !!p.cmd,
-                                                           sub: (i > 0 && app.pages[i - 1].sub === p.sub && app.pages[i - 1].cat === p.cat) ? "" : (p.sub || "") }))
-                    model = m
-                }
-                delegate: Column {
-                  width: nav.width
-                  QQC2.Label {
-                    visible: model.sub !== ""
-                    text: model.sub
-                    leftPadding: Kirigami.Units.largeSpacing * 1.5
-                    topPadding: Kirigami.Units.smallSpacing; bottomPadding: 2
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    opacity: 0.6
-                  }
-                  QQC2.ItemDelegate {
+                model: [""].concat(app.cats)
+                delegate: QQC2.ItemDelegate {
+                    readonly property bool sel: app.currentCat === modelData
                     width: nav.width
-                    highlighted: app.current === model.idx
-                    icon.name: model.icon
-                    text: model.name
-                    // sélection arrondie (le style KDE dessine un rectangle plein largeur)
+                    highlighted: sel
                     background: Rectangle {
                         anchors.fill: parent
                         anchors.leftMargin: Kirigami.Units.smallSpacing; anchors.rightMargin: Kirigami.Units.smallSpacing
                         anchors.topMargin: 1; anchors.bottomMargin: 1
                         radius: Kirigami.Units.cornerRadius * 1.5
-                        color: parent.highlighted ? Kirigami.Theme.highlightColor
+                        color: parent.sel ? Kirigami.Theme.highlightColor
                              : parent.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08) : "transparent"
-                        opacity: parent.highlighted ? 0.9 : 1
+                        opacity: parent.sel ? 0.9 : 1
                     }
                     contentItem: RowLayout {
-                        spacing: Kirigami.Units.smallSpacing
-                        Kirigami.Icon { source: model.icon; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
-                        QQC2.Label { text: model.name; Layout.fillWidth: true; elide: Text.ElideRight
-                                     color: app.current === model.idx ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor }
-                        Kirigami.Icon { visible: model.ext; source: "window-new"; opacity: 0.5; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                        spacing: Kirigami.Units.largeSpacing
+                        Kirigami.Icon { source: modelData === "" ? "go-home" : app.catIcons[modelData]
+                                        implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
+                        ColumnLayout {
+                            spacing: 0; Layout.fillWidth: true
+                            QQC2.Label { text: modelData === "" ? "Accueil" : modelData; Layout.fillWidth: true; elide: Text.ElideRight
+                                         font.weight: Font.DemiBold
+                                         color: sel ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor }
+                            QQC2.Label { visible: modelData !== ""; Layout.fillWidth: true; elide: Text.ElideRight
+                                         text: app.catSubs(modelData).join(", ")
+                                         font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.65
+                                         color: sel ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor }
+                        }
                     }
-                    onClicked: app.openEntry(model.idx)
-                  }
+                    onClicked: app.openCat(modelData)
                 }
             }
         }
@@ -221,13 +234,59 @@ Kirigami.ApplicationWindow {
     Component.onCompleted: {
         run("cat ~/.config/xadupi/blur 2>/dev/null", o => opacityBg = (o === "fort") ? 0.5 : 0.72)
         const i = startPage ? pages.findIndex(p => p.name.toLowerCase().startsWith(startPage.toLowerCase())) : -1
-        if (startPage.startsWith("kcm_")) openKcm(startPage)
+        const c = startPage ? cats.find(x => x.toLowerCase().startsWith(startPage.toLowerCase())) : undefined
+        if (c) openCat(c)
+        else if (startPage.startsWith("kcm_")) openKcm(startPage)
         else if (i > 0) openEntry(i)
+        else currentCat = ""
     }
     // Nos pages ont leur propre en-tête ; les modules KDE, eux, mettent leurs boutons (« + Ajouter une
     // imprimante », etc.) dans la barre de la page : elle doit être affichée pour eux.
-    pageStack.globalToolBar.style: Kcm.module ? Kirigami.ApplicationHeaderStyle.ToolBar : Kirigami.ApplicationHeaderStyle.None
+    pageStack.globalToolBar.style: (Kcm.module || pageStack.depth > 1) ? Kirigami.ApplicationHeaderStyle.ToolBar : Kirigami.ApplicationHeaderStyle.None
     pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.ShowBackButton
+
+    // ================= Page d'une catégorie : tous ses réglages, par sous-catégorie =================
+    Component {
+        id: catPage
+        Kirigami.ScrollablePage {
+            id: cp
+            property string cat: ""
+            background: null
+            title: cat
+            ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+                PageHeader { icon: app.catIcons[cp.cat] || ""; title: cp.cat; subtitle: app.catDesc[cp.cat] || "" }
+                Repeater {
+                    model: app.catSubs(cp.cat)
+                    delegate: Section {
+                        readonly property string sub: modelData
+                        title: sub
+                        CardGrid {
+                            minCard: Kirigami.Units.gridUnit * 13
+                            Repeater {
+                                model: app.pages.map((p, i) => i).filter(i => app.pages[i].cat === cp.cat && app.pages[i].sub === sub)
+                                delegate: QQC2.ItemDelegate {
+                                    Layout.fillWidth: true
+                                    implicitHeight: Kirigami.Units.gridUnit * 3
+                                    background: Rectangle {
+                                        radius: Kirigami.Units.cornerRadius * 2
+                                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, parent.hovered ? 0.12 : 0.06)
+                                    }
+                                    contentItem: RowLayout {
+                                        spacing: Kirigami.Units.largeSpacing
+                                        Kirigami.Icon { source: app.pages[modelData].icon; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth }
+                                        QQC2.Label { text: app.pages[modelData].name; Layout.fillWidth: true; elide: Text.ElideRight; font.weight: Font.DemiBold }
+                                        Kirigami.Icon { source: "go-next"; opacity: 0.4; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                                    }
+                                    onClicked: app.openEntry(modelData, true)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // ================= Accueil =================
     Component {
