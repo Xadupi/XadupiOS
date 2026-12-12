@@ -25,6 +25,8 @@ PlasmoidItem {
     }
     readonly property color acc: Kirigami.Theme.highlightColor
     readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    // couleur de la carte, opaque pour la piste des anneaux (pas de surépaisseur claire dans les angles)
+    readonly property color carte: dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
 
     Sensors.Sensor { id: cpu; sensorId: "cpu/all/usage"; updateRateLimit: 1500 }
     Sensors.Sensor { id: ram; sensorId: "memory/physical/usedPercent"; updateRateLimit: 2000 }
@@ -45,7 +47,7 @@ PlasmoidItem {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
         Layout.preferredHeight: Kirigami.Units.gridUnit * 12
         radius: Math.min(height / 2, Kirigami.Units.gridUnit * 2)
-        color: root.dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
+        color: root.carte
         ColumnLayout {
           anchors.fill: parent; anchors.margins: Kirigami.Units.largeSpacing * 1.5
           spacing: Kirigami.Units.largeSpacing
@@ -64,11 +66,6 @@ PlasmoidItem {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     readonly property real s: Math.min(width, height)
                     readonly property real p: Math.max(0, Math.min(100, modelData.v)) / 100
-                    Forme {   // pastille de la forme choisie derrière chaque anneau
-                        anchors.centerIn: parent; width: parent.s; height: parent.s
-                        forme: Plasmoid.configuration.forme || "Cercle"
-                        couleur: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, root.dark ? 0.12 : 0.1)
-                    }
                     Shape {
                         id: sh
                         anchors.centerIn: parent; width: parent.s; height: parent.s
@@ -91,7 +88,7 @@ PlasmoidItem {
                             return pts
                         }
                         ShapePath {
-                            strokeColor: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, 0.22); strokeWidth: sh.width * 0.1
+                            strokeColor: Qt.tint(Qt.rgba(root.carte.r, root.carte.g, root.carte.b, 1), Qt.rgba(root.acc.r, root.acc.g, root.acc.b, 0.22)); strokeWidth: sh.width * 0.1
                             fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
                             PathPolyline { path: sh.width > 0 ? sh.contour(1) : [] }
                         }
