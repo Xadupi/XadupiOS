@@ -516,7 +516,17 @@ Kirigami.ApplicationWindow {
             Component.onCompleted: { app.run("sed -n 's/^Current=//p' /etc/sddm.conf.d/xadupi.conf 2>/dev/null", o => dm = o)
                                      app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", o => {
                                          const m = /^XadupiPixel(Bleu|Vert|Rose|Sable|Violet)/.exec(o.trim()); if (m) pixelCoul = m[1].toLowerCase() })
-                                     load() }
+                                     load(); loadAutres() }
+            property var autres: []
+            property string lnf: ""
+            function loadAutres() {
+                app.run("kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage", o => lnf = o.trim())
+                app.run("for d in ${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel/*/; do d=${d%/}; id=${d##*/}; case $id in org.xadupi.*) continue;; esac; " +
+                        "[ -d \"$d/contents/defaults\" ] || [ -d \"$d/contents/layouts\" ] || continue; " +
+                        "n=$(python3 -c \"import json,sys; print(json.load(open(sys.argv[1]))['KPlugin']['Name'])\" \"$d/metadata.json\" 2>/dev/null); " +
+                        "img=; for f in fullscreenpreview.jpg preview.png fullscreenpreview.png; do [ -f \"$d/contents/previews/$f\" ] && { img=$d/contents/previews/$f; break; }; done; echo \"$id|${n:-$id}|$img\"; done",
+                        out => autres = out.split("\n").filter(x => x).map(x => { const f = x.split("|"); return { id: f[0], name: f[1], img: f[2] || "" } }))
+            }
             function load() { app.run("kreadconfig6 --file kdeglobals --group General --key ColorScheme", out => cur = out.replace("XadupiTerminal", "").replace("Xadupi", "") || "Ambre") }
             ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing * 1.5
@@ -571,6 +581,34 @@ Kirigami.ApplicationWindow {
                             }
                         }
                     }
+                }
+                // Thèmes globaux installés par l'utilisateur (KDE Store ou boutique XadupiOS)
+                Section {
+                    title: "Autres thèmes installés"
+                    subtitle: "Thèmes globaux KDE téléchargés. Ils remplacent couleurs, fenêtres et icônes ; reviens à un thème XadupiOS ci-dessus quand tu veux."
+                    visible: autres.length > 0
+                    CardGrid {
+                        Repeater {
+                            model: autres
+                            delegate: ChoiceCard {
+                                title: modelData.name
+                                image: modelData.img ? "file://" + modelData.img : ""
+                                ratio: 300 / 480
+                                selected: lnf === modelData.id
+                                onClicked: app.run("plasma-apply-lookandfeel -a " + app.q(modelData.id), (o, code) => {
+                                    if (code === 0) { lnf = modelData.id; app.toast("Thème « " + modelData.name + " » appliqué.") } else app.toast("Échec de l'application.") })
+                            }
+                        }
+                    }
+                }
+                StoreSection {
+                    app: app
+                    title: "Boutique de thèmes"
+                    catalog: "themes"; dest: "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel"; check: "metadata.json"
+                    kde: [ { knsrc: "lookandfeel.knsrc", label: "thèmes globaux" }, { knsrc: "colorschemes.knsrc", label: "couleurs" },
+                           { knsrc: "window-decorations.knsrc", label: "décorations de fenêtres" }, { knsrc: "plasma-themes.knsrc", label: "styles Plasma" },
+                           { knsrc: "gtk_themes.knsrc", label: "thèmes GTK" } ]
+                    onChanged: loadAutres()
                 }
                 Section {
                     title: "Écran de connexion"
@@ -711,7 +749,6 @@ Kirigami.ApplicationWindow {
                 PageHeader { icon: "preferences-desktop-icons"; title: "Pack d'icônes"; subtitle: "Le thème Moderne passe automatiquement en Xadupi Moderne ; en revenant à un thème Terminal, ton pack précédent revient." }
                 RowLayout {
                     QQC2.Button { text: "Installer un pack (archive)…"; icon.name: "list-add"; onClicked: ip.installPack() }
-                    QQC2.Button { text: "Trouver des icônes en ligne"; icon.name: "internet-web-browser"; onClicked: Qt.openUrlExternally("https://www.pling.com/browse?cat=132&ord=rating") }
                 }
                 Section {
                     id: formeSec
@@ -770,6 +807,12 @@ Kirigami.ApplicationWindow {
                         }
                     }
                 }
+                StoreSection {
+                    app: app; title: "Boutique d'icônes et de curseurs"
+                    catalog: "icons"; dest: ip.userDir; check: "index.theme"
+                    kde: [ { knsrc: "icons.knsrc", label: "icônes" }, { knsrc: "xcursor.knsrc", label: "curseurs" } ]
+                    onChanged: ip.load()
+                }
             }
         }
     }
@@ -809,7 +852,8 @@ Kirigami.ApplicationWindow {
             property var mine: []
             readonly property string myDir: "${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers"
             function loadMine() {
-                app.run("d=" + myDir + "; mkdir -p \"$d\"; find \"$d\" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' -o -iname '*.jxl' \\) -printf '%T@|%p\\n' | sort -rn | cut -d'|' -f2",
+                app.run("d=" + myDir + "; mkdir -p \"$d\"; find \"$d\" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' -o -iname '*.jxl' \\) -printf '%T@|%p\\n' | sort -rn | cut -d'|' -f2; " +
+                        "for p in \"$d\"/*/contents/images; do [ -d \"$p\" ] && ls \"$p\"/* 2>/dev/null | sort -V | tail -1; done",
                         out => mine = out.split("\n").filter(x => x))
             }
             function addMine() {
@@ -852,11 +896,17 @@ Kirigami.ApplicationWindow {
                                     anchors.top: parent.top; anchors.right: parent.right
                                     icon.name: "edit-delete"; display: QQC2.AbstractButton.IconOnly
                                     QQC2.ToolTip.text: "Retirer ce fond"; QQC2.ToolTip.visible: hovered
-                                    onClicked: app.run("rm -f " + app.q(modelData), () => wp.loadMine())
+                                    onClicked: app.run(modelData.indexOf("/contents/images/") > 0 ? "rm -rf " + app.q(modelData.split("/contents/images/")[0]) : "rm -f " + app.q(modelData), () => wp.loadMine())
                                 }
                             }
                         }
                     }
+                }
+                StoreSection {
+                    app: app; title: "Boutique de fonds d'écran"
+                    catalog: "wallpapers"; dest: wp.myDir; check: "metadata.json"
+                    kde: [ { knsrc: "wallpaper.knsrc", label: "fonds d'écran" }, { knsrc: "wallpaperplugin.knsrc", label: "fonds animés" } ]
+                    onChanged: wp.loadMine()
                 }
                 Repeater {
                     model: wp.groups
@@ -911,6 +961,11 @@ Kirigami.ApplicationWindow {
                             QQC2.Button { text: "Ajouter au bureau"; icon.name: "list-add"; onClicked: addWidget(modelData.id, modelData.y, modelData.h) }
                         }
                     }
+                }
+                StoreSection {
+                    app: app; title: "Boutique de widgets"
+                    catalog: "widgets"; dest: "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"; check: "metadata.json"
+                    kde: [ { knsrc: "plasmoids.knsrc", label: "widgets" }, { knsrc: "kwineffect.knsrc", label: "effets KWin" }, { knsrc: "kwinscripts.knsrc", label: "scripts KWin" } ]
                 }
                 Section {
                     title: "Terminal"; icon: "utilities-terminal"
@@ -1861,6 +1916,11 @@ Kirigami.ApplicationWindow {
                     }
                 }
 
+                StoreSection {
+                    app: app; compact: true; title: "Plus sur le KDE Store"
+                    kde: [ { knsrc: "ksplash.knsrc", label: "animations de chargement" } ]
+                    onChanged: pp.loadSplashes()
+                }
                 // --- Boutique en ligne ---
                 Section {
                     title: "Boutique XadupiOS"
