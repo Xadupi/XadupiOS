@@ -85,6 +85,7 @@ def lnf_fix(n, p):
     d = R / "plasma/look-and-feel" / f"org.xadupi.pixel{n.lower()}.desktop"
     t = (d / "contents/defaults").read_text()
     t = re.sub(r"\[ksplashrc\]\[KSplash\]\nTheme=.*", "[ksplashrc][KSplash]\nTheme=org.xadupi.splash-moderne", t)
+    t = t.replace("[plasmarc][Theme]\nname=XadupiModerne", "[plasmarc][Theme]\nname=XadupiPixel")
     t = t.replace("library=org.kde.breeze\ntheme=Breeze", f"library=org.kde.kwin.aurorae\ntheme=__aurorae__svg__XadupiPixel{n}")
     (d / "contents/defaults").write_text(t)
 
@@ -145,7 +146,8 @@ def wallpapers(coul, deg):
             "Authors": [{"Name": "XadupiOS"}]}}, ensure_ascii=False, indent=2))
 
 
-for old in list(R.glob("wallpapers/XadupiPixel-*")) + list(R.glob("**/XadupiPixel*")) + list(R.glob("plasma/look-and-feel/org.xadupi.pixel*")):
+for old in [o for o in list(R.glob("wallpapers/XadupiPixel-*")) + list(R.glob("**/XadupiPixel*")) + list(R.glob("plasma/look-and-feel/org.xadupi.pixel*"))
+            if "desktoptheme" not in o.parts]:   # le thème Plasma XadupiPixel vient de make-plasma-items.py
     shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
 for coul, h in COULEURS.items():
     for mode, base in PAL.items():

@@ -65,8 +65,8 @@ def colors():
     clair = sum(bg) / 3 > 128
     mix = lambda a, b, t: tuple(round(x + (y - x) * t) for x, y in zip(a, b))
     if clair:
-        return mix(acc, (255, 255, 255), 0.72), mix(acc, (0, 0, 0), 0.55), clair, scheme
-    return mix(acc, (20, 20, 28), 0.62), mix(acc, (255, 255, 255), 0.55), clair, scheme
+        return mix(acc, (255, 255, 255), 0.74), mix(acc, (0, 0, 0), 0.62), clair, scheme
+    return mix(acc, (16, 16, 24), 0.72), mix(acc, (255, 255, 255), 0.7), clair, scheme
 
 
 # ------------------------------------------------------------------ icônes
@@ -114,14 +114,17 @@ def load(path, px):
 def themed(path, forme, cont, glyph):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
-    inner = round(S * 0.58)
+    inner = round(S * 0.6)
     src = load(path, inner)
     if src is None:
         return None
     a = src.getchannel("A")
     g = ImageOps.autocontrast(ImageOps.grayscale(src.convert("RGB")), cutoff=2)
-    # deux tons : sombre -> couleur du symbole, clair -> mélange vers la pastille (garde le dessin)
-    lut = [tuple(round(gc + (cc - gc) * (v / 255) * 0.55) for gc, cc in zip(glyph, cont)) for v in range(256)]
+    # le symbole prend la couleur la plus contrastée ; seules les parties du logo qui ressemblent
+    # à la pastille (claires sur fond clair, sombres sur fond sombre) s'en rapprochent un peu
+    gl = sum(glyph) / 3 > sum(cont) / 3          # symbole plus clair que la pastille ?
+    lut = [tuple(round(gc + (cc - gc) * ((1 - v / 255) if gl else (v / 255)) * 0.4) for gc, cc in zip(glyph, cont))
+           for v in range(256)]
     col = Image.new("RGBA", src.size)
     gp, ap = g.load(), a.load(); cp = col.load()
     for y in range(src.height):
@@ -173,6 +176,11 @@ Context=Applications
 Type=Scalable
 """)
     n = 0
+    logo = find_icon("xadupios")
+    if logo:   # icône du menu démarrer : le chat XadupiOS dans la forme et la couleur du thème
+        im = themed(logo, forme, cont, glyph)
+        if im is not None:
+            im.save(tmp / "128x128/apps/xadupios-pixel.png")
     for name in app_icons():
         if name.startswith("/"):
             continue
@@ -250,6 +258,9 @@ def apply():
     if cur == "Xadupi-Pixel":
         subprocess.run(["/usr/lib/plasma-changeicons", "breeze"], capture_output=True)
     subprocess.run(["/usr/lib/plasma-changeicons", "Xadupi-Pixel"], capture_output=True)
+    js = ("panels().forEach(function(p){p.widgets().forEach(function(w){if(/kickoff|kicker|xadupi\\.menu/.test(w.type))"
+          "{w.currentConfigGroup=['General'];w.writeConfig('icon','xadupios-pixel');w.reloadConfig()}})})")
+    subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js], capture_output=True)
     print(f"Forme {forme} : {n} icônes et boutons de fenêtre.")
     return 0
 

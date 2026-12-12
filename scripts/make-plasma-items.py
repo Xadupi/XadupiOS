@@ -143,3 +143,26 @@ for base, op in (("translucent", .55), ("solid", .97), ("", .9)):
     rounded_bg(root / "widgets/tooltip.svg", 10, op)
     rounded_bg(root / "widgets/background.svg", 18, op * .8)   # widgets du bureau (horloge, ressources…)
     rounded_bg(root / "widgets/translucentbackground.svg", 18, op * .6)
+
+
+# ---- Thème Plasma « XadupiPixel » (style Material) : très arrondi, états en couleur d'accent ----
+import json as _json, shutil as _sh
+_px = D / "XadupiPixel"
+_sh.rmtree(_px, ignore_errors=True); _px.mkdir(parents=True)
+_sh.copy(D / "XadupiModerne/plasmarc", _px / "plasmarc")
+_md = _json.loads((D / "XadupiModerne/metadata.json").read_text())
+_md["KPlugin"].update(Id="XadupiPixel", Name="Xadupi Pixel",
+                      Description="Thème Pixel : barre et menus très arrondis, sélections en couleur d'accent")
+(_px / "metadata.json").write_text(_json.dumps(_md, ensure_ascii=False, indent=4))
+PIXEL = [("hover", .18, 0), ("selected", .38, 0), ("selected+hover", .46, 0), ("normal", 0, 0)]
+viewitem("XadupiPixel", 14, PIXEL, 6)
+TASKS_PIX = [("normal", 0, "dot:.9", H), ("hover", .16, 0, H), ("focus", .34, "line:1", H),
+             ("minimized", 0, "line:.45", T), ("attention", .45, 0, N), ("progress", .3, 0, H)]
+viewitem("XadupiPixel", 14, TASKS_PIX, 4, "tasks.svg", "normal-hint")
+for base, op in (("translucent", .62), ("solid", .97), ("", .92)):
+    root = _px / base if base else _px
+    rounded_bg(root / "dialogs/background.svg", 24, op)
+    rounded_bg(root / "widgets/panel-background.svg", 24, op, marge=8)
+    rounded_bg(root / "widgets/tooltip.svg", 14, op)
+    rounded_bg(root / "widgets/background.svg", 28, op * .8)
+    rounded_bg(root / "widgets/translucentbackground.svg", 28, op * .6)

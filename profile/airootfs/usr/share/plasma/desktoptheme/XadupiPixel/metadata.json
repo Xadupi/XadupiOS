@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "XadupiOS"
+            }
+        ],
+        "Description": "Thème Pixel : barre et menus très arrondis, sélections en couleur d'accent",
+        "EnabledByDefault": true,
+        "Id": "XadupiPixel",
+        "License": "LGPL",
+        "Name": "Xadupi Pixel",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

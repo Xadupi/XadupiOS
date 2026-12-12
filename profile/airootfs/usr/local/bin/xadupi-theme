@@ -110,7 +110,8 @@ apply_extras() {   # $1 = variante : tout sauf le jeu de couleurs
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
         if [[ "$n" == Pixel* ]]; then fonts pixel; else fonts ui; fi
-        [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = XadupiModerne ] || plasma-apply-desktoptheme XadupiModerne >/dev/null 2>&1 || true
+        local ptm=XadupiModerne; [[ "$n" == Pixel* ]] && ptm=XadupiPixel
+        [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$ptm" ] || plasma-apply-desktoptheme "$ptm" >/dev/null 2>&1 || true
         # Identité propre : icônes Moderne, écran de démarrage Moderne, fond Moderne.
         # Les choix « terminal » sont gardés pour y revenir.
         local st="$HOME/.config/xadupi/terminal-look"; mkdir -p "${st%/*}"
