@@ -553,11 +553,17 @@ def detuile(src):
     if w < 8 or h < 8 or sum(1 for v in a.tobytes() if v > 160) < 0.78 * w * h:
         return src
     rgb = src.convert("RGB"); px = rgb.load()
-    bord = [px[x, y] for x in range(w) for y in (1, h - 2)] + [px[x, y] for y in range(h) for x in (1, w - 2)]
+    # fond de la tuile = couleur des coins (le motif touche souvent les bords, rarement les quatre coins)
+    k0 = max(1, round(min(w, h) * 0.08))
+    bord = [px[x, y] for cx in (k0, w - 1 - k0) for cy in (k0, h - 1 - k0)
+            for x in range(cx - 1, cx + 2) for y in range(cy - 1, cy + 2)]
     fond = tuple(sorted(c[i] for c in bord)[len(bord) // 2] for i in range(3))
+    if max(max(abs(c[i] - fond[i]) for i in range(3)) for c in bord) > 60:   # coins différents : pourtour entier
+        tour = [px[x, y] for x in range(w) for y in (1, h - 2)] + [px[x, y] for y in range(h) for x in (1, w - 2)]
+        fond = tuple(sorted(c[i] for c in tour)[len(tour) // 2] for i in range(3))
     def ecart(c):
         return max(abs(c[i] - fond[i]) for i in range(3))
-    m = Image.new("L", (w, h)); m.putdata([max(0, min(255, round((ecart(c) - 40) * 255 / 30))) for c in rgb.getdata()])
+    m = Image.new("L", (w, h)); m.putdata([max(0, min(255, round((ecart(c) - 60) * 255 / 30))) for c in rgb.getdata()])
     from PIL import ImageChops
     m = ImageChops.multiply(m, a)
     # rebord de la tuile (ombre, liseré) : on ignore les 4 % extérieurs
