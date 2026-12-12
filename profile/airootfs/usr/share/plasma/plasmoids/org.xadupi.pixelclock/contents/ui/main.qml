@@ -34,22 +34,17 @@ PlasmoidItem {
         Layout.minimumHeight: Kirigami.Units.gridUnit * 12
         Layout.preferredWidth: Kirigami.Units.gridUnit * 14
         Layout.preferredHeight: Kirigami.Units.gridUnit * 18
-        // carte de fond, comme le widget des ressources
-        Rectangle {
-            anchors.fill: parent
-            radius: Kirigami.Units.gridUnit * 2
-            color: root.dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
-        }
         // forme tonale derrière l'heure (choisie dans la configuration du widget)
         Forme {
             anchors.horizontalCenter: parent.horizontalCenter
             y: (parent.height - dateBox.height - Kirigami.Units.largeSpacing * 1.5 - height) / 2
-            width: Math.min(parent.width, parent.height - dateBox.height) * 0.9; height: width
+            width: Math.min(parent.width, parent.height - dateBox.height); height: width
             forme: Plasmoid.configuration.forme || "Cercle"
-            couleur: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, root.dark ? 0.2 : 0.14)
+            // la forme sert de fond, de la couleur de la carte des ressources
+            couleur: root.dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
         }
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: Kirigami.Units.largeSpacing * 1.5
+            anchors.fill: parent
             spacing: 0
             Repeater {
                 model: [Qt.formatTime(root.now, "HH"), Qt.formatTime(root.now, "mm")]
@@ -72,7 +67,7 @@ PlasmoidItem {
                 radius: height / 2
                 implicitHeight: dateTxt.implicitHeight + Kirigami.Units.largeSpacing
                 implicitWidth: dateTxt.implicitWidth + Kirigami.Units.largeSpacing * 3
-                color: Qt.rgba(root.acc.r, root.acc.g, root.acc.b, root.dark ? 0.28 : 0.16)
+                color: root.dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
                 Text {
                     id: dateTxt; anchors.centerIn: parent
                     text: root.now.toLocaleDateString(Qt.locale(), "dddd d MMMM")

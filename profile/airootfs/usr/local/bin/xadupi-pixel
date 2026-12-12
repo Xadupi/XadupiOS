@@ -413,7 +413,7 @@ def symbol_icon(sym, style, forme, cont, glyph):
     from PIL import Image, ImageDraw, ImageFilter
     S = SIZE * 2
     out = tile(style, forme, cont, glyph, S)
-    font = ms_font(style, round(S * 0.46))
+    font = ms_font(style, round(S * 0.62))
     if font is None:
         return None
     ch = ms_char(sym)
@@ -445,7 +445,7 @@ def symbolic_icon(path, style, forme, cont, glyph):
     with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as tf:
         tf.write(t2)
     try:
-        src = load(tf.name, round(S * 0.46))
+        src = load(tf.name, round(S * 0.62))
     finally:
         os.unlink(tf.name)
     if src is None or not src.getchannel("A").getbbox():
@@ -470,7 +470,7 @@ def logo_glyph(path, style, forme, cont, glyph):
     if not bb:
         return None
     m = m.crop(bb)
-    k = S * 0.58 / max(m.size)
+    k = S * 0.72 / max(m.size)
     m = m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS)
     out = tile(style, forme, cont, glyph, S)
     fg = Image.new("RGBA", m.size, ((255, 255, 255) if style == "moderne" else glyph) + (255,))
@@ -489,7 +489,7 @@ TERM_BG = (16, 16, 16)
 def themed(path, forme, cont, glyph, style="pixel"):
     from PIL import Image, ImageDraw, ImageOps
     S = SIZE * 2                                   # dessin en 2x puis réduction (bords lisses)
-    inner = round(S * 0.54)
+    inner = round(S * 0.68)
     src = load(path, inner * 2)
     if src is None:
         return None
