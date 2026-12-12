@@ -301,6 +301,13 @@ THEMES = ["hicolor", "breeze", "Adwaita", "Xadupi-Moderne"]   # logos d'origine 
 def find_icon(name):
     if name.startswith("/"):
         return name if os.path.exists(name) else None
+    m = re.fullmatch(r"steam_icon_(\d+)", name)
+    if m:   # jeux Steam : l'icône à jour est dans le cache de Steam (celle du raccourci peut être ancienne, ex. CS:GO pour CS2)
+        for st in (HOME / ".local/share/Steam", HOME / ".steam/steam", HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam"):
+            c = st / "appcache/librarycache" / m.group(1)
+            ics = sorted(c.glob("[0-9a-f]" * 40 + ".jpg")) if c.is_dir() else []
+            if ics:
+                return str(ics[0])
     roots = [DATA / "icons", Path("/usr/share/icons"), DATA / "flatpak/exports/share/icons",
              Path("/var/lib/flatpak/exports/share/icons")]
     for t in THEMES:
@@ -340,6 +347,21 @@ def load(path, px):
         return Image.open(io.BytesIO(r.stdout)).convert("RGBA")
     try:
         im = Image.open(path).convert("RGBA")
+        if "librarycache" in path:   # icône Steam en JPEG (fond plein) : on garde le motif blanc (peu saturé, clair)
+            w, h = im.size
+            px_ = im.load(); keep = 0
+            a = [[0] * w for _ in range(h)]
+            for y in range(h):
+                for x in range(w):
+                    r, g_, b, _ = px_[x, y]
+                    mx, mn = max(r, g_, b), min(r, g_, b)
+                    v = 255 if (mn > 170 and mx - mn < 60) else 0
+                    a[y][x] = v; keep += v > 0
+            if 0.05 < keep / (w * h) < 0.7:
+                for y in range(h):
+                    for x in range(w):
+                        r, g_, b, _ = px_[x, y]; px_[x, y] = (r, g_, b, a[y][x])
+            im = im.resize((w * 4, h * 4), Image.LANCZOS)
         im.thumbnail((px, px), Image.LANCZOS)
         return im
     except Exception:
