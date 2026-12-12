@@ -19,6 +19,7 @@ for _c in ["Ambre", "Phosphore", "Glace", "Cobalt", "Neon", "Alerte", "Mono"]:
 for _c in ["Bleu", "Vert", "Rose", "Sable", "Violet"]:
     for _m in ["Clair", "Sombre"]:
         THEMES[f"Pixel{_c}{_m}"] = f"XadupiPixel{_c}{_m}"
+THEMES["AndroideSombre"] = "XadupiAndroideSombre"; THEMES["AndroideClair"] = "XadupiAndroideClair"
 for _c in ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"]:
     for _m in ["Clair", "Sombre"]:
         THEMES[f"Moderne{_c}{_m}"] = f"XadupiModerne{_c}{_m}"
@@ -51,7 +52,7 @@ for name, scheme in THEMES.items():
     cp = configparser.ConfigParser(strict=False, interpolation=None)
     cp.optionxform = str
     cp.read(R / "color-schemes" / f"{scheme}.colors")
-    modern = name.startswith(("Moderne", "Pixel"))
+    modern = name.startswith(("Moderne", "Pixel", "Androide"))
     win, view = col(cp, "Colors:Window", "BackgroundNormal"), col(cp, "Colors:View", "BackgroundNormal")
     txt, dim = col(cp, "Colors:Window", "ForegroundNormal"), col(cp, "Colors:Window", "ForegroundInactive")
     sel, seltxt = col(cp, "Colors:Selection", "BackgroundNormal"), col(cp, "Colors:Selection", "ForegroundNormal")
@@ -65,10 +66,12 @@ for name, scheme in THEMES.items():
     # fond de bureau
     if modern:
         wp = R / "wallpapers/XadupiMontagnes/contents" / ("images_dark" if "Sombre" in name else "images")
-        if name.startswith("Pixel"):   # fond Formes de la couleur (SVG rendu par rsvg-convert)
+        if name.startswith(("Pixel", "Androide")):   # fond SVG rendu par rsvg-convert
             import subprocess, io
             coul = name[5:].replace("Clair", "").replace("Sombre", "")
             svg = R / f"wallpapers/XadupiPixel-Formes-{coul}/contents" / ("images_dark" if "Sombre" in name else "images") / "3840x2160.svg"
+            if name.startswith("Androide"):
+                svg = R / f"wallpapers/Xadupi{name.replace('Androide', 'Androide-')}/contents/images/3840x2160.svg"
             png = subprocess.run(["rsvg-convert", "-w", str(W), str(svg)], capture_output=True).stdout
             bg = Image.open(io.BytesIO(png)).convert("RGB").resize((W, H))
         else:

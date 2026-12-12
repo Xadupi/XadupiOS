@@ -518,10 +518,10 @@ Kirigami.ApplicationWindow {
                                          const m = /^XadupiPixel(Bleu|Vert|Rose|Sable|Violet)/.exec(o.trim()); if (m) pixelCoul = m[1].toLowerCase() })
                                      load(); loadAutres(); checkModerne() }
             // Moderne (style macOS) n'est plus dans l'ISO : paquet « moderne » de la boutique
-            property bool moderneOk: false
+            property var installes: []
             function checkModerne() {
-                app.run("ls /usr/share/color-schemes/XadupiModerneClair.colors ${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/XadupiModerneClair.colors 2>/dev/null | head -1",
-                        o => moderneOk = o !== "")
+                app.run("for t in Moderne Androide; do ls /usr/share/color-schemes/Xadupi${t}Clair.colors ${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/Xadupi${t}Clair.colors >/dev/null 2>&1 && echo $t; done",
+                        o => installes = o.split("\n").filter(x => x))
             }
             property var autres: []
             property string lnf: ""
@@ -550,7 +550,9 @@ Kirigami.ApplicationWindow {
                                    { s: "Mono", c: "MonoClair", l: "Gris" } ] },
                         { t: "Pixel", d: "Style Material des téléphones Android récents : couleurs tonales, grands arrondis, police Roboto, grosse horloge, icônes et boutons à la forme choisie (page Icônes).",
                           items: ["Bleu", "Vert", "Rose", "Sable", "Violet"].map(c => ({ s: "Pixel" + c + "Sombre", c: "Pixel" + c + "Clair", l: c })) },
-                        { t: "Moderne", store: true, d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
+                        { t: "Androïde", store: "Androide", d: "Interface d'unité synthétique : ardoise et bleu glacé, filets fins, boutons hexagonaux, fond d'analyse (thème de la boutique).",
+                          items: [ { s: "AndroideSombre", c: "AndroideClair", l: "Androïde" } ] },
+                        { t: "Moderne", store: "Moderne", d: "Style macOS : coins arrondis, boutons de fenêtre ronds, police Inter, icônes Breeze, fond Montagnes (jour ou nuit).",
                           items: [ { s: "ModerneSombre", c: "ModerneClair", l: "Bleu" } ].concat(
                                  ["Violet", "Rose", "Rouge", "Orange", "Vert", "Graphite"].map(c => ({ s: "Moderne" + c + "Sombre", c: "Moderne" + c + "Clair", l: c }))) }
                     ]
@@ -558,7 +560,7 @@ Kirigami.ApplicationWindow {
                         id: fam
                         readonly property var grp: modelData
                         readonly property bool actif: grp.items.some(x => x.s === cur || x.c === cur)
-                        visible: !grp.store || moderneOk     // Moderne : installé depuis la boutique
+                        visible: !grp.store || installes.indexOf(grp.store) >= 0     // thème de la boutique : seulement s'il est installé
                         property bool clair: actif && cur.endsWith("Clair")
                         onActifChanged: if (actif) clair = cur.endsWith("Clair")
                         title: grp.t; subtitle: grp.d
