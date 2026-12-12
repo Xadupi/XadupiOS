@@ -63,7 +63,9 @@ PlasmoidItem {
     }
     readonly property var results: runner.count > 0 ? runner.modelForRow(0) : null
 
-    onExpandedChanged: if (expanded) { search.text = ""; page = 0; search.forceActiveFocus() }
+    // Remise à zéro faite dans fullRepresentation (le champ « search » n'est pas visible d'ici) ;
+    // ici seulement la page, pour qu'elle soit déjà sur l'accueil à la prochaine ouverture.
+    onExpandedChanged: if (!expanded) page = 0
     property int page: 0          // 0 = épinglées, 1 = toutes les applications
 
     function launch(model, row) { model.trigger(row, "", null); root.expanded = false }
@@ -164,12 +166,42 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
+        id: fullRep
         Layout.preferredWidth: Kirigami.Units.gridUnit * 34
         Layout.preferredHeight: Kirigami.Units.gridUnit * 30
         Layout.minimumWidth: Kirigami.Units.gridUnit * 26
         Layout.minimumHeight: Kirigami.Units.gridUnit * 22
 
         Keys.forwardTo: [search]
+
+        // À chaque ouverture : accueil, recherche vide, listes en haut, et clavier dans la recherche.
+        // La fenêtre popup n'est pas toujours active au moment où « expanded » passe à vrai :
+        // on redonne le focus quelques fois pendant ~0,5 s jusqu'à ce qu'il tienne.
+        function resetMenu() {
+            search.text = ""
+            root.page = 0
+            grid.currentIndex = -1; grid.positionViewAtBeginning()
+            appsView.currentIndex = -1; appsView.positionViewAtBeginning()
+            resultsView.currentIndex = 0
+        }
+        Connections {
+            target: root
+            function onExpandedChanged() {
+                if (root.expanded) { fullRep.resetMenu(); focusTimer.tries = 0; focusTimer.restart() }
+                else { focusTimer.stop(); fullRep.resetMenu() }
+            }
+        }
+        Timer {
+            id: focusTimer
+            property int tries: 0
+            interval: 60; repeat: true
+            onTriggered: {
+                search.forceActiveFocus()
+                if (search.activeFocus && Window.window && Window.window.active) { if (++tries > 2) stop() }
+                else if (++tries > 10) stop()
+            }
+        }
+        Component.onCompleted: if (root.expanded) { resetMenu(); focusTimer.restart() }
 
         ColumnLayout {
             anchors.fill: parent
