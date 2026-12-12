@@ -16,7 +16,7 @@ for f in sorted(TD.glob("kitty-*Clair.conf")):
     acc = re.search(r"^(?:cursor|selection_background)\s+(#\w+)", t, re.M)
     bg = re.search(r"^background\s+(#\w+)", t, re.M)
     bgc = bg.group(1) if bg else "#f6f3ee"
-    lines = [MARK, f"background  {bgc}", "background_opacity 0.88"]
+    lines = [MARK, f"background  {bgc}", f"tab_bar_background  {bgc}", f"active_tab_background  {bgc}", f"inactive_tab_background  {bgc}"]
     if not re.search(r"^foreground", t, re.M) or "Terminal" in t or True:
         fg = re.search(r"^foreground\s+(#\w+)", t, re.M)
         lines.append(f"foreground  {fg.group(1) if fg else '#2b2b2b'}")
