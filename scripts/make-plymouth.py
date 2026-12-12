@@ -157,24 +157,18 @@ logo = Sprite(logo_img);
 logo.SetX(W / 2 - logo_img.GetWidth() / 2);
 logo.SetY(H / 2 - logo_img.GetHeight() / 2 - 40);
 
-dot_img = Image("dot.png");
-D = dot_img.GetWidth();
-y0 = H / 2 + logo_img.GetHeight() / 2 + 30;
-for (i = 0; i < 4; i++) { dot[i] = Sprite(); dot[i].SetZ(1); }
+# indicateur de chargement Material : une forme qui change en tournant (NF images pré-calculées)
+NF = 60;
+for (i = 0; i < NF; i++) frame[i] = Image("morph" + i + ".png");
+ind = Sprite(); ind.SetZ(1);
+FW = frame[0].GetWidth();
+ind.SetX(W / 2 - FW / 2);
+ind.SetY(H / 2 + logo_img.GetHeight() / 2 + 24);
 
 ticks = 0;
 fun refresh() {
     ticks++;
-    for (i = 0; i < 4; i++) {
-        k = Math.Sin(ticks / 9 - i * 0.9);
-        if (k < 0) k = 0;
-        s = Math.Int(D * (0.45 + 0.55 * k));
-        if (s < 2) s = 2;
-        dot[i].SetImage(dot_img.Scale(s, s));
-        dot[i].SetOpacity(0.45 + 0.55 * k);
-        dot[i].SetX(W / 2 + (i - 1.5) * D * 1.6 - s / 2);
-        dot[i].SetY(y0 + D / 2 - s / 2);
-    }
+    ind.SetImage(frame[Math.Int(ticks / 2) % NF]);
 }
 Plymouth.SetRefreshFunction(refresh);
 """ + PASSWORD % "0.75, 0.78, 1"
@@ -208,15 +202,39 @@ def main():
         lg = logo(int(d * 0.62), TON)
         im.alpha_composite(lg, ((d - lg.width) // 2, (d - lg.height) // 2))
         return im
+    import math
+    def morph_frames(d, c, n=60):
+        """Indicateur de chargement : forme qui passe de l'une à l'autre en tournant (style Material)."""
+        formes = [lambda a: 1.0,
+                  lambda a: 0.86 + 0.14 * math.cos(8 * a),                       # fleur
+                  lambda a: 0.80 + 0.20 * math.cos(4 * a),                       # trèfle à 4 lobes
+                  lambda a: 1 / (abs(math.cos(a)) ** 4 + abs(math.sin(a)) ** 4) ** 0.25 * 0.86,   # carré arrondi
+                  lambda a: 0.84 + 0.16 * math.cos(5 * a)]                       # pentagone doux
+        out = []
+        for f in range(n):
+            t = f / n * len(formes); k = int(t); u = t - k
+            u = u * u * (3 - 2 * u)                                               # transition douce
+            fa, fb = formes[k % len(formes)], formes[(k + 1) % len(formes)]
+            rot = 2 * math.pi * f / n * 1.5
+            S = d * SS; R = S / 2 * 0.95
+            pts = [(S / 2 + R * ((1 - u) * fa(a) + u * fb(a)) * math.cos(a + rot),
+                    S / 2 + R * ((1 - u) * fa(a) + u * fb(a)) * math.sin(a + rot))
+                   for a in (2 * math.pi * i / 180 for i in range(180))]
+            im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+            ImageDraw.Draw(im).polygon(pts, fill=c + (255,))
+            out.append(im.resize((d, d), Image.LANCZOS))
+        return out
     def dot(d, c):
         im = Image.new("RGBA", (d * SS, d * SS), (0, 0, 0, 0))
         ImageDraw.Draw(im).ellipse([0, 0, d * SS - 1, d * SS - 1], fill=c + (255,))
         return im.resize((d, d), Image.LANCZOS)
-    pv = [(pastille(96), 240, 115)] + [(dot(int(12 * k), TON), int(240 + (i - 1.5) * 19), 190)
-                                       for i, k in enumerate((1.0, 0.75, 0.55, 0.45))]
+    frames = morph_frames(44, TON)
+    pv = [(pastille(96), 240, 115), (morph_frames(26, TON)[12], 240, 192)]
     write("xadupi-pixel", "XadupiOS Pixel",
           "Style Material : chat dans une pastille tonale, points qui ondulent", PIXEL,
-          {"logo.png": pastille(170), "dot.png": dot(20, TON), "preview.png": preview(BG, pv)})
+          {"logo.png": pastille(170), "preview.png": preview(BG, pv),
+           **{f"morph{i}.png": im for i, im in enumerate(frames)}})
+    (THEMES / "xadupi-pixel" / "dot.png").unlink(missing_ok=True)
     # --- Aperçu du thème existant « xadupi » (logo + barre segmentée à moitié allumée) ---
     x = THEMES / "xadupi"
     if x.is_dir():
