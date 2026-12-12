@@ -2,6 +2,8 @@
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
   <kcfgfile name=""/>
   <group name="General">
-    <entry name="forme" type="String"><default>Cercle</default></entry>
+    <entry name="forme" type="String"><default>Theme</default></entry>
+    <entry name="style" type="String"><default>Empilee</default></entry>
+    <entry name="fond" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

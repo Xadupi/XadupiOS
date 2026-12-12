@@ -13,16 +13,14 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
 
-    // forme choisie ici = forme du thème Pixel (icônes, boutons, autres widgets) : xadupi-pixel --forme
-    Plasma5Support.DataSource { id: exe; engine: "executable"; onNewData: (src) => disconnectSource(src) }
-    Connections {
-        target: Plasmoid.configuration
-        function onFormeChanged() {
-            const f = Plasmoid.configuration.forme
-            if (/^(Cercle|Carre|Fleur|Goutte)$/.test(f))
-                exe.connectSource("[ \"$(cat ~/.config/xadupi/pixel-forme 2>/dev/null)\" = " + f + " ] || xadupi-pixel --forme " + f)
-        }
+    // forme : celle du widget, ou celle du thème Pixel (~/.config/xadupi/pixel-forme) si « Comme le thème »
+    property string formeTheme: "Cercle"
+    Plasma5Support.DataSource {
+        engine: "executable"; interval: 5000
+        connectedSources: ["cat ~/.config/xadupi/pixel-forme 2>/dev/null"]
+        onNewData: (src, data) => { const f = (data.stdout || "").trim(); if (/^(Cercle|Carre|Fleur|Goutte)$/.test(f)) root.formeTheme = f }
     }
+    readonly property string forme: /^(Cercle|Carre|Fleur|Goutte)$/.test(Plasmoid.configuration.forme) ? Plasmoid.configuration.forme : formeTheme
     readonly property color acc: Kirigami.Theme.highlightColor
     readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     // couleur de la carte, opaque pour la piste des anneaux (pas de surépaisseur claire dans les angles)
@@ -66,11 +64,22 @@ PlasmoidItem {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     readonly property real s: Math.min(width, height)
                     readonly property real p: Math.max(0, Math.min(100, modelData.v)) / 100
+                    readonly property bool barres: Plasmoid.configuration.style === "Barres"
+                    // style Barres : barre arrondie sous la valeur
+                    Rectangle {
+                        visible: parent.barres
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: parent.height * 0.12 }
+                        height: Math.max(6, parent.height * 0.1); radius: height / 2
+                        color: Qt.tint(Qt.rgba(root.carte.r, root.carte.g, root.carte.b, 1), Qt.rgba(root.acc.r, root.acc.g, root.acc.b, 0.22))
+                        Rectangle { height: parent.height; radius: parent.radius; color: root.acc
+                                    width: Math.max(height, parent.width * parent.parent.p) }
+                    }
                     Shape {
                         id: sh
+                        visible: !parent.barres
                         anchors.centerIn: parent; width: parent.s; height: parent.s
                         preferredRendererType: Shape.CurveRenderer
-                        readonly property string forme: Plasmoid.configuration.forme || "Cercle"
+                        readonly property string forme: root.forme
                         // contour de la forme (rayon 0.42), en partant du haut, sens horaire ; frac = part tracée
                         function contour(frac) {
                             const c = width / 2, r = width * 0.42, n = 240, pts = []
@@ -100,6 +109,7 @@ PlasmoidItem {
                     }
                     Column {
                         anchors.centerIn: parent
+                        anchors.verticalCenterOffset: parent.barres ? -parent.height * 0.12 : 0
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(modelData.v) + (modelData.u || "%")
                                color: Kirigami.Theme.textColor; font.family: "Roboto"; font.weight: Font.Medium
                                font.pixelSize: parent.parent.s * 0.22 }
@@ -111,6 +121,7 @@ PlasmoidItem {
         }
           // pastilles : réseau, mémoire, durée d'allumage
           GridLayout {
+            visible: Plasmoid.configuration.infos
             Layout.fillWidth: true
             columns: 2; rowSpacing: Kirigami.Units.smallSpacing; columnSpacing: Kirigami.Units.smallSpacing * 2
             Repeater {

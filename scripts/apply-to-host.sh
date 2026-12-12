@@ -73,9 +73,12 @@ rm -rf "$HOME"/.config/Kvantum/XadupiTerminal* "$HOME"/.local/share/color-scheme
 # Flou : réapplique le choix (fort/faible) après le nettoyage des copies Kvantum
 [ -f "$HOME/.config/xadupi/blur" ] && /usr/local/bin/xadupi-blur "$(cat "$HOME/.config/xadupi/blur")" --quiet || true
 # Ré-applique le thème courant (couleurs du texte moins orange, terminal, Kvantum)
-cur=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme)
+# nom du thème lu dans le schéma de couleurs (XadupiTerminalAmbre, XadupiPixelBleuSombre, XadupiModerneClair…)
+cur=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)
+case "$cur" in Xadupi*) ;; *) cur=$(kreadconfig6 --file Kvantum/kvantum.kvconfig --group General --key theme) ;; esac
+cur=${cur#XadupiTerminal}; cur=${cur#Xadupi}
 plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true   # force la relecture du schéma modifié
-cur=${cur#XadupiTerminal}; /usr/local/bin/xadupi-theme "${cur:-Ambre}"
+/usr/local/bin/xadupi-theme "${cur:-Ambre}"
 systemctl --user reset-failed plasma-plasmashell 2>/dev/null || true
 systemctl --user restart plasma-plasmashell 2>/dev/null || true
 pgrep -f "xadupi-theme --watch" >/dev/null || (setsid /usr/local/bin/xadupi-theme --watch >/dev/null 2>&1 &)

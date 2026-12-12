@@ -12,16 +12,14 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
 
-    // forme choisie ici = forme du thème Pixel (icônes, boutons, autres widgets) : xadupi-pixel --forme
-    Plasma5Support.DataSource { id: exe; engine: "executable"; onNewData: (src) => disconnectSource(src) }
-    Connections {
-        target: Plasmoid.configuration
-        function onFormeChanged() {
-            const f = Plasmoid.configuration.forme
-            if (/^(Cercle|Carre|Fleur|Goutte)$/.test(f))
-                exe.connectSource("[ \"$(cat ~/.config/xadupi/pixel-forme 2>/dev/null)\" = " + f + " ] || xadupi-pixel --forme " + f)
-        }
+    // forme : celle du widget, ou celle du thème Pixel (~/.config/xadupi/pixel-forme) si « Comme le thème »
+    property string formeTheme: "Cercle"
+    Plasma5Support.DataSource {
+        engine: "executable"; interval: 5000
+        connectedSources: ["cat ~/.config/xadupi/pixel-forme 2>/dev/null"]
+        onNewData: (src, data) => { const f = (data.stdout || "").trim(); if (/^(Cercle|Carre|Fleur|Goutte)$/.test(f)) root.formeTheme = f }
     }
+    readonly property string forme: /^(Cercle|Carre|Fleur|Goutte)$/.test(Plasmoid.configuration.forme) ? Plasmoid.configuration.forme : formeTheme
     property date now: new Date()
     readonly property color acc: Kirigami.Theme.highlightColor
     readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
@@ -39,7 +37,8 @@ PlasmoidItem {
             anchors.horizontalCenter: parent.horizontalCenter
             y: (parent.height - dateBox.height - Kirigami.Units.largeSpacing * 1.5 - height) / 2
             width: Math.min(parent.width, parent.height - dateBox.height); height: width
-            forme: Plasmoid.configuration.forme || "Cercle"
+            visible: Plasmoid.configuration.fond
+            forme: root.forme
             // la forme sert de fond, de la couleur de la carte des ressources
             couleur: root.dark ? Qt.rgba(0.11, 0.11, 0.14, 0.82) : Qt.rgba(0.96, 0.95, 0.99, 0.88)
         }
@@ -47,14 +46,17 @@ PlasmoidItem {
             anchors.fill: parent
             spacing: 0
             Repeater {
-                model: [Qt.formatTime(root.now, "HH"), Qt.formatTime(root.now, "mm")]
+                // style : heures et minutes empilées, ou sur une ligne
+                model: Plasmoid.configuration.style === "Ligne" ? [Qt.formatTime(root.now, "HH:mm")]
+                                                                 : [Qt.formatTime(root.now, "HH"), Qt.formatTime(root.now, "mm")]
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.fillHeight: true
                     text: modelData
                     color: index === 0 ? root.acc : root.acc2
                     font.family: "Roboto"; font.weight: Font.Medium
-                    font.pixelSize: Math.min(parent.height * 0.38, parent.width * 0.6)
+                    font.pixelSize: Plasmoid.configuration.style === "Ligne" ? Math.min(parent.height * 0.4, parent.width * 0.3)
+                                                                             : Math.min(parent.height * 0.38, parent.width * 0.6)
                     lineHeight: 0.85
                     verticalAlignment: Text.AlignVCenter
                     style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, root.dark ? 0.35 : 0.06)

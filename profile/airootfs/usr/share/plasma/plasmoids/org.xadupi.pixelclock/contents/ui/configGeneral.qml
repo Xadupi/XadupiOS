@@ -6,25 +6,38 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     property string cfg_forme
-    readonly property var formes: [ { k: "Cercle", t: "Cercle" }, { k: "Carre", t: "Carré arrondi" },
+    property string cfg_style
+    property alias cfg_fond: extraBox.checked
+    readonly property var formes: [ { k: "Theme", t: "Comme le thème" }, { k: "Cercle", t: "Cercle" }, { k: "Carre", t: "Carré arrondi" },
                                     { k: "Fleur", t: "Fleur" }, { k: "Goutte", t: "Goutte" } ]
+    readonly property var styles: [ { k: "Empilee", t: "Heures et minutes empilées" }, { k: "Ligne", t: "Sur une ligne" } ]
     Kirigami.FormLayout {
-        RowLayout {
+        GridLayout {
             Kirigami.FormData.label: "Forme :"
-            spacing: Kirigami.Units.largeSpacing
+            columns: 3; columnSpacing: Kirigami.Units.largeSpacing; rowSpacing: Kirigami.Units.largeSpacing
             Repeater {
                 model: formes
                 QQC2.Button {
                     checkable: true; checked: cfg_forme === modelData.k
-                    implicitWidth: Kirigami.Units.gridUnit * 5; implicitHeight: Kirigami.Units.gridUnit * 5.5
+                    implicitWidth: Kirigami.Units.gridUnit * 6; implicitHeight: Kirigami.Units.gridUnit * 5.5
                     onClicked: cfg_forme = modelData.k
                     contentItem: ColumnLayout {
-                        Forme { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: Kirigami.Units.gridUnit * 3
-                                Layout.preferredHeight: width; forme: modelData.k; couleur: Kirigami.Theme.highlightColor }
+                        Item {
+                            Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: Kirigami.Units.gridUnit * 3; Layout.preferredHeight: width
+                            Forme { anchors.fill: parent; visible: modelData.k !== "Theme"; forme: modelData.k; couleur: Kirigami.Theme.highlightColor }
+                            Kirigami.Icon { anchors.fill: parent; visible: modelData.k === "Theme"; source: "preferences-desktop-theme" }
+                        }
                         QQC2.Label { Layout.alignment: Qt.AlignHCenter; text: modelData.t }
                     }
                 }
             }
         }
+        QQC2.ComboBox {
+            Kirigami.FormData.label: "Style :"
+            model: styles.map(x => x.t)
+            currentIndex: Math.max(0, styles.findIndex(x => x.k === cfg_style))
+            onActivated: (i) => cfg_style = styles[i].k
+        }
+        QQC2.CheckBox { id: extraBox; text: "Forme en fond" }
     }
 }
