@@ -98,6 +98,7 @@ base-devel
 python
 python-pip
 python-pillow
+ufw
 nodejs
 npm
 code
