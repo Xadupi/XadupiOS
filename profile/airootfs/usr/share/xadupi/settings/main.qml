@@ -523,10 +523,12 @@ Kirigami.ApplicationWindow {
             function desinstaller(nom, actif) {
                 const id = nom.toLowerCase()
                 const l = "${XDG_DATA_HOME:-$HOME/.local/share}/xadupi/store/" + id + ".list"
-                app.run("[ -f \"" + l + "\" ] || exit 3; " + (actif ? "xadupi-theme Ambre >/dev/null 2>&1; " : "") +
+                app.run("if [ ! -f \"" + l + "\" ]; then mkdir -p \"${l%/*}\"; t=$(mktemp -d); " +
+                        "curl -fsL https://raw.githubusercontent.com/Xadupi/XadupiOS/main/store/" + id + ".tar.gz | tar -xz -C \"$t\" " + id + "/manifest && cp \"$t/" + id + "/manifest\" \"" + l + "\"; rm -rf \"$t\"; fi; " +
+                        "[ -f \"" + l + "\" ] || exit 3; " + (actif ? "xadupi-theme Ambre >/dev/null 2>&1; " : "") +
                         "grep -vE '(^/|(^|/)\\.\\.(/|$))' \"" + l + "\" | while IFS= read -r f; do [ -n \"$f\" ] && rm -rf \"$HOME/$f\"; done; rm -f \"" + l + "\"",
                         (o, code) => {
-                    app.toast(code === 0 ? "Thème « " + nom + " » désinstallé." : code === 3 ? "C'est l'ancienne copie système de ce thème : elle sera retirée à la prochaine mise à jour de XadupiOS (ou par apply-to-host)." : "Échec de la désinstallation.")
+                    app.toast(code === 0 ? "Thème « " + nom + " » désinstallé." : code === 3 ? "Impossible de récupérer la liste des fichiers du thème (connexion Internet ?)." : "Échec de la désinstallation.")
                     load(); checkModerne()
                 })
             }
