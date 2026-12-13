@@ -110,7 +110,7 @@ SYM = [
     # applis KDE et système connues
     (r"systemsettings|preferences-system$|^configure$|settings$", "settings"),
     (r"org\.kde\.dolphin|system-file-manager|^file-manager|nautilus|thunar", "folder_open"),
-    (r"konsole|terminal|kitty|alacritty|xterm|foot$", "terminal"),
+    (r"konsole|terminal|^kitty$|alacritty|xterm|foot$", "terminal"),
     (r"org\.kde\.kate|kwrite|text-editor|accessories-text|gedit|mousepad", "edit_note"),
     (r"discover|software-store|plasmadiscover|system-software-install|package-manager", "shopping_bag"),
     (r"spectacle|screenshot", "screenshot_region"),
