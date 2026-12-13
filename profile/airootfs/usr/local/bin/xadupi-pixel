@@ -80,6 +80,7 @@ SYM = [
     (r"^go-home$", "home"), (r"^document-save-all$", "backup"), (r"^help-about$", "info"),
     # cas précis d'abord (sinon un mot plus général gagne : « fingerprint » contient « print »…)
     (r"fingerprint", "fingerprint"),
+    (r"prismlauncher|minecraft", "deployed_code"),   # logo multicolore illisible en silhouette : un cube
     (r"system-log-out|logout", "logout"),
     (r"system-reboot|restart", "restart_alt"),
     (r"system-shutdown|shutdown", "power_settings_new"),
