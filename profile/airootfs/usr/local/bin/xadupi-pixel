@@ -831,6 +831,11 @@ def build_status(tmp, style):
     return n
 
 
+_CALC = None
+def _calc(item):   # point d'entrée des processus de calcul (fonction de module, appelable après fork)
+    return _CALC(item)
+
+
 ICON_THEME = {"pixel": "Xadupi-Pixel", "moderne": "Xadupi-Moderne-Auto", "terminal": "Xadupi-Terminal-Auto"}
 
 
@@ -898,7 +903,7 @@ Type=Scalable
         TEXTE = "#%02x%02x%02x" % tuple(int(x) for x in cp["Colors:Window"]["ForegroundNormal"].split(",")[:3])
     except Exception:
         TEXTE = "#232629" if clair else "#e6e6e6"
-    n = build_status(tmp, style)
+    n = 0
     logo = find_icon("xadupios")
     if logo:   # icône du menu démarrer : le chat XadupiOS dans la forme et la couleur du thème
         im = logo_glyph(logo, style, forme, cont, glyph)
@@ -906,11 +911,12 @@ Type=Scalable
             im.save(tmp / f"128x128/apps/xadupios-{style}.png")
             # même icône sous le nom d'origine : le menu reste juste même si sa config dit « xadupios »
             im.save(tmp / "128x128/apps/xadupios.png")
-    done = set()
+    # Chaque icône est indépendante : on liste d'abord les demandes (par nom, dans l'ordre : la première
+    # qui donne une image gagne), puis on les calcule sur tous les cœurs (fork : rien à sérialiser).
+    jobs = {}
     def put(ctx, name, path, pastille=True):
-        nonlocal n
-        if name in done:
-            return
+        jobs.setdefault(name, []).append((ctx, path, pastille))
+    def un(ctx, name, path, pastille):
         sym = symbol_for(name)
         symb = find_symbolic(name) if ctx == "apps" and not (style == "moderne") else None
         if sym and ctx == "places" and re.match(r"(folder|inode-directory|user-(home|desktop|trash)?)", name) and not name.startswith("user-trash"):
@@ -928,7 +934,17 @@ Type=Scalable
         else:
             im = themed(path, forme, cont, glyph, style) if pastille else tinted(path, cont, glyph)
         if im is not None:
-            im.save(tmp / f"128x128/{ctx}/{name}.png"); done.add(name); n += 1
+            im.save(tmp / f"128x128/{ctx}/{name}.png"); return 1
+        return None
+    def calc(item):
+        name, cands = item
+        for ctx, path, pastille in cands:
+            try:
+                if un(ctx, name, path, pastille):
+                    return 1
+            except Exception as e:
+                print(f"{name} : {e}", file=sys.stderr)
+        return 0
     for name in app_icons():
         if not name.startswith("/"):
             put("apps", name, find_icon(name))
@@ -949,6 +965,13 @@ Type=Scalable
             put("preferences", name, find_icon(name))
     except OSError:
         pass
+    global _CALC
+    _CALC = calc
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(os.cpu_count() or 4) as pool:
+        res = pool.map_async(_calc, list(jobs.items()), chunksize=4)
+        n += build_status(tmp, style)    # icônes d'état (police instanciée) pendant ce temps
+        n += sum(res.get())
     assert d.parent == DATA / "icons" and d.name in ICON_THEME.values()   # garde-fou
     shutil.rmtree(d, ignore_errors=True)
     shutil.move(str(tmp), str(d))
