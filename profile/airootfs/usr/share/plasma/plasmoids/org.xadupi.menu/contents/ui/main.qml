@@ -11,6 +11,7 @@ import org.kde.coreaddons as KCoreAddons
 import org.kde.plasma.private.kicker as Kicker
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.plasma5support as P5S
+import org.kde.plasma.extras as PlasmaExtras
 
 PlasmoidItem {
     // remplit toute l'épaisseur de la barre, comme la liste des tâches (sinon icône plus petite)
@@ -95,6 +96,8 @@ PlasmoidItem {
         property string label
         property var deco
         property bool pinned: true
+        property var actions: []
+        property string url: ""
         width: grid.cellWidth; height: grid.cellHeight
         hoverEnabled: true
         onClicked: root.launch(mdl, row)
@@ -115,7 +118,7 @@ PlasmoidItem {
                 elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; font.pointSize: Kirigami.Theme.smallFont.pointSize + 1
             }
         }
-        TapHandler { acceptedButtons: Qt.RightButton; onTapped: pinMenu.openFor(t.mdl, t.row, true) }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: (ev) => pinMenu.openFor(t, ev.position, t.mdl, t.row, true, "", t.actions, t.url) }
     }
     // Une ligne d'application (liste, résultats)
     component Ligne: QQC2.ItemDelegate {
@@ -126,6 +129,8 @@ PlasmoidItem {
         property var deco
         property string desc: ""
         property string favoriteId: ""
+        property var actions: []
+        property string url: ""
         width: ListView.view.width
         highlighted: ListView.isCurrentItem
         onClicked: root.launch(mdl, row)
@@ -142,29 +147,53 @@ PlasmoidItem {
                 QQC2.Label { text: l.desc; visible: text !== "" && text !== l.nom; opacity: 0.6; Layout.fillWidth: true; elide: Text.ElideRight; font: Kirigami.Theme.smallFont }
             }
         }
-        TapHandler { acceptedButtons: Qt.RightButton; onTapped: if (l.favoriteId) pinMenu.openFor(l.mdl, l.row, false, l.favoriteId) }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: (ev) => pinMenu.openFor(l, ev.position, l.mdl, l.row, false, l.favoriteId, l.actions, l.url) }
     }
 
-    QQC2.Menu {
+    // Menu clic droit : menu Plasma natif (vraie fenêtre, ouvre sous le curseur, au-dessus du menu démarrer).
+    // Ouvrir, Épingler/Détacher, puis les actions de l'application fournies par Kicker
+    // (raccourcis de l'appli, ajouter au bureau/à la barre, modifier, désinstaller…).
+    Component { id: menuItemComp; PlasmaExtras.MenuItem {} }
+    PlasmaExtras.Menu {
         id: pinMenu
         property var mdl; property int row; property string fid
-        function openFor(m, r, isFav, f) {
-            mdl = m; row = r
-            fid = isFav ? "" : f
-            pinAction.text = isFav ? "Détacher" : (root.favs.isFavorite(f) ? "Détacher" : "Épingler")
-            pinAction.icon.name = pinAction.text === "Épingler" ? "pin" : "window-unpin"
-            if (isFav) fid = "#" + r
-            popup()
+        function add(props, cb) {
+            const it = menuItemComp.createObject(pinMenu, props)
+            if (cb) it.clicked.connect(cb)
+            addMenuItem(it)
         }
-        QQC2.MenuItem { text: "Ouvrir"; icon.name: "system-run"; onTriggered: root.launch(pinMenu.mdl, pinMenu.row) }
-        QQC2.MenuItem {
-            id: pinAction
-            onTriggered: {
-                const f = pinMenu.fid
-                if (f.startsWith("#")) root.favs.removeFavorite(root.favs.favorites[parseInt(f.slice(1))])
-                else if (root.favs.isFavorite(f)) root.favs.removeFavorite(f)
-                else root.favs.addFavorite(f, -1)
+        function openFor(item, pos, m, r, isFav, f, actions, url) {
+            clearMenuItems()
+            mdl = m; row = r
+            fid = isFav ? "#" + r : (f || "")
+            add({ text: "Ouvrir", icon: "system-run" }, () => root.launch(m, r))
+            if (isFav || fid !== "") {
+                const pinned = isFav || root.favs.isFavorite(fid)
+                add({ text: pinned ? "Détacher" : "Épingler", icon: pinned ? "window-unpin" : "pin" }, () => {
+                    if (isFav) root.favs.removeFavorite(root.favs.favorites[r])
+                    else if (root.favs.isFavorite(f)) root.favs.removeFavorite(f)
+                    else root.favs.addFavorite(f, -1)
+                })
             }
+            // Raccourci sur le bureau : copie du .desktop dans le dossier Bureau, rendu exécutable (= de confiance)
+            const path = (url || "").replace(/^file:\/\//, "")
+            if (path.endsWith(".desktop")) {
+                const q = "'" + decodeURIComponent(path).replace(/'/g, "'\\''") + "'"
+                add({ text: "Épingler au bureau", icon: "user-desktop" }, () => {
+                    exec.connectSource('d="$(xdg-user-dir DESKTOP)"; mkdir -p "$d"; f="$d/$(basename ' + q + ')"; cp -L --remove-destination ' + q + ' "$f" && chmod +x "$f"')
+                })
+            }
+            let sep = true
+            for (const a of (actions || [])) {
+                if (!a || (a.actionId || "").startsWith("_kicker_favorite")) continue
+                if (a.type === "separator" || a.type === "title") { sep = true; continue }
+                if (!a.text) continue
+                if (sep) { add({ separator: true }); sep = false }
+                add({ text: a.text, icon: a.icon || "", enabled: !a.disabled },
+                    () => { m.trigger(r, a.actionId, a.actionArgument); root.expanded = false })
+            }
+            visualParent = item
+            open(pos.x, pos.y)
         }
     }
 
@@ -248,7 +277,7 @@ PlasmoidItem {
                     cellWidth: Math.floor(width / 5); cellHeight: Kirigami.Units.gridUnit * 5.5
                     model: root.favs
                     keyNavigationWraps: true
-                    delegate: Tuile { mdl: root.favs; row: index; label: model.display; deco: model.decoration }
+                    delegate: Tuile { mdl: root.favs; row: index; label: model.display; deco: model.decoration; actions: model.actionList || []; url: model.url ? model.url.toString() : "" }
                     Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.favs, currentIndex)
                     QQC2.Label {
                         anchors.centerIn: parent; visible: grid.count === 0; opacity: 0.6
@@ -262,7 +291,7 @@ PlasmoidItem {
                     section.property: "display"
                     section.criteria: ViewSection.FirstCharacter
                     section.delegate: Kirigami.ListSectionHeader { width: ListView.view.width; text: section.toUpperCase() }
-                    delegate: Ligne { mdl: root.allApps; row: index; nom: model.display || ""; deco: model.decoration; desc: model.description || ""; favoriteId: model.favoriteId || "" }
+                    delegate: Ligne { mdl: root.allApps; row: index; nom: model.display || ""; deco: model.decoration; desc: model.description || ""; favoriteId: model.favoriteId || ""; actions: model.actionList || []; url: model.url ? model.url.toString() : "" }
                     Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.allApps, currentIndex)
                     QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
                 }
@@ -270,7 +299,7 @@ PlasmoidItem {
                     id: resultsView
                     clip: true; spacing: 2
                     model: root.results
-                    delegate: Ligne { mdl: root.results; row: index; nom: model.display || ""; deco: model.decoration; desc: model.description || ""; favoriteId: model.favoriteId || "" }
+                    delegate: Ligne { mdl: root.results; row: index; nom: model.display || ""; deco: model.decoration; desc: model.description || ""; favoriteId: model.favoriteId || ""; actions: model.actionList || []; url: model.url ? model.url.toString() : "" }
                     Keys.onReturnPressed: if (currentIndex >= 0) root.launch(root.results, currentIndex)
                     QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
                     QQC2.Label {
