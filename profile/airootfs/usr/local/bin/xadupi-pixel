@@ -831,6 +831,20 @@ def build_status(tmp, style):
     return n
 
 
+def refresh_bureau():
+    """Le bureau (vue Dossier) garde ses propres icônes et ignore le changement de thème d'icônes :
+    il ne les relit que si ses fichiers changent. On touche les raccourcis du bureau (date seulement)."""
+    try:
+        b = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        b = ""
+    for f in (Path(b) if b.startswith("/") else HOME / "Desktop").glob("*"):
+        try:
+            os.utime(f, follow_symlinks=False)
+        except OSError:
+            pass
+
+
 _CALC = None
 def _calc(item):   # point d'entrée des processus de calcul (fonction de module, appelable après fork)
     return _CALC(item)
@@ -1062,7 +1076,9 @@ def apply_icons():
     nom = ICON_THEME[style]
     if kread("kdeglobals", "Icons", "Theme") == nom:
         subprocess.run(["/usr/lib/plasma-changeicons", "breeze"], capture_output=True)
+        import time; time.sleep(2)   # sans pause, Plasma ignore l'aller-retour (icônes non relues)
     subprocess.run(["/usr/lib/plasma-changeicons", nom], capture_output=True)
+    refresh_bureau()
     if style == "moderne":
         tasks_serrees()
     print(f"Style {style} : {n} icônes.")
@@ -1087,7 +1103,9 @@ def apply():
     cur = kread("kdeglobals", "Icons", "Theme")
     if cur == "Xadupi-Pixel":
         subprocess.run(["/usr/lib/plasma-changeicons", "breeze"], capture_output=True)
+        import time; time.sleep(2)   # sans pause, Plasma ignore l'aller-retour (icônes non relues)
     subprocess.run(["/usr/lib/plasma-changeicons", "Xadupi-Pixel"], capture_output=True)
+    refresh_bureau()
     js = ("panels().forEach(function(p){p.widgets().forEach(function(w){if(/kickoff|kicker|xadupi\\.menu/.test(w.type))"
           "{w.currentConfigGroup=['General'];w.writeConfig('icon','xadupios-pixel');w.reloadConfig()}})})")
     subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js], capture_output=True)
